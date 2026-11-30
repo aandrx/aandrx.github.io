@@ -1,114 +1,58 @@
+import { randomBytes } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPrismaClient } from '@/lib/prisma'
-import { rsvpFormSchema } from '@/lib/validations'
+import { eventIdSchema, rsvpFormSchema } from '@/lib/validations'
+import { digest, FormError, formError, ownerToken, readForm } from '@/lib/public-forms'
 
 export async function POST(request: NextRequest) {
   try {
-    const prisma = getPrismaClient()
-    const body = await request.json()
-    
-    // Validate input
-    const validated = rsvpFormSchema.parse(body)
-    
-    // Upsert RSVP (update if exists, create if not)
-    const rsvp = await prisma.eventRSVP.upsert({
-      where: {
-        eventId_email: {
-          eventId: validated.eventId,
-          email: validated.email,
-        },
-      },
-      update: {
-        name: validated.name,
-        phone: validated.phone || null,
-        guestCount: validated.guestCount,
-        attending: validated.attending,
-        dietaryRestrictions: validated.dietaryRestrictions || null,
-        message: validated.message || null,
-      },
-      create: {
-        eventId: validated.eventId,
-        name: validated.name,
-        email: validated.email,
-        phone: validated.phone || null,
-        guestCount: validated.guestCount,
-        attending: validated.attending,
-        dietaryRestrictions: validated.dietaryRestrictions || null,
-        message: validated.message || null,
-      },
-    })
-    
-    return NextResponse.json(
-      { 
-        success: true, 
-        message: 'RSVP submitted successfully!',
-        id: rsvp.id 
-      },
-      { status: 201 }
-    )
-  } catch (error) {
-    console.error('RSVP error', {
-      error: error instanceof Error ? error.message : String(error),
-    })
-    
-    if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json(
-        { error: 'Invalid form data. Please check your inputs.' },
-        { status: 400 }
-      )
+    const { eventId, email, ...fields } = await readForm(request, rsvpFormSchema, 'rsvp')
+    const db = getPrismaClient()
+    const data = {
+      ...fields,
+      phone: fields.phone || null,
+      dietaryRestrictions: fields.dietaryRestrictions || null,
+      message: fields.message || null,
     }
-    
-    return NextResponse.json(
-      { error: 'Failed to submit RSVP. Please try again.' },
-      { status: 500 }
-    )
+    // Exact case-insensitive equality also finds pre-normalization rows.
+    const matches = await db.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM "EventRSVP" WHERE "eventId" = ${eventId} AND lower(email) = lower(${email}) LIMIT 2
+    `
+    const token = ownerToken(request)
+    let id: string
+    let editToken: string | undefined
+    if (matches.length || request.headers.has('authorization')) {
+      if (matches.length !== 1 || !token) throw new FormError(403, 'A valid RSVP edit token is required.')
+      id = matches[0].id
+      const changed = await db.eventRSVP.updateMany({ where: { id, editTokenHash: digest(token) }, data })
+      if (!changed.count) throw new FormError(403, 'A valid RSVP edit token is required.')
+    } else {
+      const events = (process.env.RSVP_EVENT_IDS ?? '').split(',').map((value) => value.trim())
+      if (!events.includes(eventId)) throw new FormError(400, 'This event is not accepting new RSVPs.')
+      editToken = randomBytes(32).toString('base64url')
+      const created = await db.eventRSVP.createManyAndReturn({
+        data: { ...data, eventId, email, editTokenHash: digest(editToken) }, skipDuplicates: true, select: { id: true },
+      })
+      if (!created.length) throw new FormError(409, 'An RSVP already exists. Use its edit token.')
+      id = created[0].id
+    }
+    return NextResponse.json({ success: true, message: 'RSVP submitted successfully!', id, editToken }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) {
+    return formError(error, 'Failed to submit RSVP. Please try again.')
   }
 }
 
-// GET endpoint to retrieve RSVP count for an event
 export async function GET(request: NextRequest) {
   try {
-    const prisma = getPrismaClient()
-    const searchParams = request.nextUrl.searchParams
-    const eventId = searchParams.get('eventId')
-    
-    if (!eventId) {
-      return NextResponse.json(
-        { error: 'eventId parameter is required' },
-        { status: 400 }
-      )
-    }
-    
-    // Count attending guests
-    const attendingCount = await prisma.eventRSVP.count({
-      where: { 
-        eventId, 
-        attending: 'YES' 
-      },
+    const parsed = eventIdSchema.safeParse(request.nextUrl.searchParams.get('eventId'))
+    if (!parsed.success) throw new FormError(400, 'A valid eventId parameter is required.')
+    const result = await getPrismaClient().eventRSVP.aggregate({
+      where: { eventId: parsed.data, attending: 'YES' },
+      _count: true,
+      _sum: { guestCount: true },
     })
-    
-    // Get total guest count (including +1s)
-    const rsvps = await prisma.eventRSVP.findMany({
-      where: { 
-        eventId, 
-        attending: 'YES' 
-      },
-      select: { guestCount: true }
-    })
-    
-    const totalGuests = rsvps.reduce((sum, rsvp) => sum + rsvp.guestCount, 0)
-    
-    return NextResponse.json({ 
-      attendingCount, 
-      totalGuests 
-    })
+    return NextResponse.json({ attendingCount: result._count, totalGuests: result._sum.guestCount ?? 0 })
   } catch (error) {
-    console.error('Error fetching RSVP count', {
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return NextResponse.json(
-      { error: 'Failed to fetch RSVP count' },
-      { status: 500 }
-    )
+    return formError(error, 'Failed to fetch RSVP count.')
   }
 }

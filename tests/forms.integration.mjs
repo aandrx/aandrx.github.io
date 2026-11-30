@@ -1,0 +1,82 @@
+// Requires a production build and a disposable, migrated loopback database.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { randomBytes, createHash, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
+import test from 'node:test'
+import { PrismaClient } from '@prisma/client'
+
+test('production form routes persist, protect, aggregate and throttle submissions', async (t) => {
+  const url = new URL(process.env.DATABASE_URL)
+  assert.equal(url.hostname, '127.0.0.1')
+  assert.equal(url.pathname, '/portfolio_form_test')
+  const db = new PrismaClient()
+  t.after(() => db.$disconnect())
+  const eventId = randomUUID()
+  const ipBytes = randomBytes(3)
+  const clientIp = `10.${ipBytes[0]}.${ipBytes[1]}.${ipBytes[2]}`
+  const email = `Guest-${eventId}@example.org`
+  const port = '34859'
+  const base = `http://127.0.0.1:${port}/api`
+  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], {
+    env: { ...process.env, NODE_ENV: 'production', DATABASE_URL_POOLING: url.href, RSVP_EVENT_IDS: eventId,
+      SPOTIFY_CLIENT_ID: '', GITHUB_TOKEN: '', VERCEL: '', FORM_TRUSTED_IP_HEADER: 'x-ci-ip' },
+    stdio: 'inherit',
+  })
+  const exited = once(server, 'exit')
+  t.after(async () => { server.kill(); await exited })
+  const totals = () => fetch(`${base}/rsvp/?eventId=${eventId}`).then((r) => r.json())
+  for (let i = 0; i < 100; i++) {
+    assert.equal(server.exitCode, null)
+    try { await totals(); break } catch { await delay(100) }
+  }
+  const post = (form, body, token) => fetch(`${base}/${form}/`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ci-ip': clientIp,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+  for (const form of ['contact', 'newsletter', 'rsvp']) {
+    assert.equal((await post(form, '{')).status, 400)
+    assert.equal((await post(form, 'x'.repeat(32769))).status, 413)
+  }
+  const contact = { name: 'Guest', email, message: 'Hello from the CI test' }
+  assert.equal((await post('contact', { ...contact, name: '  ' })).status, 400)
+  assert.equal((await post('contact', contact)).status, 201)
+  assert.ok(await db.contactSubmission.findFirst({ where: { email: email.toLowerCase() } }))
+
+  const rsvp = { eventId, email, name: 'Guest', guestCount: 3, attending: 'YES' }
+  assert.equal((await post('rsvp', { ...rsvp, eventId: 'unlisted' })).status, 400)
+  assert.equal((await post('rsvp', { ...rsvp, guestCount: 1.5 })).status, 400)
+  const newRsvp = await post('rsvp', rsvp)
+  assert.equal(newRsvp.status, 201)
+  const { editToken } = await newRsvp.json()
+  assert.ok(editToken)
+  assert.equal((await post('rsvp', { ...rsvp, email: email.toLowerCase(), attending: 'NO' })).status, 403)
+  assert.deepEqual(await totals(), { attendingCount: 1, totalGuests: 3 })
+  assert.equal((await post('rsvp', { ...rsvp, attending: 'NO' }, editToken)).status, 201)
+  assert.deepEqual(await totals(), { attendingCount: 0, totalGuests: 0 })
+
+  const signup = await post('newsletter', { email, name: 'Original', preferences: ['blog'] })
+  assert.equal(signup.status, 201)
+  const { id } = await signup.json()
+  const token = randomBytes(32).toString('base64url')
+  await db.newsletterSubscription.update({ where: { id }, data: {
+    email, isActive: false, unsubscribedAt: new Date(), confirmationHash: createHash('sha256').update(token).digest('hex'),
+    confirmationUntil: new Date(Date.now() + 60000),
+  } })
+  assert.equal((await post('newsletter', { email: email.toUpperCase() })).status, 201)
+  const preserved = await db.newsletterSubscription.findUniqueOrThrow({ where: { id } })
+  assert.equal(preserved.isActive, false)
+  assert.equal(preserved.name, 'Original')
+  assert.deepEqual(preserved.preferences, ['blog'])
+  assert.equal((await post('newsletter', { email, preferences: ['new_work'] }, token)).status, 201)
+  assert.equal((await post('newsletter', { email }, token)).status, 403)
+  const confirmed = await db.newsletterSubscription.findUniqueOrThrow({ where: { id } })
+  assert.equal(confirmed.isActive, true)
+  assert.equal(confirmed.unsubscribedAt, null)
+  assert.deepEqual(confirmed.preferences, ['new_work'])
+  // A burst runs concurrently against the same IP and database.
+  const replies = await Promise.all(Array.from({ length: 22 }, () => post('contact', contact)))
+  assert.ok(replies.some((r) => r.status === 429 && Number(r.headers.get('retry-after')) > 0))
+  assert.ok(replies.every((r) => r.status === 201 || r.status === 429))
+})
