@@ -432,6 +432,9 @@ export default function MuseumMockupPage() {
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       block: 'start',
     })
+    // Preventing the default anchor jump also skips the browser's focus move, so keyboard users would stay on the link.
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+    target.focus({ preventScroll: true })
   }
 
   useEffect(() => {

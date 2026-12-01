@@ -66,6 +66,9 @@ try {
   await page.evaluate(() => document.querySelector('.museum-pill[href="#projects"]')?.click())
   await page.waitForFunction(() => document.querySelector('#projects')?.getBoundingClientRect().top >= 0 && document.querySelector('#projects').getBoundingClientRect().top <= 100, { timeout: 4000 })
   assert.equal(await page.evaluate(() => location.hash), '#projects', 'Work anchor updates the hash')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'projects', 'Work anchor moves keyboard focus to the projects section')
+  await page.keyboard.press('Tab')
+  assert.ok(await page.evaluate(() => Boolean(document.activeElement?.closest('#projects'))), 'Tab after Work continues inside the projects section')
   assert.equal(await page.evaluate(() => window.scrollY > 0), true, 'Work anchor scrolls to the projects section')
   assert.equal(await page.evaluate(() => document.getAnimations().filter((animation) => animation.animationName === 'page-fade-in' && animation.playState === 'running').length), 0, 'hash jump does not retrigger the route fade')
 
