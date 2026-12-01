@@ -36,7 +36,7 @@ try {
   const homeResponse = await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2', timeout: 60000 })
   assert.equal(homeResponse.status(), 200, 'personal home renders')
   await page.waitForSelector('.museum-stage')
-  await page.waitForFunction(() => document.querySelector('.mock-museum')?.getAttribute('aria-busy') === 'false')
+  await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete)
 
   const homeProjects = await page.$eval('#projects h2 a', (link) => ({
     href: link.getAttribute('href'),

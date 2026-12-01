@@ -62,7 +62,7 @@ try {
   const museumResponse = await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2' })
   assert.equal(museumResponse.status(), 200, 'museum remains available')
   await page.waitForSelector('.museum-stage')
-  await page.waitForFunction(() => document.querySelector('.mock-museum')?.getAttribute('aria-busy') === 'false')
+  await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete)
   const museum = await page.evaluate(() => ({
     stageWidth: document.querySelector('.museum-stage')?.getBoundingClientRect().width,
     stageHeight: document.querySelector('.museum-stage')?.getBoundingClientRect().height,
@@ -141,7 +141,15 @@ try {
   assert.ok(feedMoreGap !== null && feedMoreGap >= 0 && feedMoreGap <= 8, 'feed More follows the last row')
   assert.match(museum.feed[2].href, /^\/feed\/on-small-tools\/$/, 'internal feed items link to article pages')
 
-  const hasMuseumCanvas = !!(await page.$('.museum-canvas'))
+  // A wall that started but never drew its selected photograph also leaves data-interactive="false",
+  // so the poster alone is not proof of a working fallback. Wait for one of the two settled states.
+  const wallState = await page.waitForFunction(() => {
+    if (document.querySelector('.museum-stage[data-interactive="true"]')) return 'ready'
+    if (document.querySelector('.museum-gallery-controls')) return 'unavailable'
+    return false
+  }, { timeout: 15000 }).then((handle) => handle.jsonValue()).catch(() => 'stuck')
+  assert.notEqual(wallState, 'stuck', 'gallery wall either draws the selected photograph or reports that it is unavailable')
+  const hasMuseumCanvas = wallState === 'ready'
   if (hasMuseumCanvas) {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))
     assert.match(museumCanvasLabel, /photographs/i, 'museum canvas accessibility label describes photographs')
@@ -152,9 +160,22 @@ try {
     }))
     assert.equal(museumCanvasPresentation.presentation, 'photos-only', 'museum canvas presents photographs without frames')
     assert.equal(museumCanvasPresentation.fit, 'contain', 'museum canvas fits the full photo inside the slot bounds')
+
+    const captionBefore = await page.$eval('.museum-caption', (element) => element.textContent)
+    await page.$eval('.museum-canvas', (element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await page.focus('.museum-canvas')
+    await page.keyboard.press('ArrowRight')
+    await page.waitForFunction((before) => document.querySelector('.museum-caption')?.textContent !== before, { timeout: 5000 }, captionBefore)
+    await page.waitForSelector('.museum-stage[data-interactive="true"]', { timeout: 15000 })
+    assert.equal(await page.$eval('.museum-poster', (image) => image.hidden), true, 'the wall, not the poster, shows the newly selected photograph')
+    await page.keyboard.press('ArrowLeft')
+    await page.waitForFunction((before) => document.querySelector('.museum-caption')?.textContent === before, { timeout: 5000 }, captionBefore)
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
     console.log('PASS: museum canvas accessibility label and photo presentation describe photographs')
+    console.log('PASS: museum wall draws the newly selected photograph after a keyboard move')
   } else {
-    console.log('SKIP: WebGL canvas unavailable in this browser; fallback remains in place')
+    assert.ok(await page.$eval('.museum-poster', image => image.naturalWidth > 0 && !image.hidden), 'unavailable wall falls back to the selected photograph')
+    console.log('PASS: gallery fallback displays the selected photograph')
   }
 
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
@@ -266,8 +287,17 @@ try {
   }
   const orgTag = await page.$('#organizations-list .museum-org-tag')
   assert.ok(orgTag, 'expanded museum organization link exists')
+  // The preview closes on any scroll by design. Hovering an off-screen tag makes the browser scroll it into view
+  // (smoothly, on this page), which can close the preview as it opens, so bring the tag into view and let scrolling settle first.
+  await page.$eval('#organizations-list .museum-org-tag', (element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.waitForFunction(() => new Promise((resolve) => {
+    const start = window.scrollY
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.scrollY === start)))
+  }))
   await orgTag.hover()
   await page.waitForSelector('.museum-org-preview')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.ok(await page.$('.museum-org-preview'), 'museum organization preview stays open while the tag is hovered')
   const orgDecoration = await page.evaluate(element => getComputedStyle(element).textDecorationLine, orgTag)
   assert.equal(orgDecoration, 'none', 'museum organization chip has no hover underline')
   await page.setViewport({ width: 1200, height: 800 })
@@ -301,7 +331,7 @@ try {
         return element ? getComputedStyle(element).transitionDuration : null
       }
       return {
-        loading: duration('.museum-loading'),
+        ...(document.querySelector('.museum-canvas') ? { canvas: duration('.museum-canvas') } : {}),
         orgTag: duration('.museum-org-tag'),
         feedDate: duration('.museum-row time'),
         sectionHeading: duration('.museum-section-head h2'),
@@ -318,7 +348,7 @@ try {
     console.log('PASS: museum reduced-motion transitions disabled via emulation')
   } else {
     const reducedCss = await readReducedMotionCss()
-    for (const selector of ['.museum-loading', '.museum-org-tag', '.museum-row time', '.museum-section-head h2', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
+    for (const selector of ['.museum-canvas', '.museum-org-tag', '.museum-row time', '.museum-section-head h2', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
       assert.ok(hasReducedMotionRule(reducedCss, selector, 'transition:\\s*none'), `${selector} transition is disabled by reduced-motion CSS`)
     }
     console.log('PASS: museum reduced-motion declarations verified from stylesheets')

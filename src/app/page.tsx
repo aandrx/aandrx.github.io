@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -354,7 +355,6 @@ function useReducedMotion() {
 
 const MuseumWall = dynamic(() => import('@/components/museum/museum-wall').then((module) => module.MuseumWall), {
   ssr: false,
-  loading: () => <div className="museum-static">Loading the gallery.</div>,
 })
 
 export default function MuseumMockupPage() {
@@ -368,10 +368,6 @@ export default function MuseumMockupPage() {
   const [pastStage, setPastStage] = useState(false)
   const [galleryReady, setGalleryReady] = useState(false)
   const reduced = useReducedMotion()
-  useEffect(() => {
-    const fallback = window.setTimeout(() => setGalleryReady(true), 4000)
-    return () => window.clearTimeout(fallback)
-  }, [])
   useEffect(() => {
     const update = () => {
       const lower = document.querySelector('.museum-columns')
@@ -436,6 +432,9 @@ export default function MuseumMockupPage() {
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       block: 'start',
     })
+    // Preventing the default anchor jump also skips the browser's focus move, so keyboard users would stay on the link.
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+    target.focus({ preventScroll: true })
   }
 
   useEffect(() => {
@@ -456,7 +455,7 @@ export default function MuseumMockupPage() {
   }, [])
 
   return (
-    <main id="top" className={`mock-museum${atBottom ? ' is-at-bottom' : ''}${pastStage ? ' is-past-stage' : ''}`} aria-busy={!galleryReady}>
+    <main id="top" className={`mock-museum${atBottom ? ' is-at-bottom' : ''}${pastStage ? ' is-past-stage' : ''}`}>
       <style>{`
         html:has(.mock-museum), body:has(.mock-museum) { overflow-x: hidden !important; overflow-y: auto !important; background: #fff; }
         @media (prefers-reduced-motion: no-preference) { html:has(.mock-museum) { scroll-behavior: smooth; } }
@@ -480,10 +479,13 @@ export default function MuseumMockupPage() {
         .museum-stage { position: relative; width: auto; max-width: none; height: calc(100svh - 180px); min-height: 340px; margin: 0 calc(50% - 50vw); background: #fff; overflow: visible; }
         .museum-canvas { position: relative; z-index: 0; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, 0.48)); transition: opacity .2s ease; }
         .mock-museum.is-at-bottom .museum-canvas { opacity: 0; }
-        .museum-canvas:focus, .museum-canvas:focus-visible { outline: none; }
-        .museum-static { display: grid; height: 100%; place-items: center; color: #666; font: 11px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-        .museum-loading { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #fff; color: #666; font: 500 20px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; opacity: 1; transition: opacity .55s ease; }
-        .museum-loading.is-ready { opacity: 0; pointer-events: none; }
+        .museum-canvas:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+        .museum-poster { position: absolute; inset: 0; margin: auto; width: min(80%, 1050px); height: 70%; object-fit: contain; pointer-events: none; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, .48)); }
+        .museum-stage[data-interactive="false"] .museum-canvas { opacity: 0; }
+        .museum-stage:has(.museum-canvas:focus-visible) { outline: 2px solid currentColor; outline-offset: -4px; }
+        .museum-gallery-controls { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 8px; }
+        .museum-gallery-controls button { min-width: 44px; min-height: 32px; }
+        .mock-museum.is-at-bottom .museum-poster { visibility: hidden; }
         .museum-under { max-width: 960px; margin: 0 auto; }
         .museum-caption { position: absolute; left: 0; right: 0; bottom: 35px; z-index: 2; text-align: center; pointer-events: none; transition: opacity .2s ease; }
         .mock-museum.is-at-bottom .museum-caption,
@@ -564,6 +566,7 @@ export default function MuseumMockupPage() {
         .museum-project-detail-wrap > div { overflow: hidden; }
         .museum-project-detail { max-width: 56ch; margin: 0 0 11px; color: #555; font: 400 13px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
         .museum-extra { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.22,1,.36,1); }
+        .museum-extra[aria-hidden="true"] { visibility: hidden; }
         .museum-extra.open { grid-template-rows: 1fr; }
         .museum-extra > div { overflow: hidden; }
         .museum-more { display: inline-flex; gap: 4px; margin-top: 5px; padding: 0; border: 0; background: none; align-self: flex-start; color: #666; font: 400 16px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; text-decoration: none; transition: color .18s ease; }
@@ -605,14 +608,10 @@ export default function MuseumMockupPage() {
           .museum-music-art { width: 40px; height: 40px; flex-basis: 40px; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .museum-pill, .museum-more, .museum-toggle-icon::before, .museum-toggle-icon::after, .museum-collapse, .museum-project-link, .museum-project-detail-wrap, .museum-extra, .museum-loading, .museum-scroll-hint, .museum-top-hint, .museum-top-fade, .museum-caption, .museum-canvas, .museum-org-tag, .museum-row time, .museum-row-link, .museum-row-link::before, .museum-project-link::before, .museum-project-summary, .museum-section-head h2, .museum-section-toggle { transition: none; }
+          .museum-pill, .museum-more, .museum-toggle-icon::before, .museum-toggle-icon::after, .museum-collapse, .museum-project-link, .museum-project-detail-wrap, .museum-extra, .museum-scroll-hint, .museum-top-hint, .museum-top-fade, .museum-caption, .museum-canvas, .museum-org-tag, .museum-row time, .museum-row-link, .museum-row-link::before, .museum-project-link::before, .museum-project-summary, .museum-section-head h2, .museum-section-toggle { transition: none; }
           .museum-scroll-hint span { animation: none; }
         }
       `}</style>
-
-      <div className={`museum-loading${galleryReady ? ' is-ready' : ''}`} aria-hidden={galleryReady}>
-        <span>Andrew Liu.</span>
-      </div>
 
       <header className="museum-header">
         <div className="museum-top">
@@ -630,8 +629,9 @@ export default function MuseumMockupPage() {
         <p className="museum-lede"><span className="museum-year">B.S. 2028</span> I’m a Computational Media student at Georgia Tech, building software, systems, and photographs.</p>
       </section>
 
-      <section className="museum-stage" aria-label="Interactive gallery wall" data-count={GALLERY.length}>
-        <MuseumWall items={GALLERY} selected={selected} onSelect={setSelected} reduced={reduced} fallbackClass="museum-static" onReady={() => setGalleryReady(true)} />
+      <section className="museum-stage" aria-label="Gallery wall" data-interactive={galleryReady} data-count={GALLERY.length}>
+        <Image className="museum-poster" src={selectedItem.image} alt="" width={1920} height={Math.round(1920 / selectedItem.aspect)} priority hidden={galleryReady} />
+        <MuseumWall items={GALLERY} selected={selected} onSelect={setSelected} reduced={reduced} onReady={setGalleryReady} />
         <div className="museum-caption" aria-live="polite">
           <strong>{selectedItem.project}</strong>
           <span>{selectedItem.date}</span>
@@ -655,32 +655,32 @@ export default function MuseumMockupPage() {
             <ul className="museum-list" id="projects-list">
               {PROJECTS.map((project) => <ProjectRow key={project.title} project={project} />)}
             </ul>
-            <div className={`museum-extra${showMoreProjects ? ' open' : ''}`} id="projects-more">
+            <button className="museum-more" type="button" aria-label={showMoreProjects ? 'Show fewer projects' : 'Show more projects'} aria-expanded={showMoreProjects} aria-controls="projects-more" onClick={() => setShowMoreProjects((value) => !value)}>
+              {showMoreProjects ? 'Less' : 'More'} <span aria-hidden="true">{showMoreProjects ? '↑' : '↓'}</span>
+            </button>
+            <div className={`museum-extra${showMoreProjects ? ' open' : ''}`} id="projects-more" ref={(panel) => { if (panel) panel.inert = !showMoreProjects }} aria-hidden={!showMoreProjects}>
               <div>
                 <ul className="museum-list">
                   {MORE_PROJECTS.map((project) => <ProjectRow key={project.title} project={project} />)}
                 </ul>
               </div>
             </div>
-            <button className="museum-more" type="button" aria-expanded={showMoreProjects} aria-controls="projects-more" onClick={() => setShowMoreProjects((value) => !value)}>
-              {showMoreProjects ? 'Less' : 'More'} <span aria-hidden="true">{showMoreProjects ? '↑' : '↓'}</span>
-            </button>
           </div>
           <div className="museum-column" id="feed">
             <h2><Link href="/feed/">Feed</Link></h2>
             <ul className="museum-list" id="feed-list">
               {FEED_DEFAULT.map((entry) => <FeedRow key={`${entry.title}-${entry.date}`} entry={entry} />)}
             </ul>
-            <div className={`museum-extra${showMoreFeed ? ' open' : ''}`} id="feed-more">
+            <button className="museum-more" type="button" aria-label={showMoreFeed ? 'Show fewer feed entries' : 'Show more feed entries'} aria-expanded={showMoreFeed} aria-controls="feed-more" onClick={() => setShowMoreFeed((value) => !value)}>
+              {showMoreFeed ? 'Less' : 'More'} <span aria-hidden="true">{showMoreFeed ? '↑' : '↓'}</span>
+            </button>
+            <div className={`museum-extra${showMoreFeed ? ' open' : ''}`} id="feed-more" ref={(panel) => { if (panel) panel.inert = !showMoreFeed }} aria-hidden={!showMoreFeed}>
               <div>
                 <ul className="museum-list">
                   {FEED_MORE.map((entry) => <FeedRow key={`${entry.title}-${entry.date}`} entry={entry} />)}
                 </ul>
               </div>
             </div>
-            <button className="museum-more" type="button" aria-expanded={showMoreFeed} aria-controls="feed-more" onClick={() => setShowMoreFeed((value) => !value)}>
-              {showMoreFeed ? 'Less' : 'More'} <span aria-hidden="true">{showMoreFeed ? '↑' : '↓'}</span>
-            </button>
           </div>
         </section>
 
