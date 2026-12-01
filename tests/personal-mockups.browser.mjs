@@ -62,7 +62,7 @@ try {
   const museumResponse = await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2' })
   assert.equal(museumResponse.status(), 200, 'museum remains available')
   await page.waitForSelector('.museum-stage')
-  await page.waitForFunction(() => document.querySelector('.mock-museum')?.getAttribute('aria-busy') === 'false')
+  await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete)
   const museum = await page.evaluate(() => ({
     stageWidth: document.querySelector('.museum-stage')?.getBoundingClientRect().width,
     stageHeight: document.querySelector('.museum-stage')?.getBoundingClientRect().height,
@@ -141,7 +141,7 @@ try {
   assert.ok(feedMoreGap !== null && feedMoreGap >= 0 && feedMoreGap <= 8, 'feed More follows the last row')
   assert.match(museum.feed[2].href, /^\/feed\/on-small-tools\/$/, 'internal feed items link to article pages')
 
-  const hasMuseumCanvas = !!(await page.$('.museum-canvas'))
+  const hasMuseumCanvas = !!(await page.$('.museum-stage[data-interactive="true"]'))
   if (hasMuseumCanvas) {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))
     assert.match(museumCanvasLabel, /photographs/i, 'museum canvas accessibility label describes photographs')
@@ -154,7 +154,8 @@ try {
     assert.equal(museumCanvasPresentation.fit, 'contain', 'museum canvas fits the full photo inside the slot bounds')
     console.log('PASS: museum canvas accessibility label and photo presentation describe photographs')
   } else {
-    console.log('SKIP: WebGL canvas unavailable in this browser; fallback remains in place')
+    assert.ok(await page.$eval('.museum-poster', image => image.naturalWidth > 0 && !image.hidden))
+    console.log('PASS: gallery fallback displays the selected photograph')
   }
 
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
@@ -301,7 +302,7 @@ try {
         return element ? getComputedStyle(element).transitionDuration : null
       }
       return {
-        loading: duration('.museum-loading'),
+        ...(document.querySelector('.museum-canvas') ? { canvas: duration('.museum-canvas') } : {}),
         orgTag: duration('.museum-org-tag'),
         feedDate: duration('.museum-row time'),
         sectionHeading: duration('.museum-section-head h2'),
@@ -318,7 +319,7 @@ try {
     console.log('PASS: museum reduced-motion transitions disabled via emulation')
   } else {
     const reducedCss = await readReducedMotionCss()
-    for (const selector of ['.museum-loading', '.museum-org-tag', '.museum-row time', '.museum-section-head h2', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
+    for (const selector of ['.museum-canvas', '.museum-org-tag', '.museum-row time', '.museum-section-head h2', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
       assert.ok(hasReducedMotionRule(reducedCss, selector, 'transition:\\s*none'), `${selector} transition is disabled by reduced-motion CSS`)
     }
     console.log('PASS: museum reduced-motion declarations verified from stylesheets')

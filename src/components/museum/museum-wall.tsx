@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createWallAnimation } from './wall-animation'
 import * as THREE from 'three'
 
 export type MuseumItem = {
@@ -24,19 +25,19 @@ type Props = {
   selected: number
   onSelect: (index: number) => void
   reduced: boolean
-  fallbackClass: string
-  onReady?: () => void
+  onReady: (ready: boolean) => void
 }
 
 const SPACING = 3
 
-export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, onReady }: Props) {
+export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Props) {
+  const [availability, setAvailability] = useState<'loading' | 'available' | 'unavailable'>('loading')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const selectedRef = useRef(selected)
   const reducedRef = useRef(reduced)
   const onSelectRef = useRef(onSelect)
   const onReadyRef = useRef(onReady)
-  const [failed, setFailed] = useState(false)
+  const refreshRef = useRef<() => void>()
 
   selectedRef.current = selected
   reducedRef.current = reduced
@@ -50,10 +51,12 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     } catch {
-      setFailed(true)
+      setAvailability('unavailable')
+      onReadyRef.current(false)
       return
     }
 
+    setAvailability('available')
     renderer.setClearColor(0x000000, 0)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -68,16 +71,11 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
     const photosGroup = new THREE.Group()
     photosGroup.position.y = 0.12
     const photos: THREE.Group[] = []
-    let remaining = items.length
-    let readyCalled = false
     let disposed = false
-    const markLoaded = () => {
-      remaining -= 1
-      if (remaining <= 0 && !readyCalled && !disposed) {
-        readyCalled = true
-        onReadyRef.current?.()
-      }
-    }
+    let lastReady = false
+    const materials: THREE.MeshBasicMaterial[] = []
+    const requested = new Set<number>()
+    const loader = new THREE.TextureLoader()
     photosGroup.position.x = -(selectedRef.current - centerIndex) * SPACING
     scene.add(photosGroup)
 
@@ -92,34 +90,39 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
       art.position.z = 0
       photo.add(art)
 
-      const loader = new THREE.TextureLoader()
-      loader.load(item.image, (texture) => {
+      materials.push(material)
+      photos.push(photo)
+      photosGroup.add(photo)
+    })
+
+    function loadTexture(index: number) {
+      if (!items[index] || requested.has(index)) return
+      requested.add(index)
+      loader.load(items[index].image, (texture) => {
         if (disposed) {
           texture.dispose()
           return
         }
         texture.colorSpace = THREE.SRGBColorSpace
         texture.anisotropy = 4
-        texture.wrapS = THREE.ClampToEdgeWrapping
-        texture.wrapT = THREE.ClampToEdgeWrapping
+        const material = materials[index]
         material.map = texture
         material.opacity = 1
         material.needsUpdate = true
-        markLoaded()
-      }, undefined, () => {
-        if (!disposed) markLoaded()
+        if (index === selectedRef.current) loadNeighbors(index)
+        animation.request()
       })
+    }
 
-      photos.push(photo)
-      photosGroup.add(photo)
-    })
+    function loadNeighbors(index: number) {
+      loadTexture(index - 1)
+      loadTexture(index + 1)
+    }
 
     const raycaster = new THREE.Raycaster()
     const ndc = new THREE.Vector2()
     const pointer = { x: 0, y: 0 }
     let wheelLock = 0
-    let frameId = 0
-    const clock = new THREE.Clock()
 
     const fitDepth = (item: MuseumItem) => {
       const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)
@@ -139,6 +142,7 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
       camera.aspect = width / height
       camera.position.z = fitDepth(items[selectedRef.current] ?? items[0])
       camera.updateProjectionMatrix()
+      animation.request()
     }
 
     const move = (direction: number) => {
@@ -150,6 +154,7 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
       const rect = canvas.getBoundingClientRect()
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+      animation.request()
       ndc.set(pointer.x, pointer.y)
       raycaster.setFromCamera(ndc, camera)
       canvas.style.cursor = raycaster.intersectObjects(photos, true).length ? 'pointer' : 'default'
@@ -159,6 +164,7 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
       pointer.x = 0
       pointer.y = 0
       canvas.style.cursor = 'default'
+      animation.request()
     }
 
     let dragStartX = 0
@@ -234,30 +240,62 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
       move(delta > 0 ? 1 : -1)
     }
 
-    const render = () => {
-      frameId = requestAnimationFrame(render)
-      const delta = Math.min(clock.getDelta(), 0.05)
-      // Reduced motion shortens the slide instead of removing it, so switching
-      // between photographs remains legible without parallax or scale drift.
-      const lambda = reducedRef.current ? 12 : 6
-      const targetX = -(selectedRef.current - centerIndex) * SPACING
-      const selectedItem = items[selectedRef.current] ?? items[0]
-      const targetZ = fitDepth(selectedItem)
-      photosGroup.position.x = THREE.MathUtils.damp(photosGroup.position.x, targetX, lambda, delta)
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, reducedRef.current ? 10 : 4, delta)
-      if (!reducedRef.current) {
-        camera.position.x = THREE.MathUtils.damp(camera.position.x, pointer.x * 0.24, 4, delta)
-        camera.position.y = THREE.MathUtils.damp(camera.position.y, 0.28 + pointer.y * 0.1, 4, delta)
-        camera.lookAt(0, 0, 0)
+    const animation = createWallAnimation((delta) => {
+      let moving = false
+      const reducedMotion = reducedRef.current
+      function damp(current: number, target: number, speed: number) {
+        if (reducedMotion || Math.abs(current - target) < 0.0005) return target
+        moving = true
+        return THREE.MathUtils.damp(current, target, speed, delta)
       }
-      photos.forEach((group, index) => {
-        const chosen = index === selectedRef.current
-        group.position.z = THREE.MathUtils.damp(group.position.z, chosen ? 0.22 : 0, lambda, delta)
-        group.scale.setScalar(THREE.MathUtils.damp(group.scale.x, chosen ? 1.025 : 1, lambda, delta))
+      const index = selectedRef.current
+      photosGroup.position.x = damp(photosGroup.position.x, -(index - centerIndex) * SPACING, 6)
+      camera.position.z = damp(camera.position.z, fitDepth(items[index]), 4)
+      camera.position.x = damp(camera.position.x, reducedMotion ? 0 : pointer.x * 0.24, 4)
+      camera.position.y = damp(camera.position.y, reducedMotion ? 0.28 : 0.28 + pointer.y * 0.1, 4)
+      camera.lookAt(0, 0, 0)
+      photos.forEach((group, i) => {
+        group.position.z = damp(group.position.z, i === index ? 0.22 : 0, 6)
+        group.scale.setScalar(damp(group.scale.x, i === index ? 1.025 : 1, 6))
       })
       renderer.render(scene, camera)
-    }
+      const ready = Boolean(materials[index].map)
+      if (ready !== lastReady) {
+        lastReady = ready
+        onReadyRef.current(ready)
+      }
+      return moving
+    })
 
+    let inView = false
+    let contextLost = false
+    const syncVisibility = () => animation.setVisible(inView && !document.hidden && !contextLost)
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      syncVisibility()
+    })
+    visibility.observe(canvas)
+    document.addEventListener('visibilitychange', syncVisibility)
+    const onContextLost = () => {
+      setAvailability('unavailable')
+      contextLost = true
+      lastReady = false
+      onReadyRef.current(false)
+      syncVisibility()
+    }
+    const onContextRestored = () => {
+      setAvailability('available')
+      contextLost = false
+      syncVisibility()
+    }
+    canvas.addEventListener('webglcontextlost', onContextLost)
+    canvas.addEventListener('webglcontextrestored', onContextRestored)
+    refreshRef.current = () => {
+      const index = selectedRef.current
+      loadTexture(index)
+      if (materials[index].map) loadNeighbors(index)
+      animation.request()
+    }
     resize()
     const observer = new ResizeObserver(resize)
     if (canvas.parentElement) observer.observe(canvas.parentElement)
@@ -269,11 +307,16 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
     canvas.addEventListener('click', click)
     canvas.addEventListener('keydown', keyDown)
     canvas.addEventListener('wheel', wheel, { passive: false })
-    frameId = requestAnimationFrame(render)
+    refreshRef.current()
 
     return () => {
       disposed = true
-      cancelAnimationFrame(frameId)
+      refreshRef.current = undefined
+      animation.setVisible(false)
+      visibility.disconnect()
+      document.removeEventListener('visibilitychange', syncVisibility)
+      canvas.removeEventListener('webglcontextlost', onContextLost)
+      canvas.removeEventListener('webglcontextrestored', onContextRestored)
       observer.disconnect()
       canvas.removeEventListener('pointerdown', pointerDown)
       canvas.removeEventListener('pointerup', pointerUp)
@@ -298,6 +341,14 @@ export function MuseumWall({ items, selected, onSelect, reduced, fallbackClass, 
     }
   }, [items])
 
-  if (failed) return <div className={fallbackClass}>3D museum preview unavailable.</div>
-  return <canvas ref={canvasRef} className="museum-canvas" role="img" tabIndex={0} data-presentation="photos-only" data-fit="contain" data-count={items.length} aria-label="Photographs on a gallery wall. Use the left and right arrow keys to move between photographs." style={{ display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' }} />
+  useEffect(() => { refreshRef.current?.() }, [selected, reduced])
+  return <>
+    <canvas aria-hidden={availability !== 'available'} ref={canvasRef} className="museum-canvas" role="group" tabIndex={availability === 'available' ? 0 : -1} data-presentation="photos-only" data-fit="contain" data-count={items.length} aria-label="Photographs on a gallery wall. Use the left and right arrow keys to move between photographs." style={{ display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' }} />
+    {availability === 'unavailable' && (
+      <div className="museum-gallery-controls">
+        <button type="button" aria-label="Previous photograph" disabled={selected === 0} onClick={() => onSelect(selected - 1)}>←</button>
+        <button type="button" aria-label="Next photograph" disabled={selected === items.length - 1} onClick={() => onSelect(selected + 1)}>→</button>
+      </div>
+    )}
+  </>
 }

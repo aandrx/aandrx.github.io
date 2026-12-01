@@ -50,7 +50,7 @@ try {
   assert.equal(await page.evaluate(() => window.scrollY), 0, 'top-level navigation starts at the top')
 
   await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2', timeout: 60000 })
-  await page.waitForFunction(() => document.querySelector('.mock-museum')?.getAttribute('aria-busy') === 'false', { timeout: 8000 })
+  await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete, { timeout: 8000 })
   await page.waitForFunction(() => document.documentElement.scrollHeight > innerHeight + 200, { timeout: 8000 })
   await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
   await page.waitForFunction(() => Math.abs(window.scrollY - 900) < 2, { timeout: 3000 })
@@ -76,7 +76,7 @@ try {
   await page.waitForFunction(() => (document.querySelector('#projects')?.getBoundingClientRect().top ?? Infinity) <= 100, { timeout: 4000 })
 
   await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2', timeout: 60000 })
-  await page.waitForFunction(() => document.querySelector('.mock-museum')?.getAttribute('aria-busy') === 'false', { timeout: 8000 })
+  await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete, { timeout: 8000 })
   await page.evaluate(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 300 })
   await page.waitForFunction(() => Math.abs(window.scrollY - 300) < 2, { timeout: 3000 })
   await page.evaluate(() => document.querySelector('.museum-pill[href="#projects"]')?.click())
@@ -95,7 +95,7 @@ try {
   await page.waitForFunction(() => Math.abs(window.scrollY - 300) < 30, { timeout: 4000 })
 
   await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2', timeout: 60000 })
-  await page.waitForFunction(() => document.querySelector('.mock-museum')?.getAttribute('aria-busy') === 'false', { timeout: 8000 })
+  await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete, { timeout: 8000 })
   const setHomeScroll = async (top) => {
     await page.evaluate((value) => { if (document.scrollingElement) document.scrollingElement.scrollTop = value }, top)
     await page.waitForFunction((value) => Math.abs(window.scrollY - value) < 2, { timeout: 3000 }, top)
@@ -105,7 +105,7 @@ try {
   await page.waitForFunction(() => location.pathname === '/projects/', { timeout: 10000 })
   await page.evaluate(() => document.querySelector('.feed-name')?.click())
   await page.waitForFunction(() => location.pathname === '/', { timeout: 10000 })
-  await page.waitForFunction(() => document.querySelector('.mock-museum')?.getAttribute('aria-busy') === 'false', { timeout: 8000 })
+  await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete, { timeout: 8000 })
   await setHomeScroll(900)
   await page.evaluate(() => document.querySelector('.museum-nav a[href="/feed/"]')?.click())
   await page.waitForFunction(() => location.pathname === '/feed/', { timeout: 10000 })

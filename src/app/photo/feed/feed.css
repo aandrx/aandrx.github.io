@@ -44,74 +44,6 @@ body:has(.project-six-layout) {
   margin-right: 40px;
 }
 
-/* Feed filter buttons - a row of coloured dots like the reference site's
-   colour wheel. Sit inside the info band, aligned with the left edge of the
-   Instagram grid (240px text column + 40px gap) and vertically centered. */
-/* Desktop filter buttons - live in the title band with the Feed title, aligned
-   to the grid's left edge (which tracks the text columns via --grid-left), and
-   vertically centred in the info row. */
-.project-six-layout .feed-filters-desktop {
-  position: absolute;
-  left: var(--grid-left, 280px);
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Mobile duplicate - hidden on desktop; shown under the text on mobile. */
-.project-six-layout .feed-filters-mobile {
-  display: none;
-}
-
-.project-six-layout .feed-filter {
-  width: 1.25rem;
-  height: 1.25rem;
-  padding: 0;
-  font-size: 0; /* hide any text - the dot is the visual */
-  border: 1px solid #f0f0f0;
-  border-radius: 50%;
-  box-sizing: border-box;
-  cursor: pointer;
-  opacity: 0.35;
-  transition:
-    background-color 200ms cubic-bezier(0.65, 0, 0.35, 1),
-    opacity 200ms cubic-bezier(0.65, 0, 0.35, 1),
-    transform 200ms cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-/* Individual dot colours */
-.project-six-layout .feed-filter--latest {
-  background-color: #1d1d1f;
-}
-.project-six-layout .feed-filter--personal {
-  background-color: #16305f;
-}
-.project-six-layout .feed-filter--commercial {
-  background-color: #b3432f;
-}
-.project-six-layout .feed-filter--school {
-  background-color: #3f7d4e;
-}
-
-/* Reactive: hover brings a dot to full strength, press scales it down, and the
-   selected (active) dot stays solid while the others stay dimmed - transitions
-   animate every change smoothly. */
-.project-six-layout .feed-filter:hover {
-  opacity: 1;
-  transform: scale(1.1);
-}
-
-.project-six-layout .feed-filter:active {
-  transform: scale(0.88);
-}
-
-.project-six-layout .feed-filter--active {
-  opacity: 1;
-  border-color: rgba(0, 0, 0, 0.55);
-}
-
 /* Project Six Container - calculated for Instagram grid layout */
 .project-six-layout #container {
   /* Container positioned using padding within layout space */
@@ -586,19 +518,6 @@ body:has(.project-six-layout) {
     float: none;
     margin-right: 0;
     margin-bottom: 20px;
-  }
-
-  /* Mobile feed filters - swap which set shows: desktop title-band hidden,
-     mobile set appears under the text, above the grid. */
-  .project-six-layout .feed-filters-desktop {
-    display: none;
-  }
-  .project-six-layout .feed-filters-mobile {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin: 8px 0 16px;
   }
 
   /* Mobile Instagram grid - stack vertically with responsive grid */
