@@ -114,7 +114,7 @@ ffmpeg -y -i input.mp4 -vf scale=<width>:-2 \\
 
         <footer className="feed-article-foot">
           <Link href="/projects/">← Projects</Link>
-          <Link href="/projects/webby/">Next: Webby →</Link>
+          <Link href="/projects/webby/mock/">Next: Webby →</Link>
         </footer>
       </article>
     </main>
