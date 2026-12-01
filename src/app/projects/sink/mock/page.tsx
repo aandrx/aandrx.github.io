@@ -135,7 +135,7 @@ export default function SinkMockPage() {
 
         <footer className="feed-article-foot">
           <Link href="/projects/">← Projects</Link>
-          <Link href="/projects/shend/">Next: Shend →</Link>
+          <Link href="/projects/shend/mock/">Next: Shend →</Link>
         </footer>
       </article>
     </main>
