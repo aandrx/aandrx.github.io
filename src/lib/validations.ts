@@ -1,37 +1,32 @@
 import { z } from 'zod'
 
-// Email regex pattern for validation
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const email = z.string().trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/).toLowerCase()
+const name = z.string().trim().min(2).max(160)
+export const eventIdSchema = z.string().trim().min(1).max(160)
 
-// Contact form validation
 export const contactFormSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().regex(emailRegex, 'Invalid email address'),
-  subject: z.string().optional(),
-  message: z.string().min(10, 'Message must be at least 10 characters'),
+  name,
+  email,
+  subject: z.string().trim().max(300).optional(),
+  message: z.string().trim().min(10).max(8000),
 })
-
 export type ContactFormData = z.infer<typeof contactFormSchema>
 
-// RSVP form validation
 export const rsvpFormSchema = z.object({
-  eventId: z.string().min(1, 'Event ID is required'),
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().regex(emailRegex, 'Invalid email address'),
-  phone: z.string().optional(),
-  guestCount: z.number().min(1).max(10),
+  eventId: eventIdSchema,
+  name,
+  email,
+  phone: z.string().trim().max(64).optional(),
+  guestCount: z.number().int().min(1).max(10),
   attending: z.enum(['YES', 'NO', 'MAYBE']),
-  dietaryRestrictions: z.string().optional(),
-  message: z.string().optional(),
+  dietaryRestrictions: z.string().trim().max(1000).optional(),
+  message: z.string().trim().max(4000).optional(),
 })
-
 export type RSVPFormData = z.infer<typeof rsvpFormSchema>
 
-// Newsletter subscription validation
 export const newsletterSchema = z.object({
-  email: z.string().regex(emailRegex, 'Invalid email address'),
-  name: z.string().optional(),
-  preferences: z.array(z.string()).default(['new_work']),
+  email,
+  name: z.string().trim().max(160).optional(),
+  preferences: z.array(z.string().trim().min(1).max(64)).max(16).optional(),
 })
-
 export type NewsletterData = z.infer<typeof newsletterSchema>
