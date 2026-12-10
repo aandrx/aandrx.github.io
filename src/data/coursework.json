@@ -1,0 +1,213 @@
+{
+  "course": "CS 3630",
+  "term": "Spring 2026",
+  "heading": "Coursework",
+  "intro": "Assignments from CS 3630, Introduction to Robotics and Perception, with the numbers each one produced. These are course projects on staff-provided scaffolds: every entry lists what I built and what I did not.",
+  "entries": [
+    {
+      "slug": "lab1-instance-segmentation",
+      "title": "A machine that sees",
+      "tag": "Lab 1",
+      "assignment": "RGBD tabletop instance segmentation",
+      "summary": "Mean panoptic quality 0.484 on the hard split, 24x the staff baseline",
+      "dek": "Splitting a tabletop into individual objects from colour and depth, and the numbers the released harness gave me.",
+      "metaDescription": "Lab 1 of CS 3630: tabletop instance segmentation from colour and depth. Mean panoptic quality 0.484 on the hard split against 0.020 for the staff baseline.",
+      "stats": [
+        { "value": "0.484", "label": "Mean panoptic quality, hard split, this method" },
+        { "value": "0.020", "label": "The same ten frames scored with the staff baseline", "muted": true },
+        { "value": "24×", "label": "Hard-split ratio between the two numbers above" }
+      ],
+      "lede": [
+        "The task is instance segmentation on a tabletop: given one RGB image, one depth image and the camera intrinsics, return a label per pixel where each physical object on the table gets its own integer. Background and table are zero. Objects that touch each other must still come out as separate instances.",
+        "Ten frames each in an easy and a hard split, scored with the course harness. IoU 0.5, panoptic quality as the headline number."
+      ],
+      "bars": {
+        "kind": "groups",
+        "groups": [
+          {
+            "title": "Easy split",
+            "rows": [
+              { "name": "Baseline", "percent": 93.93, "display": "0.939", "tone": "base" },
+              { "name": "This method", "percent": 85.77, "display": "0.858", "tone": "own" }
+            ]
+          },
+          {
+            "title": "Hard split",
+            "rows": [
+              { "name": "Baseline", "percent": 1.98, "display": "0.020", "tone": "base" },
+              { "name": "This method", "percent": 48.41, "display": "0.484", "tone": "own" }
+            ]
+          }
+        ],
+        "caption": "Mean panoptic quality, ten frames per split, bars scaled from 0 to 1. The baseline is strong on separated objects and collapses when they touch; the custom method trades a little easy-split accuracy for a large hard-split gain."
+      },
+      "concept": {
+        "heading": "How it works",
+        "paras": [
+          "Fit the table as a plane and delete it, because everything worth segmenting sits above the plane. Take the remaining points, cut them along depth discontinuities and colour discontinuities, and what is left falls apart into separate blobs. Keep the blobs that are large enough.",
+          "Three sentences hide the fiddly parts: the plane fit has to be robust to objects sitting on the table, the depth edges have to survive sensor noise, and the size threshold has to be low enough for a tennis ball and high enough to reject the shadow line where the table meets the wall."
+        ]
+      },
+      "figures": [
+        {
+          "columns": 2,
+          "items": [
+            { "label": "Input", "src": "/coursework/lab1/hard-a-rgb.jpg", "alt": "RGB photograph of three objects on a wooden table: a white block, a grey block and a red snack box.", "width": 640, "height": 480 },
+            { "label": "Ground truth", "src": "/coursework/lab1/hard-a-ground-truth.jpg", "alt": "The same frame with three tinted instance masks: the white block, the grey block and the snack box, each in a different colour with a dark outline.", "width": 640, "height": 480 },
+            { "label": "Baseline", "src": "/coursework/lab1/hard-a-baseline.jpg", "alt": "The same frame with a single tinted mask covering all three objects, showing the baseline merged them into one instance.", "width": 640, "height": 480 },
+            { "label": "This method", "tone": "own", "src": "/coursework/lab1/hard-a-custom.jpg", "alt": "The same frame with three separate tinted masks matching the ground-truth objects.", "width": 640, "height": 480 }
+          ],
+          "caption": "Best frame on the hard split: three objects, all three found, PQ 0.791. The baseline merges the cluster into one mask, which scores 0.000. Colours separate instances within a panel; they do not identify the same object across panels."
+        },
+        {
+          "columns": 2,
+          "items": [
+            { "label": "Input", "src": "/coursework/lab1/hard-b-rgb.jpg", "alt": "RGB photograph of seven objects crowded together on a wooden table, including a bottle, a ball, a can and several boxes.", "width": 640, "height": 480 },
+            { "label": "Ground truth", "src": "/coursework/lab1/hard-b-ground-truth.jpg", "alt": "The same crowded frame with seven separate tinted instance masks.", "width": 640, "height": 480 },
+            { "label": "Baseline", "src": "/coursework/lab1/hard-b-baseline.jpg", "alt": "The same frame with one tinted mask covering the whole pile of objects.", "width": 640, "height": 480 },
+            { "label": "This method", "tone": "own", "src": "/coursework/lab1/hard-b-custom.jpg", "alt": "The same frame with several tinted masks, some fragments of a single box coloured separately and the ball isolated.", "width": 640, "height": 480 }
+          ],
+          "caption": "Worst frame on the hard split: seven objects, two matched, five missed, three extra fragments, PQ 0.224. This is the failure mode the easy split never shows: objects touching along a line the colour gradient cannot resolve, so the component step splits one box into three."
+        }
+      ],
+      "built": {
+        "heading": "What I built",
+        "items": [
+          "`utils/ransac_plane.py`: `fit_plane_from_3pts` via cross product and offset, plus the sampling loop with an inlier distance threshold, a minimum inlier count, a seeded RNG and an SVD refit on the inlier set.",
+          "`solution.py::compute_boundary_mask`: horizontal and vertical depth steps above 10 mm, and per-pixel maximum channel difference above 0.2 in normalised RGB, combined into one boundary mask.",
+          "`solution.py::solve`: range cut at 2 m, table plane removal with an 8 mm margin, morphological open then close, boundary subtraction, connected components with a 455-pixel floor, then relabelling to contiguous ids.",
+          "`solution.py::apply_size_threshold`: drops small components and renumbers the survivors so instance ids stay contiguous, which the harness assumes."
+        ]
+      },
+      "limits": {
+        "heading": "Where it breaks",
+        "paras": [
+          "The hard split is where the method earns its score, and the spread inside that split is the honest part: 0.791 on three well-separated objects, 0.224 on a pile of seven. Its weakness is structural. Subtracting a boundary mask removes the pixels that separate two objects, so touching objects split cleanly only when the colour difference is larger than the gradient threshold; when it is not, one object fragments and its neighbours merge.",
+          "The easy split goes backwards against the baseline, 0.858 against 0.939. On isolated objects the baseline has nothing to confuse it with, and boundary subtraction only costs thin slivers of mask at the object edges. That regression is a deliberate trade, not an oversight, and it is the reason the two methods are reported side by side rather than as a single score."
+        ]
+      },
+      "table": {
+        "caption": "Hard split, all ten frames. Frame ids share the prefix result_2018-08-24-. Counts are matched / extra / missed instances.",
+        "head": ["Frame", "PQ", "Baseline", "Matched", "Extra", "Missed"],
+        "rows": [
+          ["13-16-51", "0.609", "0.198", "6", "1", "2"],
+          ["13-25-03", "0.422", "0.000", "2", "1", "1"],
+          ["13-26-10", "0.562", "0.000", "5", "1", "1"],
+          ["13-26-33", "0.224", "0.000", "2", "3", "5"],
+          ["13-40-48", "0.453", "0.000", "2", "0", "3"],
+          ["13-41-08", "0.491", "0.000", "3", "0", "3"],
+          ["13-41-35", "0.473", "0.000", "4", "1", "3"],
+          ["13-52-59", "0.791", "0.000", "3", "0", "0"],
+          ["13-53-26", "0.497", "0.000", "3", "2", "1"],
+          ["13-55-33", "0.320", "0.000", "4", "3", "5"]
+        ],
+        "foot": ["Mean", "0.484", "0.020", "34", "12", "24"]
+      },
+      "notes": {
+        "paras": [
+          "Measured with `lab1_release/test.py`, no overrides, so the solution's own defaults are what scored. Intrinsics come from `config.json`. Hungarian instance matching at IoU 0.5, PQ as SQ × RQ. In the ground-truth labels ids 0, 1 and 2 are reserved for background, so scoreable objects start at 3.",
+          "Panels are coloured by a presentation palette in the figure script rather than the scoring code's hash colours, and colour only separates instances inside one panel. The scores are unaffected.",
+          "The dataset, harness and scaffolds are the course's; the implementation listed above is mine. Code lives in a private repository, so ask if you want a walkthrough."
+        ],
+        "commands": [
+          "python test.py --dataset dataset/easy --config config.json",
+          "python test.py --dataset dataset/hard --config config.json",
+          "python docs/preview/tools/make_figures.py   # regenerates these figures and metrics.json"
+        ]
+      }
+    },
+    {
+      "slug": "rrt-path-planning",
+      "title": "Planning a path through a maze",
+      "tag": "Lab 3",
+      "assignment": "RRT* path planning",
+      "summary": "Worst path cost 1.008x the grader's reference, no collisions after smoothing",
+      "dek": "RRT* over three released maze maps, priced against the reference costs the course grader uses, with no simulator in the loop.",
+      "metaDescription": "Lab 3 of CS 3630: RRT* path planning over three maze maps, priced against the reference costs the course grader uses. Worst case 1.008x, no collisions after smoothing.",
+      "stats": [
+        { "value": "1.01×", "label": "Worst path cost against the grader's reference cost, across three maps" },
+        { "value": "0", "label": "Collisions in any smoothed path, checked segment by segment" },
+        { "value": "3/3", "label": "Maps solved inside the grader's 1.1× threshold" }
+      ],
+      "lede": [
+        "The task is a path from a start pose to a goal pose through a maze of rectangular obstacles, where the path is judged by its length. RRT* grows a tree of collision-free edges, keeps rewiring it so that nodes sit on cheaper routes, and returns the best route it has when the node budget runs out.",
+        "Three maps, all with a reference cost published in the released grader. Same algorithm, same parameters, one fixed random seed."
+      ],
+      "bars": {
+        "kind": "deviation",
+        "title": "Cost against the reference, scale 0.95× to 1.05×",
+        "scale": [0.95, 1.05],
+        "rows": [
+          { "name": "Maze 1", "value": 1.008, "display": "1.008×" },
+          { "name": "Maze 2", "value": 0.991, "display": "0.991×" },
+          { "name": "Maze 3", "value": 0.975, "display": "0.975×" }
+        ],
+        "caption": "Path cost after smoothing, as a multiple of the reference cost. The rust line is the reference at 1.00× and the scale runs from 0.95× to 1.05×, because on a wider scale all three markers would sit on top of each other. Maze 1 lands just above the reference, the other two just below."
+      },
+      "concept": {
+        "heading": "How it works",
+        "paras": [
+          "Grow a tree from the start. Sample a point, find the nearest node, step a bounded distance toward the sample, and keep the new edge if it clears every obstacle. That alone finds a path, badly. RRT* adds two corrections: choose the cheapest nearby node as the new node's parent instead of the nearest one, and then rewire the neighbours whose cost improves by routing through the new node.",
+          "The rewiring radius shrinks as the tree fills up, following the usual `gamma * sqrt(log n / n)` bound, floored at 0.2 map units because the theoretical radius collapses toward zero on a 3-unit map long before the tree is useful. Once the goal is reachable, the loop keeps optimising until a node budget runs out, then shortcuts the resulting polyline into the fewest collision-free segments it can."
+        ]
+      },
+      "figures": [
+        {
+          "columns": 3,
+          "items": [
+            { "label": "Maze 1 · 802 nodes", "src": "/coursework/rrt/maze1.png", "alt": "Maze 1: grey rectangular obstacles, a faint fan of tree edges, and a black four-point path from a hollow circle at the right to a filled circle at the left.", "width": 640, "height": 480 },
+            { "label": "Maze 2 · 802 nodes", "src": "/coursework/rrt/maze2.png", "alt": "Maze 2: obstacles with a long black path threading between them from a hollow start marker at the upper left down to a filled goal marker at the lower left.", "width": 640, "height": 480 },
+            { "label": "Maze 3 · 802 nodes", "src": "/coursework/rrt/maze3.png", "alt": "Maze 3: a smaller obstacle set with a black path crossing the map from the start on the left to the goal on the right.", "width": 640, "height": 480 }
+          ],
+          "caption": "Three runs at seed 0 with the GUI off. Grey fan: every edge the tree kept. Black: the smoothed path. Hollow circle: start. Filled circle: goal. All three stop at 802 nodes because the loop's stop rule is a fixed node budget, not a convergence test."
+        },
+        {
+          "columns": 1,
+          "items": [
+            { "label": "Cost over nodes · reference line at 1.00×", "src": "/coursework/rrt/convergence.png", "alt": "Line chart of path cost divided by reference cost against tree nodes: maze 1 drops from about 1.42 to 1.0 within 200 nodes, maze 2 falls from 1.43 to about 1.0, maze 3 first appears at 508 nodes just above 1.0.", "width": 640, "height": 480 }
+          ],
+          "caption": "The anytime behaviour is where the failures show. Maze 1 is near the reference from its first solution. Maze 2 finds a route at node 21 that costs 1.43× the reference and works it down to 0.99×. Maze 3 finds nothing at all until node 508, then converges inside 300 nodes."
+        }
+      ],
+      "built": {
+        "heading": "What I built",
+        "items": [
+          "`map.py::node_generator`: uniform sampling in the map bounds, rejection of samples inside obstacles or outside the bounds, and a 5 percent goal bias so the tree keeps attempting the goal directly.",
+          "`rrt.py::RRT_star`: the loop itself, with steering through `step_from_to`, collision-checked insertion, the shrinking rewiring radius, cheapest-parent selection, neighbour rewiring, and goal reconnection through `rewire_goal` guarded by a 0.001 improvement epsilon.",
+          "`map.py::compute_smooth_path`: recursive shortcutting, which replaces runs of nodes with a single segment whenever that segment stays collision-free. Called once through `finalise_smooth_path` after the loop, so the smoothed path reflects the final tree rather than the first solution.",
+          "`paths/*.pkl`: the three saved paths the grader's smoothing check consumes, kept in sync with the maps they are checked against."
+        ]
+      },
+      "limits": {
+        "heading": "Where it breaks",
+        "paras": [
+          "The stop rule is a constant, not a convergence test. After the first solution the loop runs to 800 nodes whether the cost is still improving or not, so the result depends on that number more than on any property of the maze. The convergence chart shows it: maze 2 drops from 4.86 to 3.37 in its first 200 nodes and then does almost nothing, while maze 3 finds nothing at all until node 508.",
+          "The step limit is 75 map units on a 3-unit map, which is effectively \"go all the way to the sample\". Edges are therefore long and few, and long edges give rewiring little to work with, which is why the trees above look like fans of straight runs rather than dense meshes. The 0.2 radius floor papers over the same problem from the other direction: with `gamma = 2 * sqrt(width * height) = 6` on these maps, the floor dominates the schedule for most of the run.",
+          "And 0.975× is not a proof of much. The reference costs are the instructor's own runs, so landing slightly below means my path is competitive with theirs under this collision model, not that it is optimal. Rerunning with a different seed moves the numbers by a few hundredths, which is wider than the gap to the reference."
+        ]
+      },
+      "table": {
+        "caption": "All three maps, seed 0, solved headlessly without the visualiser. Limit is the smoothed-path waypoint count the released grader accepts.",
+        "head": ["Map", "Cost", "Reference", "Ratio", "Smoothed", "Limit", "Collisions"],
+        "rows": [
+          ["maze1", "3.265", "3.24", "1.008", "4", "5", "0"],
+          ["maze2", "3.368", "3.40", "0.991", "7", "9", "0"],
+          ["maze3", "1.413", "1.45", "0.975", "5", "6", "0"]
+        ],
+        "foot": ["All three", "—", "—", "1.008 max", "16 pts", "20 pts", "0"]
+      },
+      "notes": {
+        "paras": [
+          "Produced by a headless runner that calls the submitted `RRT_star` directly on each map with numpy and Python seeds fixed at 0. The tkinter visualiser is never constructed, so no display is needed; `rrt.py` still imports tkinter at module load.",
+          "Every run stops at 802 nodes: the start node plus the 800-node floor after the first solution. Reference costs and the smoothing limits in the table are transcribed from the grader table in `localtests.py`. Collisions are counted on the smoothed path itself, segment by segment, using the same `is_collision_with_obstacles` the planner uses.",
+          "The maps, grader and scaffolds are the course's; the implementation listed above is mine. Code lives in a private repository, so ask if you want a walkthrough."
+        ],
+        "commands": [
+          "~/miniconda3/envs/ml-hw2/bin/python docs/preview/tools/make_rrt_figures.py",
+          "",
+          "# regenerates the maze figures, the convergence chart and metrics.json"
+        ]
+      }
+    }
+  ]
+}

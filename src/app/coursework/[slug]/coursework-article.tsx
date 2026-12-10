@@ -1,0 +1,203 @@
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import type { CourseworkBars, CourseworkEntry, CourseworkFigure } from '@/lib/coursework-data'
+import CourseworkTop from '../coursework-top'
+import '../../feed/feed.css'
+import '../../feed/[slug]/feed-article.css'
+import '../coursework.css'
+
+/** Renders `backticked` spans as inline code. Content stays plain strings in JSON. */
+function rich(text: string): ReactNode[] {
+  return text.split('`').map((part, index) =>
+    index % 2 === 1 ? <code key={`${index}-${part}`}>{part}</code> : part,
+  )
+}
+
+function Bars({ bars }: { bars: CourseworkBars }) {
+  if (bars.kind === 'groups') {
+    return (
+      <figure className="coursework-chart">
+        <div className="coursework-bars">
+          {bars.groups.map((group) => (
+            <div key={group.title}>
+              <p className="coursework-bars-title">{group.title}</p>
+              {group.rows.map((row) => (
+                <div className={row.tone === 'own' ? 'coursework-bar-row is-own' : 'coursework-bar-row'} key={row.name}>
+                  <span className="coursework-bar-name">{row.name}</span>
+                  <span className="coursework-bar-track">
+                    <span
+                      className={row.tone === 'base' ? 'coursework-bar-fill is-base' : 'coursework-bar-fill'}
+                      style={{ width: `${row.percent}%` }}
+                    />
+                  </span>
+                  <span className="coursework-bar-value">{row.display}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <figcaption>{bars.caption}</figcaption>
+      </figure>
+    )
+  }
+
+  const [low, high] = bars.scale
+  const position = (value: number) => ((value - low) / (high - low)) * 100
+  return (
+    <figure className="coursework-chart">
+      <div className="coursework-bars">
+        <div>
+          <p className="coursework-bars-title">{bars.title}</p>
+          {bars.rows.map((row) => (
+            <div className="coursework-bar-row" key={row.name}>
+              <span className="coursework-bar-name">{row.name}</span>
+              <span className="coursework-bar-track is-dev">
+                <span className="coursework-bar-ref" style={{ left: `${position(1)}%` }} />
+                <span className="coursework-bar-mark" style={{ left: `${position(row.value)}%` }} />
+              </span>
+              <span className="coursework-bar-value">{row.display}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <figcaption>{bars.caption}</figcaption>
+    </figure>
+  )
+}
+
+function Figure({ figure }: { figure: CourseworkFigure }) {
+  return (
+    <figure className="coursework-figure">
+      <div className={`coursework-panels is-cols-${figure.columns}`}>
+        {figure.items.map((item) => (
+          <div key={item.src}>
+            <span className={item.tone === 'own' ? 'coursework-panel-label is-own' : 'coursework-panel-label'}>
+              {item.label}
+            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- generated figures, fixed dimensions */}
+            <img
+              src={item.src}
+              alt={item.alt}
+              width={item.width}
+              height={item.height}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        ))}
+      </div>
+      <figcaption>{figure.caption}</figcaption>
+    </figure>
+  )
+}
+
+type Props = {
+  entry: CourseworkEntry
+  next?: CourseworkEntry
+}
+
+export default function CourseworkArticle({ entry, next }: Props) {
+  return (
+    <main className="feed-page feed-article coursework-entry">
+      <CourseworkTop />
+
+      <article className="feed-article-main">
+        <header className="feed-article-head">
+          <h1>{entry.title}</h1>
+          <p className="feed-article-date">
+            {entry.tag} · {entry.assignment}
+          </p>
+        </header>
+
+        <dl className="coursework-stats" aria-label="Headline results">
+          {entry.stats.map((stat) => (
+            <div className={stat.muted ? 'coursework-stat is-muted' : 'coursework-stat'} key={stat.label}>
+              <dt>{stat.label}</dt>
+              <dd>{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="feed-body">
+          {entry.lede.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
+
+        <Bars bars={entry.bars} />
+
+        <div className="feed-body">
+          <h2>{entry.concept.heading}</h2>
+          {entry.concept.paras.map((paragraph) => (
+            <p key={paragraph}>{rich(paragraph)}</p>
+          ))}
+        </div>
+
+        {entry.figures.map((figure) => (
+          <Figure figure={figure} key={figure.items[0].src} />
+        ))}
+
+        <div className="feed-body">
+          <h2>{entry.built.heading}</h2>
+          <ul>
+            {entry.built.items.map((item) => (
+              <li key={item}>{rich(item)}</li>
+            ))}
+          </ul>
+
+          <h2>{entry.limits.heading}</h2>
+          {entry.limits.paras.map((paragraph) => (
+            <p key={paragraph}>{rich(paragraph)}</p>
+          ))}
+        </div>
+
+        <figure className="coursework-table-wrap">
+          <table className="coursework-table">
+            <caption>{entry.table.caption}</caption>
+            <thead>
+              <tr>
+                {entry.table.head.map((cell) => (
+                  <th key={cell} scope="col">{cell}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {entry.table.rows.map((row) => (
+                <tr key={row[0]}>
+                  {row.map((cell, index) => (
+                    <td key={`${row[0]}-${index}`}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                {entry.table.foot.map((cell, index) => (
+                  <td key={`foot-${index}`}>{cell}</td>
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </figure>
+
+        <div className="coursework-notes">
+          {entry.notes.paras.map((paragraph) => (
+            <p key={paragraph}>{rich(paragraph)}</p>
+          ))}
+          {entry.notes.commands.length > 0 ? (
+            <pre>{entry.notes.commands.join('\n')}</pre>
+          ) : null}
+        </div>
+
+        <footer className="feed-article-foot">
+          <Link href="/coursework/">← Coursework</Link>
+          {next ? (
+            <Link href={`/coursework/${next.slug}/`}>Next: {next.title} →</Link>
+          ) : (
+            <Link href="/projects/">Work →</Link>
+          )}
+        </footer>
+      </article>
+    </main>
+  )
+}

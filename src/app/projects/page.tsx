@@ -72,6 +72,8 @@ export default async function ProjectsIndexPage() {
           </div>
         </details>
         <div className="feed-index-foot">
+          <Link href="/coursework/">Coursework</Link>
+          {' · '}
           <a href="https://github.com/aandrx" target="_blank" rel="noreferrer" aria-label="aandrx on GitHub (opens in a new tab)">aandrx on GitHub</a>
         </div>
       </div>
