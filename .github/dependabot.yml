@@ -8,6 +8,34 @@ updates:
       time: "09:00"
       timezone: "America/New_York"
     open-pull-requests-limit: 5
+    # Major versions of these need code changes before they can land (see the
+    # closed PRs #34 to #37). Do them as planned upgrade PRs, not version bumps.
+    # This only stops version-update PRs; minor and patch updates still flow.
+    ignore:
+      # React 19: ref and children typing changes (#34)
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
+      # Next 16, and ESLint 10, which eslint-config-next 15 does not accept (#35)
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-config-next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # Prisma 7: datasource url moves out of schema.prisma; wait for #30 (#36)
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+      # Tailwind 4: PostCSS plugin moves to @tailwindcss/postcss (#37)
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
     groups:
       react:
         patterns:
