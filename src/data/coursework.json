@@ -148,7 +148,7 @@
         "heading": "How it works",
         "paras": [
           "Grow a tree from the start. Sample a point, find the nearest node, step a bounded distance toward the sample, and keep the new edge if it clears every obstacle. That alone finds a path, badly. RRT* adds two corrections: choose the cheapest nearby node as the new node's parent instead of the nearest one, and then rewire the neighbours whose cost improves by routing through the new node.",
-          "The rewiring radius shrinks as the tree fills up, following the usual `gamma * sqrt(log n / n)` bound, floored at 0.2 map units because the theoretical radius collapses toward zero on a 3-unit map long before the tree is useful. Once the goal is reachable, the loop keeps optimising until a node budget runs out, then shortcuts the resulting polyline into the fewest collision-free segments it can."
+          "The rewiring radius shrinks as the tree fills up, following the usual `gamma * sqrt(log n / n)` bound, with a 0.2 map-unit floor as a safety net. Once the goal is reachable, the loop keeps optimising until a node budget runs out, then shortcuts the resulting polyline into the fewest collision-free segments it can."
         ]
       },
       "figures": [
@@ -182,7 +182,7 @@
         "heading": "Where it breaks",
         "paras": [
           "The stop rule is a constant, not a convergence test. After the first solution the loop runs to 800 nodes whether the cost is still improving or not, so the result depends on that number more than on any property of the maze. The convergence chart shows it: maze 2 drops from 4.86 to 3.43 in its first 200 nodes, then crawls to 3.37 by node 529, while maze 3 finds nothing at all until node 508.",
-          "The step limit is 75 map units on a 3-unit map, which is effectively \"go all the way to the sample\". Edges are therefore long and few, and long edges give rewiring little to work with, which is why the trees above look like fans of straight runs rather than dense meshes. The 0.2 radius floor papers over the same problem from the other direction: with `gamma = 2 * sqrt(width * height) = 6` on these maps, the floor dominates the schedule for most of the run.",
+          "The step limit is 75 map units on a 3-unit map, which is effectively \"go all the way to the sample\". Edges are therefore long and few, and long edges give rewiring little to work with, which is why the trees above look like fans of straight runs rather than dense meshes. The rewiring radius stays generous for the whole run: with `gamma = 2 * sqrt(width * height)`, which is 6 on the 3-unit mazes and 4 on the 2-unit maze 3, it is still about 0.55 and 0.37 map units at 802 nodes. The 0.2 floor would only take over after roughly 8,100 and 3,200 nodes, so it never applies in these runs.",
           "And 0.975× is not a proof of much. The reference costs are the instructor's own runs, so landing slightly below means my path is competitive with theirs under this collision model, not that it is optimal. Rerunning with a different seed moves the numbers by a few hundredths, which is wider than the gap to the reference."
         ]
       },
