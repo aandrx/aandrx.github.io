@@ -31,6 +31,10 @@ const API_URL = 'https://api.spotify.com/v1'
 
 let tokenCache: { value: string; expiresAt: number } | null = null
 let lastTrack: SpotifyTrack | null = null
+let nextPollAt = 0
+let pending: Promise<void> | undefined
+let authorizationExpired = false
+let rotatedRefreshToken: string | undefined
 
 function credentials() {
   return {
@@ -53,6 +57,13 @@ function toTrack(item: SpotifyItem, isPlaying: boolean, playedAt: string | null)
   }
 }
 
+function checkRateLimit(response: Response) {
+  if (response.status !== 429) return
+  const seconds = Number(response.headers.get('retry-after'))
+  nextPollAt = Date.now() + (Number.isFinite(seconds) && seconds > 0 ? seconds : 30) * 1000
+  throw new Error('Spotify rate limit')
+}
+
 async function accessToken(clientId: string, clientSecret: string, refreshToken: string) {
   if (tokenCache && tokenCache.expiresAt > Date.now() + 30_000) return tokenCache.value
   const response = await fetch(TOKEN_URL, {
@@ -61,29 +72,39 @@ async function accessToken(clientId: string, clientSecret: string, refreshToken:
       Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
       'Content-Type': 'application/x-www-form-urlencoded',
     },
-    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rotatedRefreshToken ?? refreshToken }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(3500),
   })
-  if (!response.ok) throw new Error('Spotify token refresh failed')
-  const data = (await response.json()) as { access_token?: string; expires_in?: number }
+  checkRateLimit(response)
+  if (!response.ok) {
+    if (response.status === 400 && (await response.json()).error === 'invalid_grant') {
+      authorizationExpired = true
+      console.warn('Spotify authorization expired. Run npm run spotify:auth and update the deployment refresh token.')
+    }
+    throw new Error('Spotify token refresh failed')
+  }
+  const data = (await response.json()) as { access_token?: string; expires_in?: number; refresh_token?: string }
   if (!data.access_token) throw new Error('Spotify token missing')
+  if (data.refresh_token) rotatedRefreshToken = data.refresh_token
   tokenCache = { value: data.access_token, expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000 }
   return data.access_token
 }
 
 async function spotify(path: string, token: string) {
-  return fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${API_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    signal: AbortSignal.timeout(3500),
   })
+  checkRateLimit(response)
+  if (response.status === 401) tokenCache = null
+  if (!response.ok) throw new Error('Spotify playback request failed')
+  return response
 }
 
-export async function GET() {
-  const { clientId, clientSecret, refreshToken } = credentials()
-  if (!clientId || !clientSecret || !refreshToken) {
-    return NextResponse.json({ configured: false, track: null }, { headers: { 'Cache-Control': 'no-store' } })
-  }
-
+async function loadTrack(clientId: string, clientSecret: string, refreshToken: string) {
+  nextPollAt = Date.now() + 30_000
   try {
     const token = await accessToken(clientId, clientSecret, refreshToken)
     const current = await spotify('/me/player/currently-playing', token)
@@ -92,7 +113,7 @@ export async function GET() {
       const track = payload.item ? toTrack(payload.item, Boolean(payload.is_playing), null) : null
       if (track) {
         lastTrack = track
-        return NextResponse.json({ configured: true, track }, { headers: { 'Cache-Control': 'no-store' } })
+        return
       }
     }
 
@@ -103,12 +124,26 @@ export async function GET() {
       const track = entry?.track ? toTrack(entry.track, false, entry.played_at ?? null) : null
       if (track) {
         lastTrack = track
-        return NextResponse.json({ configured: true, track }, { headers: { 'Cache-Control': 'no-store' } })
+        return
       }
     }
+    lastTrack = null
   } catch {
-    // Keep the last successful track visible when Spotify is unavailable.
+    if (lastTrack) lastTrack = { ...lastTrack, isPlaying: false }
   }
+}
 
-  return NextResponse.json({ configured: true, track: lastTrack }, { headers: { 'Cache-Control': 'no-store' } })
+export async function GET() {
+  const { clientId, clientSecret, refreshToken } = credentials()
+  if (!clientId || !clientSecret || !refreshToken) {
+    return NextResponse.json({ configured: false, track: null }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (!pending && !authorizationExpired && Date.now() >= nextPollAt) {
+    pending = loadTrack(clientId, clientSecret, refreshToken).finally(() => { pending = undefined })
+  }
+  await pending
+  const ttl = Math.max(1, Math.min(86400, Math.ceil((nextPollAt - Date.now()) / 1000)))
+  return NextResponse.json({ configured: !authorizationExpired, track: lastTrack }, {
+    headers: { 'Cache-Control': `public, max-age=0, s-maxage=${authorizationExpired ? 30 : ttl}` },
+  })
 }

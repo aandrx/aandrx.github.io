@@ -22,6 +22,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: portfolio_form_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://portfolio:test-only@127.0.0.1:5432/portfolio_form_test
 
     steps:
       - name: Checkout code
@@ -30,7 +43,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
@@ -45,15 +58,17 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
-      - name: Test image metadata and colors
+      - name: Run unit tests
         run: npm test
 
       - name: Build project
         run: npm run build
-        env:
-          # Use dummy database URLs for build
-          DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
-          DATABASE_URL_POOLING: "postgresql://dummy:dummy@localhost:5432/dummy"
+
+      - name: Verify migrations and production form routes on disposable PostgreSQL
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+          node --test tests/*.integration.mjs
 
       - name: Build summary
         run: |
@@ -73,7 +88,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
