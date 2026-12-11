@@ -164,7 +164,7 @@
         {
           "columns": 1,
           "items": [
-            { "label": "Cost over nodes · reference line at 1.00×", "src": "/coursework/rrt/convergence.png", "alt": "Line chart of path cost divided by reference cost against tree nodes: maze 1 drops from about 1.42 to 1.0 within 200 nodes, maze 2 falls from 1.43 to about 1.0, maze 3 first appears at 508 nodes just above 1.0.", "width": 640, "height": 480 }
+            { "label": "Cost over nodes · reference line at 1.00×", "src": "/coursework/rrt/convergence.png", "alt": "Line chart of path cost divided by reference cost against tree nodes: maze 1 starts at about 1.04 and settles at 1.01, maze 2 starts at 1.43 at node 21 and falls to about 1.01 within 200 nodes before reaching 0.99 at node 529, maze 3 first appears at node 508 at about 1.04 and settles at 0.97.", "width": 640, "height": 480 }
           ],
           "caption": "The anytime behaviour is where the failures show. Maze 1 is near the reference from its first solution. Maze 2 finds a route at node 21 that costs 1.43× the reference and works it down to 0.99×. Maze 3 finds nothing at all until node 508, then converges inside 300 nodes."
         }
@@ -181,7 +181,7 @@
       "limits": {
         "heading": "Where it breaks",
         "paras": [
-          "The stop rule is a constant, not a convergence test. After the first solution the loop runs to 800 nodes whether the cost is still improving or not, so the result depends on that number more than on any property of the maze. The convergence chart shows it: maze 2 drops from 4.86 to 3.37 in its first 200 nodes and then does almost nothing, while maze 3 finds nothing at all until node 508.",
+          "The stop rule is a constant, not a convergence test. After the first solution the loop runs to 800 nodes whether the cost is still improving or not, so the result depends on that number more than on any property of the maze. The convergence chart shows it: maze 2 drops from 4.86 to 3.43 in its first 200 nodes, then crawls to 3.37 by node 529, while maze 3 finds nothing at all until node 508.",
           "The step limit is 75 map units on a 3-unit map, which is effectively \"go all the way to the sample\". Edges are therefore long and few, and long edges give rewiring little to work with, which is why the trees above look like fans of straight runs rather than dense meshes. The 0.2 radius floor papers over the same problem from the other direction: with `gamma = 2 * sqrt(width * height) = 6` on these maps, the floor dominates the schedule for most of the run.",
           "And 0.975× is not a proof of much. The reference costs are the instructor's own runs, so landing slightly below means my path is competitive with theirs under this collision model, not that it is optimal. Rerunning with a different seed moves the numbers by a few hundredths, which is wider than the gap to the reference."
         ]
