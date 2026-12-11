@@ -1,0 +1,324 @@
+/* Coursework pages. Article typography comes from feed-article.css; this file
+   only styles the parts that page type does not have: headline stats, the bar
+   blocks, panel grids, the results table and the measurement notes. */
+
+/* Tailwind's preflight drops list markers, which leaves feed-body lists
+   indented but unmarked. Restore them for these entries only. */
+.coursework-entry .feed-body ul {
+  list-style: disc;
+}
+
+.coursework-entry .feed-body li::marker {
+  color: #999;
+}
+
+/* ---------- index ---------- */
+
+.coursework-intro {
+  margin: 0 0 40px;
+  max-width: 60ch;
+  color: #666;
+  font: 400 15px/24px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  text-wrap: pretty;
+}
+
+.coursework-list {
+  margin-bottom: 52px;
+}
+
+/* ---------- headline numbers ---------- */
+
+.coursework-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin: 28px 0 32px;
+  padding: 20px 0 4px;
+  border-top: 1px solid #000;
+  border-bottom: 1px solid #e3e3e3;
+}
+
+.coursework-stat {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.coursework-stat dt {
+  order: 2;
+  margin-top: 6px;
+  color: #666;
+  font: 400 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.coursework-stat dd {
+  order: 1;
+  margin: 0;
+  font: 500 34px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+}
+
+.coursework-stat.is-muted dd {
+  color: #767676;
+}
+
+/* ---------- bars ---------- */
+
+.coursework-chart {
+  margin: 32px 0;
+}
+
+.coursework-bars {
+  display: grid;
+  gap: 22px;
+}
+
+.coursework-bars-title {
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #e3e3e3;
+  color: #666;
+  font: 400 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.coursework-bar-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 52px;
+  align-items: center;
+  gap: 14px;
+  padding: 3px 0;
+  font: 400 13px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.coursework-bar-name {
+  color: #333;
+}
+
+.coursework-bar-row.is-own .coursework-bar-name {
+  color: #000;
+  font-weight: 500;
+}
+
+.coursework-bar-track {
+  display: block;
+  height: 12px;
+  background: #f2f2f0;
+}
+
+.coursework-bar-fill {
+  display: block;
+  height: 100%;
+  background: #000;
+}
+
+.coursework-bar-fill.is-base {
+  background: #cfcfcf;
+}
+
+.coursework-bar-value {
+  color: #333;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.coursework-bar-row.is-own .coursework-bar-value {
+  color: #000;
+  font-weight: 500;
+}
+
+/* Deviation strip: a narrow scale around a reference value, for results that
+   cluster near 1.0x where full-width bars would all look identical. */
+
+.coursework-bar-track.is-dev {
+  position: relative;
+  background: #f7f7f5;
+  border-left: 1px solid #e3e3e3;
+  border-right: 1px solid #e3e3e3;
+}
+
+.coursework-bar-ref {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #b25b3b;
+}
+
+.coursework-bar-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #000;
+}
+
+/* ---------- panel grids ---------- */
+
+.coursework-figure {
+  margin: 32px 0;
+}
+
+.coursework-panels {
+  display: grid;
+  gap: 18px 16px;
+  margin: 8px 0 0;
+}
+
+.coursework-panels.is-cols-1 {
+  grid-template-columns: 1fr;
+}
+
+.coursework-panels.is-cols-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.coursework-panels.is-cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.coursework-panels img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #f2f2f0;
+}
+
+.coursework-panel-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #666;
+  font: 400 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.coursework-panel-label.is-own {
+  color: #000;
+  font-weight: 500;
+}
+
+/* ---------- results table ---------- */
+
+.coursework-table-wrap {
+  margin: 32px 0 0;
+  overflow-x: auto;
+}
+
+.coursework-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.coursework-table caption {
+  padding-bottom: 10px;
+  color: #666;
+  font-size: 12px;
+  text-align: left;
+}
+
+.coursework-table th {
+  padding: 0 0 7px;
+  border-bottom: 1px solid #bbb;
+  color: #666;
+  font: 400 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: .1em;
+  text-align: right;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.coursework-table th:first-child {
+  text-align: left;
+}
+
+.coursework-table td {
+  padding: 7px 0;
+  border-bottom: 1px solid #e3e3e3;
+  text-align: right;
+  color: #333;
+}
+
+.coursework-table td:first-child {
+  text-align: left;
+  color: #666;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.coursework-table tfoot td {
+  border-bottom: 0;
+  border-top: 1px solid #000;
+  color: #000;
+  font-weight: 500;
+}
+
+.coursework-table tfoot td:first-child {
+  color: #000;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+/* ---------- measurement notes ---------- */
+
+.coursework-notes {
+  margin-top: 48px;
+  padding-top: 14px;
+  border-top: 1px solid #e3e3e3;
+  color: #666;
+  font: 400 13px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.coursework-notes p {
+  margin: 0 0 12px;
+}
+
+.coursework-notes pre {
+  margin: 10px 0 16px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  background: #f5f5f3;
+  color: #1a1a1a;
+  font: 400 12px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .coursework-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    row-gap: 20px;
+  }
+
+  .coursework-stat:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .coursework-stat dd {
+    font-size: 28px;
+  }
+
+  .coursework-bar-row {
+    grid-template-columns: 84px 1fr 46px;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .coursework-panels.is-cols-2,
+  .coursework-panels.is-cols-3 {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+}
+
+@media (max-width: 360px) {
+  .coursework-stats {
+    grid-template-columns: 1fr;
+  }
+}
