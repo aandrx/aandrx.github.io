@@ -128,7 +128,7 @@ export default function BloomMockPage() {
 
         <footer className="feed-article-foot">
           <Link href="/projects/">← Projects</Link>
-          <Link href="/projects/sink/">Next: sink →</Link>
+          <Link href="/projects/sink/mock/">Next: sink →</Link>
         </footer>
       </article>
     </main>
