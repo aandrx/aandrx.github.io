@@ -40,6 +40,10 @@ updates:
       # so eslint-config-next 15 cannot load its parser (#48)
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # @types/node tracks the Node version CI runs (22, see ci.yml). Move both
+      # together; a newer major lets code use APIs CI does not have (#51)
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       react:
         patterns:
