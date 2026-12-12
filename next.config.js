@@ -1,3 +1,5 @@
+const coursework = require('./src/data/coursework.json')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /**
@@ -42,6 +44,13 @@ const nextConfig = {
       { source: '/contact/', destination: '/photo/contact/', permanent: true },
       { source: '/works/:slug*/', destination: '/photo/works/:slug*/', permanent: true },
       { source: '/works/', destination: '/photo/works/', permanent: true },
+      // Coursework used to be its own section. It now lives in /projects/; keep the old URLs working.
+      { source: '/coursework/', destination: '/projects/', permanent: true },
+      ...coursework.entries.map((entry) => ({
+        source: `/coursework/${entry.slug}/`,
+        destination: `/projects/${entry.slug}/`,
+        permanent: true,
+      })),
     ]
   },
 }
