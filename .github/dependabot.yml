@@ -36,6 +36,10 @@ updates:
       # Tailwind 4: PostCSS plugin moves to @tailwindcss/postcss (#37)
       - dependency-name: "tailwindcss"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7: typescript-eslint 8 only supports TypeScript below 6.1,
+      # so eslint-config-next 15 cannot load its parser (#48)
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       react:
         patterns:
