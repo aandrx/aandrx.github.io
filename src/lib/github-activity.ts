@@ -70,11 +70,6 @@ type ContributionCollection = {
   issueContributionsByRepository: Array<{ repository: GraphQlRepository } & GraphQlContributionNodes<IssueContribution>>
 }
 
-type GraphQlResponse = {
-  data?: { user?: { contributionsCollection: ContributionCollection } | null }
-  errors?: Array<{ message?: string }>
-}
-
 type RestEvent = {
   id?: string
   type?: string | null
@@ -296,10 +291,10 @@ function restEvents(events: RestEvent[], publicRepos: Set<string>): ActivityEven
       const pull = recordValue(payload.pull_request)
       const number = numberValue(pull.number)
       const title = stringValue(pull.title)
-      if (number && title) {
+      if (number && title && (action === 'opened' || action === 'closed' || action === 'reopened')) {
         mapped = {
           type: 'pull-request',
-          action: action === 'closed' && pull.merged === true ? 'Merged pull request' : action === 'closed' ? 'Closed pull request' : 'Opened pull request',
+          action: action === 'closed' && pull.merged === true ? 'Merged pull request' : action === 'closed' ? 'Closed pull request' : action === 'reopened' ? 'Reopened pull request' : 'Opened pull request',
           title: `#${number} ${title}`,
           url: stringValue(pull.html_url),
           isPrivate: false,
@@ -323,10 +318,10 @@ function restEvents(events: RestEvent[], publicRepos: Set<string>): ActivityEven
       const issue = recordValue(payload.issue)
       const number = numberValue(issue.number)
       const title = stringValue(issue.title)
-      if (number && title) {
+      if (number && title && (action === 'opened' || action === 'closed' || action === 'reopened')) {
         mapped = {
           type: 'issue',
-          action: action === 'closed' ? 'Closed issue' : 'Opened issue',
+          action: action === 'closed' ? 'Closed issue' : action === 'reopened' ? 'Reopened issue' : 'Opened issue',
           title: `#${number} ${title}`,
           url: stringValue(issue.html_url),
           isPrivate: false,
@@ -383,15 +378,14 @@ export function buildActivity(
   }
 
   const graphEvents = graphQlEvents(collection, publicRepos)
-  const eventCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-  const mappedRest = recentEvents.length ? restEvents(recentEvents, publicRepos) : []
-  const recentDetail = mappedRest.filter((event) => event.type !== 'commit')
-  const events = recentDetail.length
-    ? [
-        ...recentDetail,
-        ...graphEvents.filter((event) => event.type === 'commit' || Date.parse(event.occurredAt) < Date.parse(eventCutoff)),
-      ]
-    : graphEvents
+  const recentDetail = restEvents(recentEvents, publicRepos).filter((event) =>
+    event.type !== 'commit' && Date.parse(event.occurredAt) >= Date.parse(from) && Date.parse(event.occurredAt) <= Date.parse(to),
+  )
+  // A review URL identifies an individual review. Opening and closing the same
+  // issue or pull request are distinct actions, even though they share a URL.
+  const identity = (event: ActivityEvent) => JSON.stringify([event.repo, event.type, event.action, event.url ?? event.id])
+  const detailed = new Set(recentDetail.map(identity))
+  const events = [...recentDetail, ...graphEvents.filter((event) => !detailed.has(identity(event)))]
 
   events.sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
 
@@ -421,6 +415,23 @@ export function buildActivity(
   }
 }
 
+type Page<T> = {
+  nodes: T[]
+  pageInfo: { hasNextPage: boolean; endCursor: string | null }
+}
+const contributionFields = {
+  pullRequestContributions: 'pullRequest { title url number state merged repository { nameWithOwner url isPrivate } }',
+  issueContributions: 'issue { title url number state repository { nameWithOwner url isPrivate } }',
+  pullRequestReviewContributions: 'repository { nameWithOwner url isPrivate } pullRequestReview { url pullRequest { title url number } }',
+}
+
+function pageField(field: keyof typeof contributionFields, after: boolean) {
+  return `${field}(first: 100${after ? ', after: $after' : ''}) {
+    pageInfo { hasNextPage endCursor }
+    nodes { occurredAt ${contributionFields[field]} }
+  }`
+}
+
 async function githubGraphQl(login: string, from: string, to: string, token: string): Promise<ContributionCollection> {
   const query = `
     query($login: String!, $from: DateTime!, $to: DateTime!) {
@@ -440,50 +451,63 @@ async function githubGraphQl(login: string, from: string, to: string, token: str
             repository { nameWithOwner url isPrivate }
             contributions(first: 100) { totalCount nodes { occurredAt commitCount } }
           }
-          pullRequestContributionsByRepository(maxRepositories: 100) {
-            repository { nameWithOwner url isPrivate }
-            contributions(first: 100) {
-              totalCount
-              nodes { occurredAt pullRequest { title url number state merged } }
-            }
-          }
-          pullRequestReviewContributionsByRepository(maxRepositories: 100) {
-            repository { nameWithOwner url isPrivate }
-            contributions(first: 100) {
-              totalCount
-              nodes { occurredAt pullRequestReview { url pullRequest { title url number } } }
-            }
-          }
-          issueContributionsByRepository(maxRepositories: 100) {
-            repository { nameWithOwner url isPrivate }
-            contributions(first: 100) {
-              totalCount
-              nodes { occurredAt issue { title url number state } }
-            }
-          }
+          ${pageField('pullRequestContributions', false)}
+          ${pageField('issueContributions', false)}
+          ${pageField('pullRequestReviewContributions', false)}
         }
       }
     }
   `
 
-  const response = await fetch(GRAPHQL_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({ query, variables: { login, from, to } }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  })
-
-  if (!response.ok) throw new Error(`GitHub GraphQL returned ${response.status}`)
-  const payload = (await response.json()) as GraphQlResponse
-  if (payload.errors?.length || !payload.data?.user) {
-    throw new Error(payload.errors?.[0]?.message ?? 'GitHub GraphQL returned no user')
+  async function fetchCollection<T>(document: string, after?: string): Promise<T> {
+    const response = await fetch(GRAPHQL_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: document, variables: { login, from, to, after } }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+    if (!response.ok) throw new Error(`GitHub GraphQL returned ${response.status}`)
+    const payload = await response.json()
+    if (payload.errors?.length || !payload.data?.user) throw new Error('Incomplete GitHub activity response')
+    return payload.data.user.contributionsCollection
   }
-  return payload.data.user.contributionsCollection
+
+  async function groupPages<T>(field: keyof typeof contributionFields, first: Page<T>, repositoryOf: (node: T) => GraphQlRepository) {
+    const groups = new Map<string, { repository: GraphQlRepository } & GraphQlContributionNodes<T>>()
+    let page = first
+    const visited = new Set<string>()
+    while (true) {
+      for (const node of page.nodes) {
+        const repo = repositoryOf(node)
+        const group = groups.get(repo.nameWithOwner) ?? { repository: repo, contributions: { nodes: [], totalCount: 0 } }
+        group.contributions.nodes.push(node)
+        group.contributions.totalCount++
+        groups.set(repo.nameWithOwner, group)
+      }
+      if (!page.pageInfo.hasNextPage) return [...groups.values()]
+      const cursor = page.pageInfo.endCursor
+      if (!cursor || visited.has(cursor)) throw new Error('Invalid GitHub pagination cursor')
+      visited.add(cursor)
+      const next = await fetchCollection<Record<string, Page<T>>>(`
+        query($login: String!, $from: DateTime!, $to: DateTime!, $after: String!) {
+          user(login: $login) { contributionsCollection(from: $from, to: $to) { ${pageField(field, true)} } }
+        }`, cursor)
+      page = next[field]
+    }
+  }
+
+  const first = await fetchCollection<Omit<ContributionCollection, 'pullRequestContributionsByRepository' | 'issueContributionsByRepository' | 'pullRequestReviewContributionsByRepository'> & {
+    pullRequestContributions: Page<PullRequestContribution & { pullRequest: { repository: GraphQlRepository } }>
+    pullRequestReviewContributions: Page<ReviewContribution & { repository: GraphQlRepository }>
+    issueContributions: Page<IssueContribution & { issue: { repository: GraphQlRepository } }>
+  }>(query)
+  const [pullRequestContributionsByRepository, pullRequestReviewContributionsByRepository, issueContributionsByRepository] = await Promise.all([
+    groupPages('pullRequestContributions', first.pullRequestContributions, (node) => node.pullRequest.repository),
+    groupPages('pullRequestReviewContributions', first.pullRequestReviewContributions, (node) => node.repository),
+    groupPages('issueContributions', first.issueContributions, (node) => node.issue.repository),
+  ])
+  return { ...first, pullRequestContributionsByRepository, pullRequestReviewContributionsByRepository, issueContributionsByRepository }
 }
 
 async function githubEvents(login: string, token: string): Promise<RestEvent[]> {

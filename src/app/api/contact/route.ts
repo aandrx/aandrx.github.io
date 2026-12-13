@@ -2,20 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPrismaClient } from '@/lib/prisma'
 import { contactFormSchema } from '@/lib/validations'
 
+import { clientAddress, formError, readForm } from '@/lib/public-forms'
+
 export async function POST(request: NextRequest) {
   try {
+    const validated = await readForm(request, contactFormSchema, 'contact')
     const prisma = getPrismaClient()
-    const body = await request.json()
-    
-    // Validate input
-    const validated = contactFormSchema.parse(body)
-    
-    // Get IP address for spam prevention
-    const ipAddress = 
-      request.headers.get('x-forwarded-for') || 
-      request.headers.get('x-real-ip') || 
-      'unknown'
-    
+    const ipAddress = clientAddress(request)
+
     // Create submission in database
     const submission = await prisma.contactSubmission.create({
       data: {
@@ -37,21 +31,6 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     )
   } catch (error) {
-    console.error('Contact form error', {
-      error: error instanceof Error ? error.message : String(error),
-    })
-    
-    // Check if it's a validation error
-    if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json(
-        { error: 'Invalid form data. Please check your inputs.' },
-        { status: 400 }
-      )
-    }
-    
-    return NextResponse.json(
-      { error: 'Failed to submit contact form. Please try again.' },
-      { status: 500 }
-    )
+    return formError(error, 'Failed to submit contact form. Please try again.')
   }
 }

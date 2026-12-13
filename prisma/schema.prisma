@@ -38,6 +38,7 @@ model EventRSVP {
   attending           AttendanceStatus
   dietaryRestrictions String?
   message             String?          @db.Text
+  editTokenHash       String?
   confirmationSent    Boolean          @default(false)
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
@@ -54,6 +55,8 @@ model NewsletterSubscription {
   name              String?
   preferences       String[] // ["new_work", "exhibitions", "blog"]
   isActive          Boolean   @default(true)
+  confirmationHash  String?
+  confirmationUntil DateTime?
   unsubscribeReason String?
   subscribedAt      DateTime  @default(now())
   unsubscribedAt    DateTime?
@@ -85,4 +88,13 @@ enum AttendanceStatus {
   YES
   NO
   MAYBE
+}
+
+// Counters are shared by all serverless instances.
+model FormRateLimit {
+  key       String   @id
+  expiresAt DateTime
+  count     Int
+
+  @@index([expiresAt])
 }

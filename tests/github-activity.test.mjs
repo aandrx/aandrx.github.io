@@ -116,3 +116,46 @@ test('public repositories remain named and linked', () => {
   assert.equal(publicActivity.commits, 1)
   assert.ok(data.events.some((event) => event.repo === 'aandrx/public'))
 })
+
+test('REST enriches matching events while preserving other recent contributions and separate actions', () => {
+  const at = '2026-11-04T08:00:00Z'
+  const entries = [1, 2].map((number) => ({
+    occurredAt: at,
+    issue: { title: 'Issue', url: `${publicRepo.url}/issues/${number}`, number, state: 'OPEN' },
+  }))
+  const rest = ['opened', 'closed'].map((action, i) => ({
+    id: String(i), type: 'IssuesEvent', repo: { name: publicRepo.nameWithOwner }, created_at: at,
+    payload: { action, issue: { number: 1, title: 'Issue', html_url: entries[0].issue.url } },
+  }))
+  const data = buildActivity('aandrx', { ...collection, issueContributionsByRepository: [
+    { repository: publicRepo, contributions: { nodes: entries, totalCount: 2 } },
+  ] }, at, '2026-08-07T00:00:00Z', at, 'live', rest)
+  const issues = data.events.filter((event) => event.type === 'issue')
+  assert.equal(issues.length, 3)
+  assert.ok(issues.some((event) => event.url === entries[1].issue.url))
+})
+
+test('activity follows GitHub page cursors for totals and month buckets', async (t) => {
+  const { getActivityData } = await import(pathToFileURL(modulePath).href)
+  const previous = process.env.GITHUB_TOKEN
+  process.env.GITHUB_TOKEN = 'fixture'
+  t.after(() => { if (previous === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previous })
+  const empty = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }
+  const node = (i) => ({ occurredAt: '2026-11-04T08:00:00Z', issue: { repository: publicRepo, number: i, title: 'Issue', url: `${publicRepo.url}/issues/${i}` } })
+  let pages = 0
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (!url.endsWith('/graphql')) return Response.json([])
+    pages++
+    const { variables } = JSON.parse(init.body)
+    const result = variables.after
+      ? { issueContributions: { ...empty, nodes: [node(101)] } }
+      : { ...collection, pullRequestContributions: empty, pullRequestReviewContributions: empty,
+        issueContributions: { nodes: Array.from({ length: 100 }, (_, i) => node(i + 1)), pageInfo: { hasNextPage: true, endCursor: 'page-1' } } }
+    return Response.json({ data: { user: { contributionsCollection: result } } })
+  })
+  const result = await getActivityData({ events: [] }, { throwOnError: true })
+  assert.equal(pages, 2)
+  const repo = result.repositories.find((r) => r.name === publicRepo.nameWithOwner)
+  assert.equal(repo.issues, 101)
+  assert.equal(repo.months['2026-11'], 102)
+})
