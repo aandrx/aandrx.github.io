@@ -9,13 +9,13 @@
       "title": "A machine that sees",
       "tag": "Lab 1",
       "assignment": "RGBD tabletop instance segmentation",
-      "summary": "Mean panoptic quality 0.484 on the hard split, 24x the staff baseline",
+      "summary": "Mean panoptic quality 0.484 on the hard split, 24.4x the staff baseline",
       "dek": "Splitting a tabletop into individual objects from colour and depth, and the numbers the released harness gave me.",
       "metaDescription": "Lab 1 of CS 3630: tabletop instance segmentation from colour and depth. Mean panoptic quality 0.484 on the hard split against 0.020 for the staff baseline.",
       "stats": [
         { "value": "0.484", "label": "Mean panoptic quality, hard split, this method" },
         { "value": "0.020", "label": "The same ten frames scored with the staff baseline", "muted": true },
-        { "value": "24×", "label": "Hard-split ratio between the two numbers above" }
+        { "value": "24.4×", "label": "Hard-split ratio, 0.4841 against 0.0198" }
       ],
       "lede": [
         "The task is instance segmentation on a tabletop: given one RGB image, one depth image and the camera intrinsics, return a label per pixel where each physical object on the table gets its own integer. Background and table are zero. Objects that touch each other must still come out as separate instances.",
@@ -107,12 +107,13 @@
         "paras": [
           "Measured with `lab1_release/test.py`, no overrides, so the solution's own defaults are what scored. Intrinsics come from `config.json`. Hungarian instance matching at IoU 0.5, PQ as SQ × RQ. In the ground-truth labels ids 0, 1 and 2 are reserved for background, so scoreable objects start at 3.",
           "Panels are coloured by a presentation palette in the figure script rather than the scoring code's hash colours, and colour only separates instances inside one panel. The scores are unaffected.",
-          "The dataset, harness and scaffolds are the course's; the implementation listed above is mine. Code lives in a private repository, so ask if you want a walkthrough."
+          "The dataset, harness and scaffolds are the course's; the implementation listed above is mine. Code, harness and generator scripts live in a private repository, so ask if you want a walkthrough."
         ],
         "commands": [
+          "# in lab1_release/, from the private CS3630 repository",
           "python test.py --dataset dataset/easy --config config.json",
           "python test.py --dataset dataset/hard --config config.json",
-          "python docs/preview/tools/make_figures.py   # regenerates these figures and metrics.json"
+          "python docs/preview/tools/make_figures.py   # figures and metrics.json, same repository"
         ]
       }
     },
@@ -200,9 +201,10 @@
         "paras": [
           "Produced by a headless runner that calls the submitted `RRT_star` directly on each map with numpy and Python seeds fixed at 0. The tkinter visualiser is never constructed, so no display is needed; `rrt.py` still imports tkinter at module load.",
           "Every run stops at 802 nodes: the start node plus the 800-node floor after the first solution. Reference costs and the smoothing limits in the table are transcribed from the grader table in `localtests.py`. Collisions are counted on the smoothed path itself, segment by segment, using the same `is_collision_with_obstacles` the planner uses.",
-          "The maps, grader and scaffolds are the course's; the implementation listed above is mine. Code lives in a private repository, so ask if you want a walkthrough."
+          "The maps, grader and scaffolds are the course's; the implementation listed above is mine. Code, harness and generator scripts live in a private repository, so ask if you want a walkthrough."
         ],
         "commands": [
+          "# from the private CS3630 repository",
           "~/miniconda3/envs/ml-hw2/bin/python docs/preview/tools/make_rrt_figures.py",
           "",
           "# regenerates the maze figures, the convergence chart and metrics.json"

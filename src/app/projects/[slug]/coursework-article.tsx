@@ -1,6 +1,11 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import type { CourseworkBars, CourseworkEntry, CourseworkFigure } from '@/lib/coursework-data'
+import {
+  COURSEWORK_PAGE,
+  type CourseworkBars,
+  type CourseworkEntry,
+  type CourseworkFigure,
+} from '@/lib/coursework-data'
 import ProjectsTop from '../projects-top'
 import '../../feed/feed.css'
 import '../../feed/[slug]/feed-article.css'
@@ -105,7 +110,7 @@ export default function CourseworkArticle({ entry, next }: Props) {
         <header className="feed-article-head">
           <h1>{entry.title}</h1>
           <p className="feed-article-date">
-            {entry.tag} · {entry.assignment}
+            {COURSEWORK_PAGE.course} · {COURSEWORK_PAGE.term} · {entry.tag} · {entry.assignment}
           </p>
         </header>
 
