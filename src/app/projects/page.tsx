@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { COURSEWORK, COURSEWORK_PAGE } from '@/lib/coursework-data'
 import { PROJECT_GROUPS, type ProjectItem } from '@/lib/project-data'
 import { getCachedActivityData } from '@/lib/github-activity-cache'
 import ActivityTimeline from '@/components/activity/activity-timeline'
@@ -9,6 +10,7 @@ import ProjectsTop from './projects-top'
 import '../feed/feed.css'
 import '../lab/recent-work/lab.css'
 import './projects.css'
+import './coursework.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +22,9 @@ export const metadata: Metadata = {
   },
 }
 
-function ProjectRow({ project }: { project: ProjectItem }) {
+type ProjectRowItem = Pick<ProjectItem, 'slug' | 'title' | 'summary' | 'tag'>
+
+function ProjectRow({ project }: { project: ProjectRowItem }) {
   return (
     <li className="feed-row">
       <Link className="feed-row-link projects-row-link" href={`/projects/${project.slug}/`}>
@@ -53,6 +57,15 @@ export default async function ProjectsIndexPage() {
             </ul>
           </section>
         ))}
+        <section aria-labelledby="projects-group-coursework">
+          <h2 className="feed-year" id="projects-group-coursework">{COURSEWORK_PAGE.heading}</h2>
+          <p className="coursework-intro">
+            {COURSEWORK_PAGE.intro} {COURSEWORK_PAGE.course} ran in {COURSEWORK_PAGE.term}.
+          </p>
+          <ul className="feed-list">
+            {COURSEWORK.map((entry) => <ProjectRow key={entry.slug} project={entry} />)}
+          </ul>
+        </section>
         <details className="projects-activity">
           <summary className="projects-activity-summary">
             <span className="projects-activity-summary-main">More recent activity</span>
@@ -72,8 +85,6 @@ export default async function ProjectsIndexPage() {
           </div>
         </details>
         <div className="feed-index-foot">
-          <Link href="/coursework/">Coursework</Link>
-          {' · '}
           <a href="https://github.com/aandrx" target="_blank" rel="noreferrer" aria-label="aandrx on GitHub (opens in a new tab)">aandrx on GitHub</a>
         </div>
       </div>

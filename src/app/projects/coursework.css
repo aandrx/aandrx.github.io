@@ -1,6 +1,7 @@
-/* Coursework pages. Article typography comes from feed-article.css; this file
-   only styles the parts that page type does not have: headline stats, the bar
-   blocks, panel grids, the results table and the measurement notes. */
+/* Coursework entries, which live under /projects/. Article typography comes
+   from feed-article.css; this file only styles the parts that page type does
+   not have: headline stats, the bar blocks, panel grids, the results table and
+   the measurement notes, plus the course note under the Coursework group. */
 
 /* Tailwind's preflight drops list markers, which leaves feed-body lists
    indented but unmarked. Restore them for these entries only. */
@@ -12,18 +13,14 @@
   color: #999;
 }
 
-/* ---------- index ---------- */
+/* ---------- projects index group note ---------- */
 
 .coursework-intro {
-  margin: 0 0 40px;
+  margin: 10px 0 4px;
   max-width: 60ch;
   color: #666;
-  font: 400 15px/24px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font: 400 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif;
   text-wrap: pretty;
-}
-
-.coursework-list {
-  margin-bottom: 52px;
 }
 
 /* ---------- headline numbers ---------- */

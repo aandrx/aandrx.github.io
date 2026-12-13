@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, stat } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import sharp from 'sharp'
@@ -119,5 +120,30 @@ test('coursework bar values match their encoding', () => {
     for (const row of bars.rows) {
       assert.ok(row.value >= low && row.value <= high, `${entry.slug} marker ${row.name} sits on the scale`)
     }
+  }
+})
+
+// Coursework shares /projects/<slug>/ with the project catalog, and the old
+// /coursework/ URLs redirect there. Both depend on the slugs in the JSON.
+test('coursework slugs do not collide with project slugs', async () => {
+  const projectData = await readFile(join(projectRoot, 'src/lib/project-data.ts'), 'utf8')
+  const projectSlugs = new Set([...projectData.matchAll(/slug: '([^']+)'/g)].map((match) => match[1]))
+  assert.ok(projectSlugs.size >= 10, 'project slugs were read from project-data.ts')
+  for (const entry of source.entries) {
+    assert.ok(!projectSlugs.has(entry.slug), `${entry.slug} is not also a project slug`)
+  }
+})
+
+test('old /coursework/ URLs redirect to their /projects/ pages', async () => {
+  const require = createRequire(import.meta.url)
+  const nextConfig = require(join(projectRoot, 'next.config.js'))
+  const redirects = await nextConfig.redirects()
+  const map = new Map(redirects.map((redirect) => [redirect.source, redirect]))
+  assert.equal(map.get('/coursework/')?.destination, '/projects/', '/coursework/ redirects to the projects index')
+  assert.equal(map.get('/coursework/')?.permanent, true, '/coursework/ redirect is permanent')
+  for (const entry of source.entries) {
+    const redirect = map.get(`/coursework/${entry.slug}/`)
+    assert.equal(redirect?.destination, `/projects/${entry.slug}/`, `/coursework/${entry.slug}/ redirects to its project page`)
+    assert.equal(redirect?.permanent, true, `/coursework/${entry.slug}/ redirect is permanent`)
   }
 })

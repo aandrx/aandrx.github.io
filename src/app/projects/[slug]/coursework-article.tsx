@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { CourseworkBars, CourseworkEntry, CourseworkFigure } from '@/lib/coursework-data'
-import CourseworkTop from '../coursework-top'
+import ProjectsTop from '../projects-top'
 import '../../feed/feed.css'
 import '../../feed/[slug]/feed-article.css'
 import '../coursework.css'
@@ -99,7 +99,7 @@ type Props = {
 export default function CourseworkArticle({ entry, next }: Props) {
   return (
     <main className="feed-page feed-article coursework-entry">
-      <CourseworkTop />
+      <ProjectsTop />
 
       <article className="feed-article-main">
         <header className="feed-article-head">
@@ -190,11 +190,11 @@ export default function CourseworkArticle({ entry, next }: Props) {
         </div>
 
         <footer className="feed-article-foot">
-          <Link href="/coursework/">← Coursework</Link>
+          <Link href="/projects/">← Projects</Link>
           {next ? (
-            <Link href={`/coursework/${next.slug}/`}>Next: {next.title} →</Link>
+            <Link href={`/projects/${next.slug}/`}>Next: {next.title} →</Link>
           ) : (
-            <Link href="/projects/">Work →</Link>
+            <Link href="/projects/">Projects →</Link>
           )}
         </footer>
       </article>

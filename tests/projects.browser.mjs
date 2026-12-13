@@ -62,6 +62,7 @@ try {
       groups: [...document.querySelectorAll('.feed-year')].map((heading) => heading.textContent),
       projectLinkCount: projectLinks.length,
       projectHrefs: projectLinks.map((link) => link.getAttribute('href')),
+      courseworkLinks: document.querySelectorAll('a[href^="/coursework"]').length,
       rowCopies: Object.fromEntries(projectLinks.map((link) => [
         link.getAttribute('href')?.split('/').filter(Boolean).at(-1),
         link.querySelector('.projects-row-summary')?.textContent,
@@ -96,8 +97,10 @@ try {
   assert.equal(state.title, 'Projects · Andrew Liu', 'projects index has its own title')
   assert.deepEqual(state.h1, ['Projects'], 'projects index renders exactly one h1')
   assert.equal(state.canonicalPath, '/projects/', 'projects index declares its canonical path')
-  assert.deepEqual(state.groups, ['Selected work', 'More work'], 'projects index renders both project groups')
-  assert.equal(state.projectLinkCount, 14, 'projects index lists fourteen projects')
+  assert.deepEqual(state.groups, ['Selected work', 'More work', 'Coursework'], 'projects index renders the project groups and coursework')
+  assert.equal(state.projectLinkCount, 16, 'projects index lists fourteen projects and two coursework entries')
+  assert.deepEqual(state.projectHrefs.slice(-2), ['/projects/lab1-instance-segmentation/', '/projects/rrt-path-planning/'], 'coursework rows sit last and link under /projects/')
+  assert.equal(state.courseworkLinks, 0, 'projects index no longer links to a separate coursework section')
   assert.equal(state.rowCopies['voice-plotter'], 'A pen plotter that writes what you say', 'Voice Plotter is described by its speech-to-handwriting scope')
   assert.equal(state.rowCopies['animal-training-app'], 'A Bits of Good animal training manager', 'Animal Training App is described by its bootcamp scope')
   assert.equal(state.rowCopies.continuum, 'A personal kanban prototype', 'Continuum is described as a kanban prototype')
@@ -423,7 +426,7 @@ try {
   await page.mouse.move(2, 2)
   await page.waitForFunction(() => !document.querySelector('.map-preview'), { timeout: 5000 })
 
-  const detailSlugs = ['voice-plotter', 'bloom', 'sink', 'shend', 'webby', 'hope-for-haiti', 'loom', 'harmonyapi', 'palace-tui', 'animal-training-app', 'continuum', 'ina', 'spendwise', 'sophitia']
+  const detailSlugs = ['voice-plotter', 'bloom', 'sink', 'shend', 'webby', 'hope-for-haiti', 'loom', 'harmonyapi', 'palace-tui', 'animal-training-app', 'continuum', 'ina', 'spendwise', 'sophitia', 'lab1-instance-segmentation', 'rrt-path-planning']
   for (const slug of detailSlugs) {
     const detailResponse = await fetch(`${baseURL}/projects/${slug}/`)
     assert.equal(detailResponse.status, 200, `/projects/${slug}/ renders`)
