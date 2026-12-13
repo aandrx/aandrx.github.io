@@ -476,8 +476,9 @@ export default function MuseumMockupPage() {
         .museum-intro { max-width: 960px; margin: 0 auto 4px; }
         .museum-lede { max-width: 960px; margin: 0; text-wrap: balance; font: 500 clamp(24px, 3.1vw, 36px)/1.12 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.02em; }
         .museum-year { display: inline-flex; align-items: center; justify-content: center; height: 25px; margin-right: .18em; padding: 0 14px; border-radius: 0; background: #000; color: #fff; font: 400 16px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0; vertical-align: middle; position: relative; top: -0.05em; }
-        .museum-stage { position: relative; width: auto; max-width: none; height: calc(100svh - 180px); min-height: 340px; margin: 0 calc(50% - 50vw); background: #fff; overflow: visible; }
-        .museum-canvas { position: relative; z-index: 0; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, 0.48)); transition: opacity .2s ease; }
+        .museum-stage { position: relative; width: auto; max-width: none; height: calc(100svh - 180px); min-height: 340px; margin: 0 calc(50% - 50vw); background: #fff; overflow: visible; -webkit-user-select: none; user-select: none; }
+        .museum-canvas { position: relative; z-index: 0; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, 0.48)); transition: opacity .2s ease; -webkit-tap-highlight-color: transparent; }
+        .museum-canvas[aria-hidden="true"] { pointer-events: none; }
         .mock-museum.is-at-bottom .museum-canvas { opacity: 0; }
         .museum-canvas:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
         .museum-poster { position: absolute; inset: 0; margin: auto; width: min(80%, 1050px); height: 70%; object-fit: contain; pointer-events: none; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, .48)); }
