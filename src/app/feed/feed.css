@@ -210,9 +210,9 @@ body:has(.feed-page) {
   }
 
   .feed-pill {
-    height: 24px;
+    height: 32px;
     padding: 0 10px;
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 
@@ -266,4 +266,10 @@ body:has(.feed-page) {
   .feed-row-date {
     transition: none;
   }
+}
+
+@media (max-width: 800px) {
+  .feed-top, .feed-nav { flex-wrap: wrap; }
+  .feed-row-link { padding-block: 10px; overflow-wrap: anywhere; }
+  .feed-index-foot { flex-wrap: wrap; }
 }

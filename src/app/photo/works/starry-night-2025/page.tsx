@@ -20,6 +20,8 @@ const imageFilenames = [
 ]
 const images = imageFilenames.map((filename) => ({ src: `${folder}/${filename}`, alt: `Starry Night ${filename}` }))
 
+export const metadata = { title: 'Starry Night 2025' }
+
 export default function StarryNight2025Page() {
   return (
     <ProjectGallery title="Starry Night 2025" layoutClass="starry-night-2025-layout" images={images}>

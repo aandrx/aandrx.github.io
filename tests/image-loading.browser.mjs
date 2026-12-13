@@ -391,6 +391,11 @@ try {
   await page.evaluate(() => window.textChanges = 0)
   await page.keyboard.press('ArrowRight')
   await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '2')
+  await page.focus('[role="slider"]')
+  await page.keyboard.press('ArrowUp')
+  await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '3')
+  await page.keyboard.press('ArrowDown')
+  await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '2')
   await page.keyboard.press('End')
   await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '21')
   const end = await page.evaluate(() => {

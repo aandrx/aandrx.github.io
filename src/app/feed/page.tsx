@@ -43,7 +43,7 @@ export default function FeedIndexPage() {
     <main className="feed-page feed-index" data-feed-index>
       <FeedTop />
       <div className="feed-index-inner">
-        <h1 className="feed-index-title">Feed</h1>
+        <h1 id="main-content" tabIndex={-1} className="feed-index-title">Feed</h1>
         {Object.entries(years).map(([year, entries]) => (
           <section key={year} aria-labelledby={`feed-year-${year}`}>
             <h2 className="feed-year" id={`feed-year-${year}`}>{year}</h2>

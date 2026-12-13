@@ -13,6 +13,8 @@ const images = imageFilenames.map((filename) => ({
   alt: `Project Three ${filename}`,
 }))
 
+export const metadata = { title: 'Project Three', robots: { index: false } }
+
 export default function ProjectThreePage() {
   return (
     <ProjectGallery title="Project Three" layoutClass="project-three-layout" images={images}>

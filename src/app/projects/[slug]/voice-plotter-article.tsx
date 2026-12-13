@@ -27,7 +27,7 @@ export default function VoicePlotterArticle({ project, next }: Props) {
       <article className="feed-article-main">
         <header className="feed-article-head">
           <p className="project-kicker">Hardware · Fall 2025 · Team project</p>
-          <h1>Voice Plotter</h1>
+          <h1 id="main-content" tabIndex={-1}>Voice Plotter</h1>
           <p className="feed-article-date">A pen plotter that writes what you say.</p>
         </header>
 

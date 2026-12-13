@@ -240,7 +240,7 @@ function ProjectRow({ project }: { project: ProjectItem }) {
           <span className="museum-toggle-icon" aria-hidden="true" />
         </button>
       </div>
-      <div className={`museum-project-detail-wrap${open ? ' open' : ''}`} id={id}>
+      <div className={`museum-project-detail-wrap${open ? ' open' : ''}`} id={id} aria-hidden={!open}>
         <div>
           <p className="museum-project-detail">{project.detail}</p>
         </div>
@@ -505,11 +505,11 @@ export default function MuseumMockupPage() {
         .museum-experience, .museum-organizations { max-width: 960px; margin-left: auto; margin-right: auto; }
         .museum-experience { margin-top: 48px; }
         .museum-organizations { margin-top: 26px; }
-        .museum-section-head { display: flex; justify-content: space-between; gap: 18px; align-items: center; padding-bottom: 6px; border-bottom: 1px solid #e3e3e3; cursor: pointer; }
+        .museum-section-head { display: flex; width: 100%; text-align: left; justify-content: space-between; gap: 18px; align-items: center; padding-bottom: 6px; border-bottom: 1px solid #e3e3e3; cursor: pointer; }
         .museum-section-head:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
-        .museum-section-head h2 { margin: 0; font: 400 18px/24px "Helvetica Neue", Helvetica, Arial, sans-serif; transition: color .18s ease; }
+        .museum-section-title { margin: 0; font: 400 18px/24px "Helvetica Neue", Helvetica, Arial, sans-serif; transition: color .18s ease; }
         .museum-section-toggle { width: 24px; height: 24px; position: relative; flex: 0 0 24px; color: #000; transition: color .18s ease; }
-        .museum-section-head:hover h2, .museum-section-head:hover .museum-section-toggle { color: #666; }
+        .museum-section-head:hover .museum-section-title, .museum-section-head:hover .museum-section-toggle { color: #666; }
         .museum-toggle-icon { display: block; position: absolute; top: 50%; left: 50%; width: 13px; height: 13px; transform: translate(-50%, -50%); }
         .museum-toggle-icon::before, .museum-toggle-icon::after { content: ""; display: block; position: absolute; top: 50%; left: 0; width: 13px; height: 1.5px; background: currentColor; transition: transform .3s cubic-bezier(.22,1,.36,1); }
         .museum-toggle-icon::before { transform: translateY(-50%); }
@@ -587,11 +587,11 @@ export default function MuseumMockupPage() {
         .museum-music-empty { color: #62626a; }
         @media (max-width: 800px) {
           .mock-museum { padding-top: calc(8px + var(--site-top-gap)); }
-          .museum-top { flex-wrap: wrap; gap: 14px; padding-bottom: 16px; }
+          .museum-top { flex-wrap: wrap; gap: 10px 14px; padding-bottom: 16px; }
           .museum-name-slot { font-size: 21px; line-height: 24px; }
-          .museum-name { top: calc(8px + var(--site-top-gap)); left: 20px; font-size: 21px; line-height: 24px; }
-          .museum-nav { padding-top: 0; }
-          .museum-pill { height: 24px; padding: 0 10px; font-size: 11px; }
+          .museum-name { top: calc(8px + var(--site-top-gap)); left: clamp(20px, 4vw, 56px); font-size: 21px; line-height: 24px; }
+          .museum-nav { padding-top: 0; flex-wrap: wrap; }
+          .museum-pill { height: 32px; padding: 0 10px; font-size: 13px; }
           .museum-intro { margin-bottom: 4px; }
           .museum-lede { font-size: 21px; line-height: 1.15; letter-spacing: -.015em; }
           .museum-year { height: 18px; padding: 0 9px; font-size: 10px; }
@@ -608,16 +608,35 @@ export default function MuseumMockupPage() {
           .museum-music { max-width: 100%; justify-content: flex-start; text-align: left; }
           .museum-music-art { width: 40px; height: 40px; flex-basis: 40px; }
         }
+        @media (max-width: 640px) {
+          .museum-project-link { grid-template-columns: minmax(0, 1fr); padding-block: 9px; }
+          .museum-project-title, .museum-project-summary { white-space: normal; overflow-wrap: anywhere; }
+          .museum-project-summary { font-size: 14px; line-height: 20px; }
+          .museum-project-toggle { width: 40px; height: 44px; flex-basis: 40px; }
+          .museum-more, .museum-section-head { min-height: 44px; align-items: center; }
+          .museum-org-tag { padding: 4px 6px; font-size: 11px; }
+          .museum-row-link { padding-block: 6px; }
+          .museum-music-copy { min-width: 0; overflow-wrap: anywhere; }
+          .museum-under :focus-visible { scroll-margin-top: 56px; }
+        }
+        @media (max-width: 440px) {
+          .museum-experience-row { grid-template-columns: minmax(0, 1fr); padding-block: 12px; }
+          .museum-experience-when { grid-column: 1; grid-row: auto; text-align: left; }
+          .museum-experience-when span { white-space: normal; }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .museum-pill, .museum-more, .museum-toggle-icon::before, .museum-toggle-icon::after, .museum-collapse, .museum-project-link, .museum-project-detail-wrap, .museum-extra, .museum-scroll-hint, .museum-top-hint, .museum-top-fade, .museum-caption, .museum-canvas, .museum-org-tag, .museum-row time, .museum-row-link, .museum-row-link::before, .museum-project-link::before, .museum-project-summary, .museum-section-head h2, .museum-section-toggle { transition: none; }
+          .museum-pill, .museum-more, .museum-toggle-icon::before, .museum-toggle-icon::after, .museum-collapse, .museum-project-link, .museum-project-detail-wrap, .museum-extra, .museum-scroll-hint, .museum-top-hint, .museum-top-fade, .museum-caption, .museum-canvas, .museum-org-tag, .museum-row time, .museum-row-link, .museum-row-link::before, .museum-project-link::before, .museum-project-summary, .museum-section-title, .museum-section-toggle { transition: none; }
           .museum-scroll-hint span { animation: none; }
         }
       `}</style>
 
+      <a className="skip-link" href="#projects" onClick={(event) => jumpToSection(event, 'projects')}>Skip to projects</a>
       <header className="museum-header">
         <div className="museum-top">
-          <span className="museum-name-slot" aria-hidden="true">Andrew Liu.</span>
-          <Link className="museum-name" href="/">Andrew Liu.</Link>
+          <h1>
+            <span className="museum-name-slot" aria-hidden="true">Andrew Liu.</span>
+            <Link className="museum-name" href="/">Andrew Liu.</Link>
+          </h1>
           <nav className="museum-nav" aria-label="Site sections">
             <a className="museum-pill active" href="#projects" aria-current="page" onClick={(event) => jumpToSection(event, 'projects')}>Work</a>
             <Link className="museum-pill" href="/feed/">Feed</Link>
@@ -656,7 +675,7 @@ export default function MuseumMockupPage() {
             <ul className="museum-list" id="projects-list">
               {PROJECTS.map((project) => <ProjectRow key={project.title} project={project} />)}
             </ul>
-            <button className="museum-more" type="button" aria-label={showMoreProjects ? 'Show fewer projects' : 'Show more projects'} aria-expanded={showMoreProjects} aria-controls="projects-more" onClick={() => setShowMoreProjects((value) => !value)}>
+            <button className="museum-more" type="button" aria-label={showMoreProjects ? 'Less project content' : 'Show more projects'} aria-expanded={showMoreProjects} aria-controls="projects-more" onClick={() => setShowMoreProjects((value) => !value)}>
               {showMoreProjects ? 'Less' : 'More'} <span aria-hidden="true">{showMoreProjects ? '↑' : '↓'}</span>
             </button>
             <div className={`museum-extra${showMoreProjects ? ' open' : ''}`} id="projects-more" ref={(panel) => { if (panel) panel.inert = !showMoreProjects }} aria-hidden={!showMoreProjects}>
@@ -672,7 +691,7 @@ export default function MuseumMockupPage() {
             <ul className="museum-list" id="feed-list">
               {FEED_DEFAULT.map((entry) => <FeedRow key={`${entry.title}-${entry.date}`} entry={entry} />)}
             </ul>
-            <button className="museum-more" type="button" aria-label={showMoreFeed ? 'Show fewer feed entries' : 'Show more feed entries'} aria-expanded={showMoreFeed} aria-controls="feed-more" onClick={() => setShowMoreFeed((value) => !value)}>
+            <button className="museum-more" type="button" aria-label={showMoreFeed ? 'Less feed content' : 'Show more feed entries'} aria-expanded={showMoreFeed} aria-controls="feed-more" onClick={() => setShowMoreFeed((value) => !value)}>
               {showMoreFeed ? 'Less' : 'More'} <span aria-hidden="true">{showMoreFeed ? '↑' : '↓'}</span>
             </button>
             <div className={`museum-extra${showMoreFeed ? ' open' : ''}`} id="feed-more" ref={(panel) => { if (panel) panel.inert = !showMoreFeed }} aria-hidden={!showMoreFeed}>
@@ -686,24 +705,18 @@ export default function MuseumMockupPage() {
         </section>
 
         <section id="experience" className="museum-experience" aria-labelledby="museum-experience-title">
-          <div
-            className="museum-section-head"
-            role="button"
-            tabIndex={0}
-            aria-expanded={experienceOpen}
-            aria-controls="experience-list"
-            aria-label={experienceOpen ? 'Collapse experience' : 'Expand experience'}
-            onClick={() => setExperienceOpen((value) => !value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                setExperienceOpen((value) => !value)
-              }
-            }}
-          >
-            <h2 id="museum-experience-title">Experience</h2>
-            <span className="museum-section-toggle" aria-hidden="true"><span className="museum-toggle-icon" /></span>
-          </div>
+          <h2 id="museum-experience-title">
+            <button
+              type="button"
+              className="museum-section-head"
+              aria-expanded={experienceOpen}
+              aria-controls="experience-list"
+              onClick={() => setExperienceOpen((value) => !value)}
+            >
+              <span className="museum-section-title">Experience</span>
+              <span className="museum-section-toggle" aria-hidden="true"><span className="museum-toggle-icon" /></span>
+            </button>
+          </h2>
           <div className={`museum-collapse${experienceOpen ? ' open' : ''}`} id="experience-list" aria-hidden={!experienceOpen}>
             <div className="museum-collapse-inner">
               {EXPERIENCE.map((item) => (
@@ -724,24 +737,18 @@ export default function MuseumMockupPage() {
         </section>
 
         <section id="organizations" className="museum-organizations" aria-labelledby="museum-organizations-title">
-          <div
-            className="museum-section-head"
-            role="button"
-            tabIndex={0}
-            aria-expanded={organizationsOpen}
-            aria-controls="organizations-list"
-            aria-label={organizationsOpen ? 'Collapse organizations' : 'Expand organizations'}
-            onClick={() => setOrganizationsOpen((value) => !value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                setOrganizationsOpen((value) => !value)
-              }
-            }}
-          >
-            <h2 id="museum-organizations-title">Organizations</h2>
-            <span className="museum-section-toggle" aria-hidden="true"><span className="museum-toggle-icon" /></span>
-          </div>
+          <h2 id="museum-organizations-title">
+            <button
+              type="button"
+              className="museum-section-head"
+              aria-expanded={organizationsOpen}
+              aria-controls="organizations-list"
+              onClick={() => setOrganizationsOpen((value) => !value)}
+            >
+              <span className="museum-section-title">Organizations</span>
+              <span className="museum-section-toggle" aria-hidden="true"><span className="museum-toggle-icon" /></span>
+            </button>
+          </h2>
           <div className={`museum-collapse${organizationsOpen ? ' open' : ''}`} id="organizations-list" aria-hidden={!organizationsOpen}>
             <div className="museum-collapse-inner">
               {ORGANIZATIONS.map((item) => (
@@ -764,7 +771,7 @@ export default function MuseumMockupPage() {
       </div>
 
       <footer className="museum-foot">
-        <span>aandrx on <a href="https://github.com/aandrx">GitHub</a></span>
+        <span>aandrx on <a href="https://github.com/aandrx">GitHub</a> · <Link href="/photo/contact/">Contact</Link></span>
         <SpotifyStatus />
       </footer>
     </main>

@@ -6,6 +6,8 @@ const folder = 'nightfind-2024-10-24-30'
 const imageFilenames = ['DSCF9391-Edit', 'DSCF9422-Edit', 'DSCF9425-Edit']
 const images = imageFilenames.map((filename) => ({ src: `${folder}/${filename}`, alt: `Nightfind 2026 ${filename}` }))
 
+export const metadata = { title: 'Nightfind 2026' }
+
 export default function Nightfind2026Page() {
   return (
     <ProjectGallery title="Nightfind 2026" layoutClass="nightfind-2026-layout" images={images}>

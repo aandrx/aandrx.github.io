@@ -207,6 +207,7 @@
 
 .coursework-table {
   width: 100%;
+  min-width: 32rem;
   border-collapse: collapse;
   font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -219,7 +220,7 @@
   text-align: left;
 }
 
-.coursework-table th {
+.coursework-table thead th {
   padding: 0 0 7px;
   border-bottom: 1px solid #bbb;
   color: #666;
@@ -230,32 +231,33 @@
   white-space: nowrap;
 }
 
-.coursework-table th:first-child {
+.coursework-table thead th:first-child {
   text-align: left;
 }
 
-.coursework-table td {
+.coursework-table :is(td, th[scope="row"]) {
+  font-weight: 400;
   padding: 7px 0;
   border-bottom: 1px solid #e3e3e3;
   text-align: right;
   color: #333;
 }
 
-.coursework-table td:first-child {
+.coursework-table th[scope="row"] {
   text-align: left;
   color: #666;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
 }
 
-.coursework-table tfoot td {
+.coursework-table tfoot :is(th, td) {
   border-bottom: 0;
   border-top: 1px solid #000;
   color: #000;
   font-weight: 500;
 }
 
-.coursework-table tfoot td:first-child {
+.coursework-table tfoot th[scope="row"] {
   color: #000;
   font-family: inherit;
   font-size: 13px;

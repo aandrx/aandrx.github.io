@@ -252,9 +252,9 @@ try {
   const idleSectionHead = await page.evaluate((selector) => {
     const head = document.querySelector(selector)
     return {
-      heading: getComputedStyle(head.querySelector('h2')).color,
+      heading: getComputedStyle(head.querySelector('.museum-section-title')).color,
       toggle: getComputedStyle(head.querySelector('.museum-section-toggle')).color,
-      duration: getComputedStyle(head.querySelector('h2')).transitionDuration,
+      duration: getComputedStyle(head.querySelector('.museum-section-title')).transitionDuration,
     }
   }, sectionHeadSelector)
   const hostPrefersReducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -262,12 +262,12 @@ try {
   await page.hover(sectionHeadSelector)
   await page.waitForFunction((selector, idle) => {
     const head = document.querySelector(selector)
-    return head ? getComputedStyle(head.querySelector('h2')).color !== idle : false
+    return head ? getComputedStyle(head.querySelector('.museum-section-title')).color !== idle : false
   }, {}, sectionHeadSelector, idleSectionHead.heading)
   const hoveredSectionHead = await page.evaluate((selector) => {
     const head = document.querySelector(selector)
     return {
-      heading: getComputedStyle(head.querySelector('h2')).color,
+      heading: getComputedStyle(head.querySelector('.museum-section-title')).color,
       toggle: getComputedStyle(head.querySelector('.museum-section-toggle')).color,
     }
   }, sectionHeadSelector)
@@ -349,7 +349,7 @@ try {
         ...(document.querySelector('.museum-canvas') ? { canvas: duration('.museum-canvas') } : {}),
         orgTag: duration('.museum-org-tag'),
         feedDate: duration('.museum-row time'),
-        sectionHeading: duration('.museum-section-head h2'),
+        sectionHeading: duration('.museum-section-title'),
         sectionToggle: duration('.museum-section-toggle'),
         collapse: duration('.museum-collapse'),
         extra: duration('.museum-extra'),
@@ -363,7 +363,7 @@ try {
     console.log('PASS: museum reduced-motion transitions disabled via emulation')
   } else {
     const reducedCss = await readReducedMotionCss()
-    for (const selector of ['.museum-canvas', '.museum-org-tag', '.museum-row time', '.museum-section-head h2', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
+    for (const selector of ['.museum-canvas', '.museum-org-tag', '.museum-row time', '.museum-section-title', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
       assert.ok(hasReducedMotionRule(reducedCss, selector, 'transition:\\s*none'), `${selector} transition is disabled by reduced-motion CSS`)
     }
     console.log('PASS: museum reduced-motion declarations verified from stylesheets')
@@ -433,7 +433,7 @@ try {
       topWidth: document.querySelector('.feed-top')?.getBoundingClientRect().width,
     }))
     assert.equal(mobileFeedIndex.nameSize, '21px', `feed index ${width}px name matches the home header`)
-    assert.equal(mobileFeedIndex.pillHeight, '24px', `feed index ${width}px pills match the home header`)
+    assert.equal(mobileFeedIndex.pillHeight, '32px', `feed index ${width}px pills match the home header`)
     assert.equal(mobileFeedIndex.topWidth, width - (width === 390 ? 40 : 56), `feed index ${width}px header fits the viewport`)
     assert.ok(mobileFeedIndex.overflow <= 1, `feed index has no horizontal overflow at ${width}px`)
   }

@@ -1,33 +1,18 @@
-'use client'
-
 import './project-five.css'
 import Navigation from '@/components/Navigation'
 import Image from 'next/image'
 import DynamicColumns from '@/components/DynamicColumns'
-import { useState } from 'react'
+
+export const metadata = { title: 'New Comer', robots: { index: false } }
 
 export default function ProjectFivePage() {
-  const [isColumnsReady, setIsColumnsReady] = useState(false)
   return (
     <div className="layout project-five-layout">
       <Navigation />
-      <div id="container" className="ie" style={{ opacity: isColumnsReady ? 1 : 0, transition: 'opacity 0.3s ease-in-out' }}>
-        {!isColumnsReady && (
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            fontSize: '14px',
-            color: '#666',
-            zIndex: 10
-          }}>
-            Preparing content...
-          </div>
-        )}
+      <main id="container" className="ie">
         <div className="post">
           <div className="info">
-            <div className="title section">New Comer</div>
+            <h1 id="main-content" tabIndex={-1} className="title section">New Comer</h1>
             <div className="clear"></div>
           </div>
 
@@ -35,7 +20,6 @@ export default function ProjectFivePage() {
             <DynamicColumns
               columnWidth={200}
               columnGap={40}
-              onRenderComplete={() => setIsColumnsReady(true)}
             >
               <p>I spent little time with my parents throughout my whole growth, less communication, long being alienated, thereby giving rise to a sense of staying in middle of nowhere. Every time when confronted with the built-in family issue, I would intend to shun away instinctively.</p>
               <p>In March 2020, I moved to Hangzhou to get rid of the anxieties as well as for career. There, I got well paid and gained inner peace eventually, but later the routine of job bored me beyond bearing.</p>
@@ -157,7 +141,7 @@ export default function ProjectFivePage() {
 
         </div>
         <div className="tracer"></div>
-      </div>
+      </main>
     </div>
   )
 }

@@ -12,6 +12,8 @@ const images = groups.flatMap(({ folder, filenames }, groupIndex) => filenames.m
   separator: groupIndex > 0 && index === 0,
 })))
 
+export const metadata = { title: 'Nightfind 2024' }
+
 export default function Nightfind2024Page() {
   return (
     <ProjectGallery title="Nightfind 2024" layoutClass="nightfind-2024-layout" images={images}>

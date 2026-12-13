@@ -1,9 +1,6 @@
-'use client'
-
 import Link from 'next/link'
 import Navigation from '@/components/Navigation'
 import PortfolioImage from '@/components/PortfolioImage'
-import { useState, useEffect } from 'react'
 
 const projects = [
   {
@@ -57,22 +54,15 @@ const projects = [
   }
 ]
 
+export const metadata = { title: 'Works' }
+
 export default function WorksPage() {
-  const [isReady, setIsReady] = useState(false)
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsReady(true)
-    }, 50)
-    return () => clearTimeout(timer)
-  }, [])
-
   return (
-    <div className="layout">
+    <div className="layout photo-index">
       <Navigation />
-      <div className="main-content" style={{ opacity: isReady ? 1 : 0, transition: 'opacity 0.3s ease-in-out' }}>
+      <main className="main-content">
         <div className="home-header">
-          <h1 className="home-name">Works</h1>
+          <h1 id="main-content" tabIndex={-1} className="home-name">Works</h1>
         </div>
         <div className="content-area">
           <div className="project-grid">
@@ -84,12 +74,12 @@ export default function WorksPage() {
                   mode="thumbnail"
                   priority={index < 2}
                 />
-                <h3 className="project-title">{project.title}</h3>
+                <h2 className="project-title">{project.title}</h2>
               </Link>
             ))}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

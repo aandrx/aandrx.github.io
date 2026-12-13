@@ -16,7 +16,7 @@ export default function ProjectArticle({ project, next }: Props) {
 
       <article className="feed-article-main">
         <header className="feed-article-head">
-          <h1>{project.title}</h1>
+          <h1 id="main-content" tabIndex={-1}>{project.title}</h1>
           <p className="feed-article-date">Project</p>
         </header>
 

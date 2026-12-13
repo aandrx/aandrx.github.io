@@ -29,7 +29,7 @@ export default function WebbyMockPage() {
 
         <header className="feed-article-head">
           <p className="project-kicker">macOS app · Work in progress · Team project</p>
-          <h1>Webby</h1>
+          <h1 id="main-content" tabIndex={-1}>Webby</h1>
           <p className="feed-article-date">Sticky notes that stay attached to the app or the web page you left them on.</p>
         </header>
 

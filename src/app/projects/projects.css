@@ -347,3 +347,15 @@
   .map-preview { transition: none; }
   .map-content-enter { animation: none; }
 }
+
+/* Allow full project descriptions when the two columns no longer fit. */
+@media (max-width: 800px) {
+  .feed-row-link.projects-row-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .projects-row-head { flex-wrap: wrap; gap: 4px 8px; max-width: 100%; }
+  .projects-row-title, .projects-row-summary { white-space: normal; }
+  .projects-row-summary { text-align: left; font-size: 14px; line-height: 20px; }
+}
