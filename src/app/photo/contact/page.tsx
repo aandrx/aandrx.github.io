@@ -2,124 +2,75 @@
 
 import './contact.css'
 import Navigation from '@/components/Navigation'
-import { useState, FormEvent, useEffect, useRef } from 'react'
+import { useState, FormEvent, useRef } from 'react'
+
+const emptyDraft = { name: '', email: '', subject: '', message: '' }
+type Field = keyof typeof emptyDraft
+const limits = { name: 160, email: 254, subject: 300, message: 8000 }
+const labels = { name: 'Name', email: 'Email', subject: 'Subject', message: 'Message' }
+const fields = Object.keys(emptyDraft) as Field[]
+
+function validate(draft: typeof emptyDraft) {
+  const errors: Partial<Record<Field, string>> = {}
+  if (draft.name.length < 2) errors.name = 'Enter at least 2 characters for your name.'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) errors.email = 'Enter a valid email address.'
+  if (draft.message.length < 10) errors.message = 'Enter at least 10 characters for your message.'
+  for (const field of fields) {
+    if (draft[field].length > limits[field]) errors[field] = `Use at most ${limits[field]} characters for ${field}.`
+  }
+  return errors
+}
 
 export default function ContactPage() {
-  const [isReady, setIsReady] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-  })
+  const [formData, setFormData] = useState(emptyDraft)
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
-  const [validationErrors, setValidationErrors] = useState({
-    name: '',
-    email: '',
-    message: '',
-  })
-  
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsReady(true)
-    }, 50)
-    return () => clearTimeout(timer)
-  }, [])
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
 
-  // Handle modal open/close
-  const openModal = () => {
-    dialogRef.current?.showModal()
-  }
-
-  const closeModal = () => {
-    dialogRef.current?.close()
-  }
-
-  const validateForm = () => {
-    const errors = {
-      name: '',
-      email: '',
-      message: '',
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (status === 'loading' || status === 'success') return
+    const draft = {
+      name: formData.name.trim(), email: formData.email.trim(),
+      subject: formData.subject.trim(), message: formData.message.trim(),
     }
-
-    // Validate name (min 2 characters)
-    if (formData.name.trim().length < 2) {
-      errors.name = 'Name must be at least 2 characters'
-    }
-
-    // Validate email
-    // Keep this pattern linear. The previous nested quantifiers could
-    // backtrack exponentially on crafted input.
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(formData.email)) {
-      errors.email = 'Please enter a valid email address'
-    }
-
-    // Validate message (min 10 characters)
-    if (formData.message.trim().length < 10) {
-      errors.message = 'Message must be at least 10 characters'
-    }
-
-    setValidationErrors(errors)
-    return !errors.name && !errors.email && !errors.message
-  }
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    
-    // Validate before submitting
-    if (!validateForm()) {
+    const invalid = validate(draft)
+    setErrors(invalid)
+    setErrorMessage('')
+    const first = fields.find((field) => invalid[field])
+    if (first) {
+      const control = event.currentTarget.elements.namedItem(first)
+      if (control instanceof HTMLElement) control.focus()
       return
     }
-
     setStatus('loading')
-    setErrorMessage('')
-
     try {
-      const response = await fetch('/api/contact', {
+      const response = await fetch('/api/contact/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(draft),
       })
-
-      const data = await response.json()
-
-      if (response.ok) {
-        setStatus('success')
-        setFormData({ name: '', email: '', subject: '', message: '' })
-        setValidationErrors({ name: '', email: '', message: '' })
-        // Close modal after 2 seconds on success
-        setTimeout(() => {
-          closeModal()
-          setStatus('idle')
-        }, 2000)
-      } else {
+      if (!response.ok) {
+        const data = await response.json().catch(() => null)
+        setErrorMessage(response.status === 429
+          ? 'Too many messages. Please try again later.'
+          : data?.error || 'Your message could not be sent. Please try again.')
         setStatus('error')
-        setErrorMessage(data.error || 'Failed to send message')
+        return
       }
-    } catch (error) {
-      console.error('Contact form submission error', {
-        error: error instanceof Error ? error.message : String(error),
-      })
+      setFormData(emptyDraft)
+      setStatus('success')
+    } catch {
+      setErrorMessage('Connection interrupted. Your draft is still here. Please try again.')
       setStatus('error')
-      setErrorMessage('Network error. Please try again.')
-    }
-  }
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData({ ...formData, [field]: value })
-    // Clear validation error when user starts typing
-    if (validationErrors[field as keyof typeof validationErrors]) {
-      setValidationErrors({ ...validationErrors, [field]: '' })
     }
   }
 
   return (
     <div className="layout">
       <Navigation />
-      <div id="container" className="contact-container ie" style={{ opacity: isReady ? 1 : 0, transition: 'opacity 0.3s ease-in-out' }}>
+      <div id="container" className="contact-container ie">
         <div className="post contact-post">
           <div className="info">
             <div className="title section">Contact</div>
@@ -145,7 +96,10 @@ export default function ContactPage() {
 
             <div style={{ marginTop: '40px' }}>
               <button
-                onClick={openModal}
+                onClick={() => {
+                  if (status === 'success') setStatus('idle')
+                  dialogRef.current?.showModal()
+                }}
                 style={{
                   padding: '10px 20px',
                   fontSize: '8pt',
@@ -161,161 +115,41 @@ export default function ContactPage() {
               </button>
             </div>
 
-            {/* Native Dialog Modal */}
-            <dialog
-              ref={dialogRef}
-              style={{
-                padding: '30px',
-                borderRadius: '4px',
-                maxWidth: '500px',
-                width: '90%',
-                maxHeight: '90vh',
-                border: 'none',
-                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-              }}
-            >
-              {/* Close button */}
-              <button
-                onClick={closeModal}
-                aria-label="Close"
-                style={{
-                  position: 'absolute',
-                  top: '10px',
-                  right: '10px',
-                  background: 'none',
-                  border: 'none',
-                  fontSize: '24px',
-                  cursor: 'pointer',
-                  color: '#666',
-                  padding: '5px 10px',
-                }}
-              >
-                ×
-              </button>
-
-              <h2 id="modal-title" style={{ marginTop: 0, marginBottom: '20px', fontSize: '14pt', fontFamily: 'helvetica, arial, sans-serif' }}>
-                Contact Form
-              </h2>
-
-                  <form onSubmit={handleSubmit}>
-                    <div style={{ marginBottom: '16px' }}>
-                      <input
-                        type="text"
-                        placeholder="Name"
-                        value={formData.name}
-                        onChange={(e) => handleInputChange('name', e.target.value)}
-                        required
-                        style={{
-                          width: '100%',
-                          padding: '8px',
-                          fontSize: '8pt',
-                          fontFamily: 'helvetica, arial, sans-serif',
-                          border: `1px solid ${validationErrors.name ? '#d32f2f' : '#e5e5e5'}`,
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                      {validationErrors.name && (
-                        <p style={{ margin: '4px 0 0 0', fontSize: '7pt', color: '#d32f2f' }}>
-                          {validationErrors.name}
-                        </p>
-                      )}
-                    </div>
-
-                    <div style={{ marginBottom: '16px' }}>
-                      <input
-                        type="email"
-                        placeholder="Email"
-                        value={formData.email}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
-                        required
-                        style={{
-                          width: '100%',
-                          padding: '8px',
-                          fontSize: '8pt',
-                          fontFamily: 'helvetica, arial, sans-serif',
-                          border: `1px solid ${validationErrors.email ? '#d32f2f' : '#e5e5e5'}`,
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                      {validationErrors.email && (
-                        <p style={{ margin: '4px 0 0 0', fontSize: '7pt', color: '#d32f2f' }}>
-                          {validationErrors.email}
-                        </p>
-                      )}
-                    </div>
-
-                    <div style={{ marginBottom: '16px' }}>
-                      <input
-                        type="text"
-                        placeholder="Subject (optional)"
-                        value={formData.subject}
-                        onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '8px',
-                          fontSize: '8pt',
-                          fontFamily: 'helvetica, arial, sans-serif',
-                          border: '1px solid #e5e5e5',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ marginBottom: '16px' }}>
-                      <textarea
-                        placeholder="Message"
-                        value={formData.message}
-                        onChange={(e) => handleInputChange('message', e.target.value)}
-                        required
-                        rows={6}
-                        style={{
-                          width: '100%',
-                          padding: '8px',
-                          fontSize: '8pt',
-                          fontFamily: 'helvetica, arial, sans-serif',
-                          border: `1px solid ${validationErrors.message ? '#d32f2f' : '#e5e5e5'}`,
-                          boxSizing: 'border-box',
-                          resize: 'vertical',
-                        }}
-                      />
-                      {validationErrors.message && (
-                        <p style={{ margin: '4px 0 0 0', fontSize: '7pt', color: '#d32f2f' }}>
-                          {validationErrors.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={status === 'loading'}
-                      style={{
-                        padding: '10px 20px',
-                        fontSize: '8pt',
-                        fontFamily: 'helvetica, arial, sans-serif',
-                        backgroundColor: status === 'loading' ? '#ccc' : '#000',
-                        color: '#fff',
-                        border: 'none',
-                        cursor: status === 'loading' ? 'not-allowed' : 'pointer',
-                        fontWeight: 500,
-                        width: '100%',
-                      }}
-                    >
-                      {status === 'loading' ? 'Sending...' : 'Send Message'}
-                    </button>
-
-                    {status === 'success' && (
-                      <p style={{ marginTop: '16px', color: '#2e7d32', textAlign: 'center' }}>
-                        Message sent successfully! I'll get back to you soon.
-                      </p>
-                    )}
-
-                    {status === 'error' && (
-                      <p style={{ marginTop: '16px', color: '#d32f2f', textAlign: 'center' }}>
-                        {errorMessage}
-                      </p>
-                    )}
-                  </form>
-                </dialog>
+            <dialog ref={dialogRef} className="contact-dialog" aria-labelledby="contact-title">
+              <h2 id="contact-title">Contact form</h2>
+              <button className="contact-close" type="button" aria-label="Close contact form"
+                onClick={() => dialogRef.current?.close()}>×</button>
+              <form onSubmit={handleSubmit} noValidate hidden={status === 'success'}>
+                <fieldset disabled={status === 'loading'}>
+                  {fields.map((field) => {
+                    const id = `contact-${field}`
+                    const control = {
+                      id, name: field, value: formData[field], required: field !== 'subject',
+                      'aria-invalid': Boolean(errors[field]),
+                      'aria-describedby': errors[field] ? id + '-error' : undefined,
+                      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                        setFormData({ ...formData, [field]: e.target.value })
+                        if (errors[field]) setErrors({ ...errors, [field]: undefined })
+                      },
+                    }
+                    return (
+                      <div className="contact-field" key={field}>
+                        <label htmlFor={id}>{labels[field]}{field === 'subject' ? ' (optional)' : ''}</label>
+                        {field === 'message'
+                          ? <textarea {...control} rows={5} />
+                          : <input {...control} type={field === 'email' ? 'email' : 'text'}
+                              autoComplete={field === 'subject' ? undefined : field} />}
+                        {errors[field] && <span id={id + '-error'}>{errors[field]}</span>}
+                      </div>
+                    )
+                  })}
+                  <button className="contact-send" type="submit">{status === 'loading' ? 'Sending…' : 'Send message'}</button>
+                </fieldset>
+              </form>
+              <div role="alert">{errorMessage}</div>
+              <div role="status">{status === 'success' ? "Message sent successfully! I'll get back to you soon." : ''}</div>
+              {status === 'success' && <button type="button" className="contact-send" autoFocus onClick={() => dialogRef.current?.close()}>Done</button>}
+            </dialog>
           </div>
         </div>
 

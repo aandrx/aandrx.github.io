@@ -9,6 +9,8 @@ const baseUrl = process.env.SITE_URL ?? 'http://localhost:3000'
 const browser = await puppeteer.connect({ browserWSEndpoint: process.env.BROWSER_WS_ENDPOINT ?? 'ws://127.0.0.1:9222/session', protocol: 'webDriverBiDi' })
 const context = await browser.createBrowserContext()
 const page = await context.newPage()
+const feedSource = JSON.parse(await readFile(new URL('../src/data/feed-posts.json', import.meta.url), 'utf8'))
+const expectedFeedLabels = feedSource.map(post => `Open ${post.alt}, ${post.filenames.length} photos`)
 const errors = []
 const interruptedDecodes = []
 const analysisRequests = []
@@ -354,7 +356,9 @@ try {
 
   await page.goto(`${baseUrl}/photo/feed/`, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.instagram-grid-item-full')
-  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--grid-left') !== '')
+  await page.waitForSelector('.dynamic-columns[data-columns-ready="true"]')
+  assert.equal(await page.$('.feed-filter'), null, 'the gallery does not offer demo filters')
+  assert.deepEqual(await page.$$eval('.instagram-grid-item-full', items => items.map(item => item.getAttribute('aria-label'))), expectedFeedLabels)
   assert.equal(await page.$eval('.instagram-grid-item-full', (item) => getComputedStyle(item).backgroundColor), 'rgb(255, 255, 255)')
   await delay(50)
   const cover = await page.$eval('.instagram-grid-item-full img', (img) => img.src)
@@ -495,7 +499,9 @@ try {
   assert.equal(mobile.width, mobile.viewport)
   await page.goto(`${baseUrl}/photo/feed/`, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.instagram-grid-item-full')
-  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--grid-left') !== '')
+  await page.waitForSelector('.dynamic-columns[data-columns-ready="true"]')
+  assert.equal(await page.$('.feed-filter'), null, 'the gallery does not offer demo filters')
+  assert.deepEqual(await page.$$eval('.instagram-grid-item-full', items => items.map(item => item.getAttribute('aria-label'))), expectedFeedLabels)
   await page.click('.instagram-grid-item-full')
   await page.waitForSelector('[role="dialog"]')
   const mobileDialog = await page.$eval('[role="dialog"]', (el) => ({ width: el.getBoundingClientRect().width, left: el.getBoundingClientRect().left, bottom: el.getBoundingClientRect().bottom }))

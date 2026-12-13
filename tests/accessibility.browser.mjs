@@ -9,6 +9,8 @@ const routes = [
   '/',
   '/projects/',
   '/projects/sink/',
+  '/projects/lab1-instance-segmentation/',
+  '/projects/rrt-path-planning/',
   '/feed/',
   '/feed/on-small-tools/',
   '/feed/photographing-empty-rooms/',

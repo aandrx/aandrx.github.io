@@ -4,11 +4,11 @@ import './feed.css'
 import Navigation from '@/components/Navigation'
 import DynamicColumns from '@/components/DynamicColumns'
 import FeedGallery from '@/components/FeedGallery'
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 
-const FeedIntroduction = memo(function FeedIntroduction({ onReady }: { onReady: () => void }) {
+const FeedIntroduction = memo(function FeedIntroduction() {
   return (
-    <DynamicColumns columnWidth={200} columnGap={40} onRenderComplete={onReady}>
+    <DynamicColumns columnWidth={200} columnGap={40}>
       <p>The Horizontal Instagram Feed presents a unique take on social media grid layouts. This implementation flows horizontally across the entire page, creating an immersive scrolling experience.</p>
       <p>Instead of traditional scrollbars, the entire page scrolls horizontally to reveal more content. Each square maintains perfect proportions while filling the available height.</p>
       <p>The grid extends infinitely to the right, with the newest content appearing first. As you scroll, you journey through the collection in a cinematic flow.</p>
@@ -17,29 +17,9 @@ const FeedIntroduction = memo(function FeedIntroduction({ onReady }: { onReady: 
   )
 })
 
-function FeedFilters({ mobile = false, activeFilter, onSelect }: { mobile?: boolean; activeFilter: string; onSelect: (filter: string) => void }) {
-  // These controls retain their existing demo-only behavior.
-  return (
-    <div className={`feed-filters feed-filters-${mobile ? 'mobile' : 'desktop'}`} aria-label="Filter feed">
-      {(['Latest', 'Personal', 'Commercial', 'School'] as const).map((filter) => (
-        <button key={filter} type="button" title={filter} aria-label={filter} aria-pressed={filter === activeFilter}
-          className={`feed-filter feed-filter--${filter.toLowerCase()}${filter === activeFilter ? ' feed-filter--active' : ''}`}
-          onClick={() => onSelect(filter)} />
-      ))}
-    </div>
-  )
-}
-
 export default function FeedPage() {
-  const [activeFilter, setActiveFilter] = useState('Latest')
   const [contentVisible, setContentVisible] = useState(true)
   const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const alignFilters = useCallback(() => {
-    const grid = document.querySelector('.instagram-grid-full-height')
-    const post = document.querySelector('.post')
-    if (grid && post) document.documentElement.style.setProperty('--grid-left', `${Math.round(grid.getBoundingClientRect().left - post.getBoundingClientRect().left)}px`)
-  }, [])
-
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)')
     const resetScroll = () => {
@@ -56,23 +36,18 @@ export default function FeedPage() {
       fadeTimer.current = setTimeout(() => {
         if (!mq.matches) resetScroll()
         setContentVisible(true)
-        alignFilters()
       }, 350)
     }
     const previous = window.history.scrollRestoration
     window.history.scrollRestoration = 'manual'
     resetScroll()
     mq.addEventListener('change', onBreakpoint)
-    window.addEventListener('resize', alignFilters)
-    window.visualViewport?.addEventListener('resize', alignFilters)
     return () => {
       window.history.scrollRestoration = previous
       mq.removeEventListener('change', onBreakpoint)
-      window.removeEventListener('resize', alignFilters)
-      window.visualViewport?.removeEventListener('resize', alignFilters)
       if (fadeTimer.current) clearTimeout(fadeTimer.current)
     }
-  }, [alignFilters])
+  }, [])
 
   return (
     <div className="layout project-six-layout" id="feed-background">
@@ -81,11 +56,9 @@ export default function FeedPage() {
         <div className="post">
           <div className="info">
             <div className="title section">Feed</div>
-            <FeedFilters activeFilter={activeFilter} onSelect={setActiveFilter} />
             <div className="clear" />
           </div>
-          <div className="content"><FeedIntroduction onReady={alignFilters} /></div>
-          <FeedFilters mobile activeFilter={activeFilter} onSelect={setActiveFilter} />
+          <div className="content"><FeedIntroduction /></div>
           <FeedGallery />
         </div>
         <div className="clear" />
