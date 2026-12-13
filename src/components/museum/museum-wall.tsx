@@ -173,7 +173,9 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
     let suppressClick = false
 
     const pointerDown = (event: PointerEvent) => {
-      canvas.focus()
+      // Reserve canvas focus for keyboard navigation, including after a drag.
+      event.preventDefault()
+      if (document.activeElement === canvas) canvas.blur()
       try {
         canvas.setPointerCapture(event.pointerId)
       } catch {

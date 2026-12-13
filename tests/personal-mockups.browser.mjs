@@ -149,6 +149,16 @@ try {
     return false
   }, { timeout: 15000 }).then((handle) => handle.jsonValue()).catch(() => 'stuck')
   assert.notEqual(wallState, 'stuck', 'gallery wall either draws the selected photograph or reports that it is unavailable')
+  const checkWallClick = async () => {
+    await page.click('.museum-stage')
+    assert.ok(await page.evaluate(() => {
+      const stage = document.querySelector('.museum-stage')
+      const canvas = stage.querySelector('.museum-canvas')
+      return document.activeElement !== canvas && getComputedStyle(stage).userSelect === 'none' &&
+        [stage, canvas].every(element => getComputedStyle(element).outlineStyle === 'none')
+    }), 'clicking the gallery leaves the canvas unfocused and the wall unoutlined')
+  }
+  await checkWallClick()
   const hasMuseumCanvas = wallState === 'ready'
   if (hasMuseumCanvas) {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))
@@ -163,13 +173,18 @@ try {
 
     const captionBefore = await page.$eval('.museum-caption', (element) => element.textContent)
     await page.$eval('.museum-canvas', (element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
-    await page.focus('.museum-canvas')
+    await page.focus('.museum-nav a:last-child')
+    await page.keyboard.press('Tab')
+    assert.ok(await page.$eval('.museum-canvas', canvas =>
+      canvas.matches(':focus-visible') && getComputedStyle(canvas).outlineStyle !== 'none'
+    ), 'tabbing into the gallery still shows keyboard focus')
     await page.keyboard.press('ArrowRight')
     await page.waitForFunction((before) => document.querySelector('.museum-caption')?.textContent !== before, { timeout: 5000 }, captionBefore)
     await page.waitForSelector('.museum-stage[data-interactive="true"]', { timeout: 15000 })
     assert.equal(await page.$eval('.museum-poster', (image) => image.hidden), true, 'the wall, not the poster, shows the newly selected photograph')
     await page.keyboard.press('ArrowLeft')
     await page.waitForFunction((before) => document.querySelector('.museum-caption')?.textContent === before, { timeout: 5000 }, captionBefore)
+    await checkWallClick()
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
     console.log('PASS: museum canvas accessibility label and photo presentation describe photographs')
     console.log('PASS: museum wall draws the newly selected photograph after a keyboard move')
