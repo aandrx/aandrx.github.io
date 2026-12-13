@@ -499,7 +499,6 @@ a:hover {
   font-size: 9.5pt;
   line-height: 1.4;
   font-weight: 300;
-  -webkit-text-size-adjust: none;
 }
 
 /* Enhanced paragraph styling */
@@ -824,7 +823,6 @@ body:has(.horizontal-page-container) {
 
 /* Content area: dynamic width float system */
 .post .content {
-  -webkit-text-size-adjust: none;
   color: #000;
   font-family: helvetica, arial, sans-serif;
   font-size: 8pt;
@@ -1203,4 +1201,107 @@ body:has(.horizontal-page-container) {
   .instagram-grid-item-full:hover .instagram-grid-image {
     transform: none;
   }
+}
+
+/* Keep keyboard affordances independent of the current section's layout. */
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  background: #111;
+  color: white;
+  font: 15px/1.4 Arial, sans-serif;
+  transform: translateY(calc(-100% - 16px));
+}
+.skip-link:focus { transform: none; }
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid #181818;
+  outline-offset: 3px;
+}
+#main-content { scroll-margin-block-start: 16px; }
+.layout .title.section { width: fit-content; }
+.sidebar :is(a, button):focus-visible { outline-offset: -2px; }
+.sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
+  min-height: 26px;
+  line-height: 26px;
+}
+.portfolio-return {
+  display: inline-block;
+  line-height: 26px;
+  margin-bottom: 14px;
+  color: #555;
+}
+.sidebar button[aria-expanded]::after {
+  display: inline-block;
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 0 2px 8px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.sidebar button[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
+
+/* Let the document scroll through the full index and contact details. */
+html:has(.photo-index, .contact-container),
+body:has(.photo-index, .contact-container) { overflow-y: auto; }
+.layout.photo-index,
+.layout:has(.contact-container) {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  min-height: 100svh;
+}
+.photo-index .main-content { min-width: 0; animation: none; opacity: 1; }
+.photo-index .project-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.photo-index .project-item:focus-visible .project-title { text-decoration: underline; }
+
+@media (max-width: 768px) {
+  .layout .sidebar {
+    padding: 10px 20px 6px;
+    font-size: 14px;
+  }
+  .portfolio-return { margin: 0; line-height: 36px; }
+  .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sidebar nav > div { display: contents; }
+  .sidebar #works-submenu {
+    grid-area: 2 / 1 / auto / -1;
+    margin-left: 0;
+  }
+  .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
+    min-height: 40px;
+    font-size: 14px;
+    line-height: 40px;
+  }
+  .layout:has(.sidebar) #container { padding-top: 32px !important; }
+  .layout .post .info .title.section { font-size: 16px; margin-bottom: 24px; }
+  .layout #container .post .content:has(.dynamic-columns) {
+    float: none;
+    width: 100%;
+    margin-right: 0;
+  }
+  .layout #container .dynamic-columns .column.ie {
+    float: none;
+    width: 100%;
+    max-width: 40rem;
+    min-height: 0;
+    margin-right: 0 !important;
+  }
+  .layout #container .dynamic-columns .column.ie p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .photo-index .main-content { padding: 32px 20px 40px; }
 }

@@ -75,7 +75,7 @@ try {
   assert.deepEqual(personalLinks, ['#projects', '/feed/', '/photo/'], 'personal nav points to the new hierarchy')
 
   await page.goto(`${baseURL}/photo/`, { waitUntil: 'networkidle2' })
-  const photoTitle = await page.$eval('.title.section', (link) => link.getAttribute('href'))
+  const photoTitle = await page.$eval('.title.section a', (link) => link.getAttribute('href'))
   assert.equal(photoTitle, '/', 'photography home links back to the personal home')
 
   await page.goto(`${baseURL}/feed/`, { waitUntil: 'networkidle2' })

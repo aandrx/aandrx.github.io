@@ -1,5 +1,7 @@
 import ProjectPage from '@/components/ProjectPage'
 
+export const metadata = { title: 'Project One', robots: { index: false } }
+
 export default function ProjectOnePage() {
   return (
     <ProjectPage title="Project One">

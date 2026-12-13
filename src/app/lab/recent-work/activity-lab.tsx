@@ -32,7 +32,7 @@ export default function ActivityLab() {
         <header className="lab-head">
           <div className="lab-head-top">
             <Link className="lab-home" href="/">Andrew Liu.</Link>
-            <span className="lab-kicker">Lab / Recent work</span>
+            <h1 className="lab-kicker">Lab / Recent work</h1>
           </div>
         </header>
 

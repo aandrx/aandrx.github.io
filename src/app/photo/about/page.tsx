@@ -1,27 +1,17 @@
-'use client'
-
 import './about.css'
 import Navigation from '@/components/Navigation'
 import Image from 'next/image'
-import { useState, useEffect } from 'react'
+
+export const metadata = { title: 'About' }
 
 export default function AboutPage() {
-  const [isReady, setIsReady] = useState(false)
-  
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsReady(true)
-    }, 50)
-    return () => clearTimeout(timer)
-  }, [])
-  
   return (
     <div className="layout">
       <Navigation />
-      <div id="container" className="about-container ie" style={{ opacity: isReady ? 1 : 0, transition: 'opacity 0.3s ease-in-out' }}>
+      <main id="container" className="about-container ie">
         <div className="post">
           <div className="info">
-            <div className="title section">About</div>
+            <h1 id="main-content" tabIndex={-1} className="title section">About</h1>
             <div className="clear"></div>
           </div>
           
@@ -54,7 +44,7 @@ export default function AboutPage() {
 
         <div className="tracer"></div>
         <div className="clear"></div>
-      </div>
+      </main>
     </div>
   )
 }

@@ -265,7 +265,8 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault()
       cancelWheel()
-      moveBy(event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1)
+      const previousVertical = event.target === progressRef.current ? 'ArrowDown' : 'ArrowUp'
+      moveBy(event.key === 'ArrowLeft' || event.key === previousVertical ? -1 : 1)
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       cancelWheel()

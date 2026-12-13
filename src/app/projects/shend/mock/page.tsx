@@ -29,7 +29,7 @@ export default function ShendMockPage() {
 
         <header className="feed-article-head">
           <p className="project-kicker">Discord bot · Historically operational · Self-hosted</p>
-          <h1>Shend</h1>
+          <h1 id="main-content" tabIndex={-1}>Shend</h1>
           <p className="feed-article-date">A bot that gets a video under Discord's upload cap without asking you to think about bitrates.</p>
         </header>
 

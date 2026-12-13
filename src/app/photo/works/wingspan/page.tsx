@@ -9,6 +9,8 @@ const groups = [
 ]
 const images = groups.flatMap(({ folder, filenames }) => filenames.map((filename) => ({ src: `${folder}/${filename}`, alt: `Wingspan ${folder} ${filename}` })))
 
+export const metadata = { title: 'Wingspan' }
+
 export default function WingspanPage() {
   return (
     <ProjectGallery title="Wingspan" layoutClass="wingspan-layout" images={images}>

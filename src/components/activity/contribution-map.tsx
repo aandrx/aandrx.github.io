@@ -129,7 +129,14 @@ export default function ContributionMap({ calendar, events, title = 'Contributio
   const showDay = (day: ContributionDay, announce = false) => {
     cancelClose()
     if (announce) {
-      setAnnouncement(`${formatDate(day.date)}: ${day.count} contribution${day.count === 1 ? '' : 's'}`)
+      const entries = eventsByDay.get(day.date) ?? []
+      const details = entries.slice(0, 4).map(({ action, title, repo, count }) =>
+        [action, title, repo, count].filter(value => value != null && value !== '').join(' ')
+      )
+      if (entries.length > 4) details.push(`${entries.length - 4} more`)
+      if (day.count && !entries.length) details.push('No public detail')
+      const summary = `${formatDate(day.date)}: ${day.count} contribution${day.count === 1 ? '' : 's'}`
+      setAnnouncement([summary, ...details].join('. '))
     } else {
       setAnnouncement('')
     }
@@ -226,7 +233,10 @@ export default function ContributionMap({ calendar, events, title = 'Contributio
           tabIndex: 0,
           role: 'application',
           'aria-label': `${title}. Use arrow keys to inspect days; press Escape to close the preview.`,
-          onFocus: () => { if (!hovered && keyboardDays.length) showDay(keyboardDays[keyboardDays.length - 1], true) },
+          onFocus: () => {
+            const day = hovered?.day ?? keyboardDays.at(-1)
+            if (day) showDay(day, true)
+          },
           onBlur: () => closeNow(),
           onKeyDown: (event) => {
             if (event.key === 'Escape') { closeNow(); return }

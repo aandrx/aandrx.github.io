@@ -35,7 +35,7 @@ try {
   const state = await page.evaluate(() => {
     const map = document.querySelector('.activity-map-section')
     return {
-      h1Count: document.querySelectorAll('h1').length,
+      headings: Array.from(document.querySelectorAll('h1'), heading => heading.textContent),
       meta: document.querySelector('.lab-meta')?.textContent,
       robots: document.querySelector('meta[name="robots"]')?.getAttribute('content'),
       source: document.querySelector('.activity-lab')?.getAttribute('data-source'),
@@ -52,7 +52,7 @@ try {
     }
   })
 
-  assert.equal(state.h1Count, 0, 'lab no longer renders the removed page heading')
+  assert.deepEqual(state.headings, ['Lab / Recent work'], 'existing lab label is the only primary heading')
   assert.match(state.meta ?? '', /aandrx on GitHub/, 'activity metadata is the first content line')
   assert.equal(state.robots, 'noindex, nofollow', 'lab is not indexable')
   assert.equal(state.sections, 3, 'lab shows all three activity views')

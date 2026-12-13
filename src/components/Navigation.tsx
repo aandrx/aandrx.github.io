@@ -5,10 +5,8 @@ import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 
 const projects = [
-  // { id: 1, title: 'Project One', href: '/photo/works/project-one' },
-  // { id: 2, title: 'Project Two', href: '/photo/works/project-two' },
+  { id: 1, title: 'All works', href: '/photo/works' },
   { id: 3, title: 'Wingspan', href: '/photo/works/wingspan' },
-  // { id: 6, title: 'Project Six', href: '/photo/works/project-six' }
 ]
 
 // Nightfind section - descending (newest on top), matching the CSA order.
@@ -89,14 +87,15 @@ export default function Navigation() {
   // so toggling a nested dropdown only animates that dropdown - no double
   // height animation that makes collapsing "buffer" / clip in stages.
   const submenuRowCount = projects.length + 1 + nightfindProjects.length + 1 + csaProjects.length
-  const submenuMaxHeight = `${submenuRowCount * 35}px`
+  const submenuMaxHeight = `${submenuRowCount * 44}px`
 
   const csaActive = isCsaPath(pathname)
 
   return (
     <div className="sidebar">
-      <div className="title" style={{ marginBottom: '40px' }}></div>
-      <nav>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <Link className="portfolio-return" href="/"><span aria-hidden="true">← </span>Portfolio</Link>
+      <nav aria-label="Photography">
         <div>
           <button 
             type="button"
@@ -153,7 +152,7 @@ export default function Navigation() {
               id="nightfind-submenu"
               aria-hidden={!nightfindExpanded || !worksExpanded}
               style={{
-                maxHeight: nightfindExpanded ? `${nightfindProjects.length * 35}px` : '0',
+                maxHeight: nightfindExpanded ? `${nightfindProjects.length * 44}px` : '0',
                 opacity: nightfindExpanded ? 1 : 0,
                 visibility: nightfindExpanded && worksExpanded ? 'visible' : 'hidden',
                 overflow: 'hidden',
@@ -169,6 +168,7 @@ export default function Navigation() {
                   <a 
                     key={project.id} 
                     href={project.href}
+                    aria-label={`Nightfind ${project.title}`}
                     className={pathname === project.href ? 'active' : ''}
                     aria-current={pathname === project.href ? 'page' : undefined}
                     style={{ paddingLeft: '20px' }}
@@ -196,7 +196,7 @@ export default function Navigation() {
               id="csa-submenu"
               aria-hidden={!csaExpanded || !worksExpanded}
               style={{
-                maxHeight: csaExpanded ? `${csaProjects.length * 35}px` : '0',
+                maxHeight: csaExpanded ? `${csaProjects.length * 44}px` : '0',
                 opacity: csaExpanded ? 1 : 0,
                 visibility: csaExpanded && worksExpanded ? 'visible' : 'hidden',
                 overflow: 'hidden',

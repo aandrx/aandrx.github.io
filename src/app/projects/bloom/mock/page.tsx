@@ -29,7 +29,7 @@ export default function BloomMockPage() {
 
         <header className="feed-article-head">
           <p className="project-kicker">Terminal UI · Experimental · In progress</p>
-          <h1>Bloom</h1>
+          <h1 id="main-content" tabIndex={-1}>Bloom</h1>
           <p className="feed-article-date">A keyboard-first terminal messenger for iMessage.</p>
         </header>
 

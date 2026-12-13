@@ -9,6 +9,7 @@ const routes = [
   '/',
   '/projects/',
   '/projects/sink/',
+  '/projects/voice-plotter/',
   '/projects/lab1-instance-segmentation/',
   '/projects/rrt-path-planning/',
   '/feed/',
@@ -20,6 +21,8 @@ const routes = [
   '/photo/contact/',
   '/photo/works/',
   '/photo/works/wingspan/',
+  '/photo/works/nightfind-2025/',
+  '/photo/works/starry-night-2026/',
   '/lab/recent-work/',
 ]
 const viewports = [[1440, 900], [390, 844]]
@@ -29,6 +32,7 @@ const errors = []
 
 try {
   for (const [width, height] of viewports) {
+    const titles = new Set()
     for (const route of routes) {
       const page = await context.newPage()
       page.on('pageerror', (error) => errors.push(`${route}: ${error.stack ?? error.message}`))
@@ -44,10 +48,18 @@ try {
             { timeout: 20000 },
           )
         }
+        const title = await page.title()
+        assert.ok(title && !titles.has(title), `${route} needs a distinct page title, got ${title}`)
+        titles.add(title)
+        assert.equal((await page.$$('main')).length, 1, `${route} has a main landmark`)
+        assert.equal((await page.$$('main h1')).length, 1, `${route} has a primary heading`)
+        if (route !== '/lab/recent-work/') {
+          assert.ok(await page.$eval('.skip-link', link => document.querySelector(link.hash) !== null), `${route} skip destination`)
+        }
         await page.addScriptTag({ path: axePath })
         const violations = await page.evaluate(async () => {
           const result = await axe.run(document, {
-            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
           })
           return result.violations.map((violation) => ({
             id: violation.id,
@@ -61,14 +73,43 @@ try {
           }))
         })
         assert.deepEqual(violations, [], `${route} at ${width}px has accessibility violations:\n${JSON.stringify(violations, null, 2)}`)
+        if (width === 390) {
+          await page.setViewport({ width: 320, height: 640 })
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+          if (await page.$('.coursework-table')) {
+            assert.ok(await page.$eval('.coursework-table-wrap', region =>
+              region.tabIndex === 0 && region.scrollWidth > region.clientWidth &&
+              Array.from(region.querySelectorAll('tbody tr')).every(row => row.querySelector('th[scope="row"]'))
+            ), `${route} keeps the wide table keyboard-scrollable with row headers`)
+          }
+          const clipped = await page.evaluate(() => {
+            const nodes = document.querySelectorAll('main, .sidebar, .feed-top, .projects-row-summary, .museum-project-summary, .museum-nav, .museum-experience-row, .projects-row-title')
+            return Array.from(nodes).filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+              .map(node => node.className)
+          })
+          assert.deepEqual(clipped, [], `${route} reflows at 320px`)
+          if (route === '/photo/') {
+            for (const tabletWidth of [769, 840, 1024]) {
+              await page.setViewport({ width: tabletWidth, height: 768 })
+              const fits = await page.$eval('.photo-home img', image => {
+                const box = image.getBoundingClientRect()
+                return box.width > 0 && box.right <= innerWidth && Math.abs(box.width / box.height - 1024 / 836) < 0.01
+              })
+              assert.ok(fits, `full photograph fits at ${tabletWidth}px`)
+            }
+          }
+        }
+      } catch (error) {
+        errors.push(`${route} at ${width}px: ${error.message}`)
+        console.error(errors.at(-1))
       } finally {
         await page.close()
       }
     }
-    console.log(`PASS: accessibility audit at ${width}px`)
+    if (!errors.length) console.log(`PASS: accessibility audit at ${width}px`)
   }
 
-  assert.deepEqual(errors, [], 'application runtime errors')
+  assert.deepEqual(errors, [], 'accessibility and runtime errors')
   console.log('PASS: WCAG A and AA accessibility audit')
 } finally {
   await context.close()

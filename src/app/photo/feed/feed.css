@@ -335,7 +335,7 @@ body:has(.project-six-layout) {
   transition: none;
 }
 
-.modal-status { touch-action: none; }
+.modal-status { touch-action: none; min-height: 32px; }
 .instagram-grid-item-full:focus-visible,
 .modal-status:focus-visible,
 .modal-close:focus-visible {

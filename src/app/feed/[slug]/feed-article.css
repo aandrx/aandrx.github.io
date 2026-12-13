@@ -2,6 +2,7 @@
   max-width: 664px;
   margin: 48px auto 0;
   padding-bottom: 160px;
+  overflow-wrap: anywhere;
 }
 
 .feed-article-head h1 {

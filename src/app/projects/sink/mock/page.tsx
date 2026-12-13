@@ -29,7 +29,7 @@ export default function SinkMockPage() {
 
         <header className="feed-article-head">
           <p className="project-kicker">Obsidian plugin · Released · Self-hosted</p>
-          <h1>Sink</h1>
+          <h1 id="main-content" tabIndex={-1}>Sink</h1>
           <p className="feed-article-date">A sync plugin that makes you look at the conflict before it writes.</p>
         </header>
 

@@ -108,7 +108,7 @@ export default function CourseworkArticle({ entry, next }: Props) {
 
       <article className="feed-article-main">
         <header className="feed-article-head">
-          <h1>{entry.title}</h1>
+          <h1 id="main-content" tabIndex={-1}>{entry.title}</h1>
           <p className="feed-article-date">
             {COURSEWORK_PAGE.course} · {COURSEWORK_PAGE.term} · {entry.tag} · {entry.assignment}
           </p>
@@ -156,9 +156,9 @@ export default function CourseworkArticle({ entry, next }: Props) {
           ))}
         </div>
 
-        <figure className="coursework-table-wrap">
+        <figure className="coursework-table-wrap" tabIndex={0} aria-labelledby="results-caption">
           <table className="coursework-table">
-            <caption>{entry.table.caption}</caption>
+            <caption id="results-caption">{entry.table.caption}</caption>
             <thead>
               <tr>
                 {entry.table.head.map((cell) => (
@@ -169,7 +169,8 @@ export default function CourseworkArticle({ entry, next }: Props) {
             <tbody>
               {entry.table.rows.map((row) => (
                 <tr key={row[0]}>
-                  {row.map((cell, index) => (
+                  <th scope="row">{row[0]}</th>
+                  {row.slice(1).map((cell, index) => (
                     <td key={`${row[0]}-${index}`}>{cell}</td>
                   ))}
                 </tr>
@@ -177,7 +178,8 @@ export default function CourseworkArticle({ entry, next }: Props) {
             </tbody>
             <tfoot>
               <tr>
-                {entry.table.foot.map((cell, index) => (
+                <th scope="row">{entry.table.foot[0]}</th>
+                {entry.table.foot.slice(1).map((cell, index) => (
                   <td key={`foot-${index}`}>{cell}</td>
                 ))}
               </tr>

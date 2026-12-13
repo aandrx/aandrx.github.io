@@ -27,6 +27,18 @@ try {
     const image = document.querySelector('.museum-poster')
     return image.src !== src && image.naturalWidth > 0 && !image.hidden
   }, {}, initial)
+  for (const selector of ['.museum-project-toggle', '#experience h2 button', '#organizations h2 button']) {
+    await page.focus(selector)
+    for (const key of ['Enter', 'Space']) {
+      const before = await page.$eval(selector, button => button.ariaExpanded)
+      await page.keyboard.press(key)
+      await page.waitForFunction((selector, before) => {
+        const button = document.querySelector(selector)
+        const body = document.getElementById(button.getAttribute('aria-controls'))
+        return button.ariaExpanded !== before && body.getAttribute('aria-hidden') === before
+      }, {}, selector, before)
+    }
+  }
   for (const id of ['projects-more', 'feed-more']) {
     const toggle = '[aria-controls="' + id + '"]'
     assert.ok(await page.$eval('#' + id, panel => panel.inert))
@@ -55,6 +67,11 @@ try {
   })
   await page.goto(site + '/photo/contact/', {waitUntil: 'networkidle2'})
   await page.setViewport({width: 390, height: 844})
+  await page.focus('.skip-link')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.activeElement.id === 'main-content')
+  await page.keyboard.press('Tab')
+  assert.ok(await page.evaluate(() => document.activeElement.matches('a[href^="tel:"]')))
   await page.click('.contact-post button')
   await page.waitForSelector('dialog[open]')
   await page.click('button[type="submit"]')

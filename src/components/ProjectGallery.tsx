@@ -15,10 +15,10 @@ export default function ProjectGallery({ title, layoutClass, images, children }:
   return (
     <div className={`layout portfolio-gallery-layout ${layoutClass}`}>
       <Navigation />
-      <div id="container" className="ie">
+      <main id="container" className="ie">
         <div className="post">
           <div className="info">
-            <div className="title section">{title}</div>
+            <h1 id="main-content" tabIndex={-1} className="title section">{title}</h1>
             <div className="clear" />
           </div>
           <div className="content">
@@ -36,7 +36,7 @@ export default function ProjectGallery({ title, layoutClass, images, children }:
           ))}
         </div>
         <div className="tracer" />
-      </div>
+      </main>
     </div>
   )
 }

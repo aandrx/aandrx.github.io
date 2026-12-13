@@ -45,7 +45,7 @@ export default async function ProjectsIndexPage() {
     <main className="feed-page feed-index">
       <ProjectsTop />
       <div className="feed-index-inner">
-        <h1 className="feed-index-title">Projects</h1>
+        <h1 id="main-content" tabIndex={-1} className="feed-index-title">Projects</h1>
         <div className="activity-lab projects-activity-shell">
           <ContributionMap calendar={activity.calendar} events={activity.events} showIndex={false} showHeading={false} bare />
         </div>

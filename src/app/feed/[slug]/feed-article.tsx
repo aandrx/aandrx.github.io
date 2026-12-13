@@ -17,7 +17,7 @@ export default function FeedArticle({ post, next }: Props) {
 
       <article className="feed-article-main">
         <header className="feed-article-head">
-          <h1>{post.title}</h1>
+          <h1 id="main-content" tabIndex={-1}>{post.title}</h1>
           <p className="feed-article-date"><time dateTime={post.dateTime}>{post.date}</time></p>
         </header>
 
