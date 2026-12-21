@@ -298,6 +298,157 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
   assert.equal(lab1.bars.caption.includes('0 to 1'), true)
 })
 
+test('repeated coursework claims match their exact metric', () => {
+  // The generic guard below only checks that each numeric token equals some
+  // snapshot value. This table pins each prose or metadata claim to the exact
+  // snapshot field it restates, at the precision displayed on the page, so
+  // swapping a number for a different real snapshot value fails.
+  const lab1 = entries.find((entry) => entry.slug === 'lab1-instance-segmentation')
+  const rrt = entries.find((entry) => entry.slug === 'rrt-path-planning')
+  assert.ok(lab1 && rrt)
+
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+  const word = (value) => words[value] ?? String(value)
+  const Word = (value) => word(value).replace(/^./, (char) => char.toUpperCase())
+  const fixed = (value, digits) => value.toFixed(digits)
+
+  const { easy, hard } = metrics.lab1.splits
+  const frames = metrics.lab1.protocol.frames_per_split
+  const lab1HardA = metrics.lab1.figures['hard-a']
+  const lab1HardB = metrics.lab1.figures['hard-b']
+  const lab1Ratio = hard.custom.mean_pq / hard.baseline.mean_pq
+
+  const maps = Object.fromEntries(metrics.lab3.maps.map((map) => [map.maze, map]))
+  const mapCount = metrics.lab3.maps.length
+  const worstRatio = Math.max(...metrics.lab3.maps.map((map) => map.ratio_to_optimal))
+  const worstCollisions = Math.max(...metrics.lab3.maps.map((map) => map.smoothed_collisions))
+  const convergence = metrics.lab3.convergence
+  const near200 = Math.ceil(convergence.maze2_cost_sample_nodes.near_200 / 100) * 100
+  const maze3Window = Math.ceil((maps.maze1.nodes - convergence.first_solution_node.maze3) / 100) * 100
+  const noCollisions = `${worstCollisions === 0 ? 'no' : worstCollisions} collisions`
+
+  const claims = [
+    // Lab 1: summary, metadata and stat labels.
+    { slug: lab1.slug, field: 'summary', expected: fixed(hard.custom.mean_pq, 3) },
+    { slug: lab1.slug, field: 'summary', expected: `${lab1Ratio.toFixed(1)}x` },
+    { slug: lab1.slug, field: 'metaDescription', expected: fixed(hard.custom.mean_pq, 3) },
+    { slug: lab1.slug, field: 'metaDescription', expected: fixed(hard.baseline.mean_pq, 3) },
+    { slug: lab1.slug, field: 'stats[2].label', expected: fixed(hard.custom.mean_pq, 4) },
+    { slug: lab1.slug, field: 'stats[2].label', expected: fixed(hard.baseline.mean_pq, 4) },
+
+    // Lab 1: lede, captions and staff-provided frame counts.
+    { slug: lab1.slug, field: 'lede[1]', expected: `${Word(frames.hard)} frames each in an easy and a hard split` },
+    { slug: lab1.slug, field: 'lede[1]', expected: `IoU ${metrics.lab1.protocol.iou_threshold}` },
+    { slug: lab1.slug, field: 'bars.caption', expected: `${word(frames.hard)} frames per split` },
+    { slug: lab1.slug, field: 'staffProvided[2]', expected: `${word(frames.easy)} easy frames and ${word(frames.hard)} hard frames` },
+    { slug: lab1.slug, field: 'table.caption', expected: `all ${word(frames.hard)} frames` },
+
+    // Lab 1: hard-a figure caption and alt text.
+    { slug: lab1.slug, field: 'figures[0].caption', expected: `${word(lab1HardA.gt_objects)} objects` },
+    { slug: lab1.slug, field: 'figures[0].caption', expected: `all ${word(lab1HardA.custom.tp)} found` },
+    { slug: lab1.slug, field: 'figures[0].caption', expected: `PQ ${fixed(lab1HardA.custom_pq, 3)}` },
+    { slug: lab1.slug, field: 'figures[0].caption', expected: `scores ${fixed(lab1HardA.baseline_pq, 3)}` },
+    { slug: lab1.slug, field: 'figures[0].caption', expected: `into ${word(lab1HardA.baseline.fp)} mask` },
+    { slug: lab1.slug, field: 'figures[0].items[0].alt', expected: `${word(lab1HardA.gt_objects)} objects` },
+    { slug: lab1.slug, field: 'figures[0].items[1].alt', expected: `${word(lab1HardA.gt_objects)} tinted instance masks` },
+    { slug: lab1.slug, field: 'figures[0].items[2].alt', expected: `all ${word(lab1HardA.gt_objects)} objects` },
+    { slug: lab1.slug, field: 'figures[0].items[3].alt', expected: `${word(lab1HardA.gt_objects)} separate tinted masks` },
+
+    // Lab 1: hard-b figure caption and alt text.
+    { slug: lab1.slug, field: 'figures[1].caption', expected: `${word(lab1HardB.gt_objects)} objects` },
+    { slug: lab1.slug, field: 'figures[1].caption', expected: `${word(lab1HardB.custom.tp)} matched` },
+    { slug: lab1.slug, field: 'figures[1].caption', expected: `${word(lab1HardB.custom.fn)} missed` },
+    { slug: lab1.slug, field: 'figures[1].caption', expected: `${word(lab1HardB.custom.fp)} extra instances` },
+    { slug: lab1.slug, field: 'figures[1].caption', expected: `PQ ${fixed(lab1HardB.custom_pq, 3)}` },
+    { slug: lab1.slug, field: 'figures[1].items[0].alt', expected: `${word(lab1HardB.gt_objects)} objects` },
+    { slug: lab1.slug, field: 'figures[1].items[1].alt', expected: `${word(lab1HardB.gt_objects)} separate tinted instance masks` },
+    { slug: lab1.slug, field: 'figures[1].items[2].alt', expected: `${word(lab1HardB.baseline.fp)} tinted mask` },
+    { slug: lab1.slug, field: 'figures[1].items[3].alt', expected: `${word(lab1HardB.custom.fp)} extra instances` },
+
+    // Lab 1: limits and notes.
+    { slug: lab1.slug, field: 'limits.paras[0]', expected: fixed(lab1HardA.custom_pq, 3) },
+    { slug: lab1.slug, field: 'limits.paras[0]', expected: `${word(lab1HardA.gt_objects)} well-separated objects` },
+    { slug: lab1.slug, field: 'limits.paras[0]', expected: fixed(lab1HardB.custom_pq, 3) },
+    { slug: lab1.slug, field: 'limits.paras[0]', expected: `pile of ${word(lab1HardB.gt_objects)}` },
+    { slug: lab1.slug, field: 'limits.paras[1]', expected: fixed(easy.custom.mean_pq, 3) },
+    { slug: lab1.slug, field: 'limits.paras[1]', expected: fixed(easy.baseline.mean_pq, 3) },
+    { slug: lab1.slug, field: 'notes.paras[0]', expected: `IoU ${metrics.lab1.protocol.iou_threshold}` },
+
+    // RRT: summary, metadata and stat labels.
+    { slug: rrt.slug, field: 'summary', expected: `${fixed(worstRatio, 3)}x` },
+    { slug: rrt.slug, field: 'summary', expected: noCollisions },
+    { slug: rrt.slug, field: 'metaDescription', expected: `${fixed(worstRatio, 3)}x` },
+    { slug: rrt.slug, field: 'metaDescription', expected: noCollisions },
+    { slug: rrt.slug, field: 'stats[0].label', expected: `${word(mapCount)} maps` },
+
+    // RRT: lede and concept.
+    { slug: rrt.slug, field: 'lede[1]', expected: `${Word(mapCount)} maps` },
+    { slug: rrt.slug, field: 'concept.paras[1]', expected: `with ${metrics.lab3.protocol.smoothing_iterations} iterations` },
+
+    // RRT: maze map figure labels, caption and convergence chart.
+    { slug: rrt.slug, field: 'figures[0].items[0].label', expected: `${maps.maze1.nodes} nodes` },
+    { slug: rrt.slug, field: 'figures[0].items[1].label', expected: `${maps.maze2.nodes} nodes` },
+    { slug: rrt.slug, field: 'figures[0].items[2].label', expected: `${maps.maze3.nodes} nodes` },
+    { slug: rrt.slug, field: 'figures[0].caption', expected: `${Word(mapCount)} runs` },
+    { slug: rrt.slug, field: 'figures[0].caption', expected: `seed ${metrics.lab3.protocol.seed}` },
+    { slug: rrt.slug, field: 'figures[0].caption', expected: `All ${word(mapCount)} stop at ${maps.maze1.nodes} nodes` },
+
+    // RRT: convergence alt text, per-map ratios and node positions.
+    { slug: rrt.slug, field: 'figures[1].items[0].alt', expected: `maze 1 starts at about ${fixed(convergence.first_solution_ratio.maze1, 2)}` },
+    { slug: rrt.slug, field: 'figures[1].items[0].alt', expected: `settles at ${fixed(maps.maze1.ratio_to_optimal, 2)}` },
+    { slug: rrt.slug, field: 'figures[1].items[0].alt', expected: `starts at ${fixed(convergence.first_solution_ratio.maze2, 2)} at node ${convergence.first_solution_node.maze2}` },
+    { slug: rrt.slug, field: 'figures[1].items[0].alt', expected: `about ${fixed(convergence.maze2_ratio_at_node_197, 2)} within ${near200} nodes` },
+    { slug: rrt.slug, field: 'figures[1].items[0].alt', expected: `reaching ${fixed(convergence.maze2_ratio_from_node_529, 2)} at node ${convergence.maze2_cost_sample_nodes.final}` },
+    { slug: rrt.slug, field: 'figures[1].items[0].alt', expected: `at node ${convergence.first_solution_node.maze3} at about ${fixed(convergence.first_solution_ratio.maze3, 2)}` },
+    { slug: rrt.slug, field: 'figures[1].items[0].alt', expected: `settles at ${fixed(maps.maze3.ratio_to_optimal, 2)}` },
+
+    // RRT: convergence caption.
+    { slug: rrt.slug, field: 'figures[1].caption', expected: `node ${convergence.first_solution_node.maze2}` },
+    { slug: rrt.slug, field: 'figures[1].caption', expected: `${fixed(convergence.first_solution_ratio.maze2, 2)}×` },
+    { slug: rrt.slug, field: 'figures[1].caption', expected: `${fixed(convergence.maze2_ratio_from_node_529, 2)}×` },
+    { slug: rrt.slug, field: 'figures[1].caption', expected: `node ${convergence.first_solution_node.maze3}` },
+    { slug: rrt.slug, field: 'figures[1].caption', expected: `inside ${maze3Window} nodes` },
+
+    // RRT: limits, table caption and notes.
+    { slug: rrt.slug, field: 'limits.paras[0]', expected: `${metrics.lab3.protocol.node_ceiling} nodes` },
+    { slug: rrt.slug, field: 'limits.paras[0]', expected: `at least ${metrics.lab3.protocol.node_floor_before_stopping} nodes` },
+    { slug: rrt.slug, field: 'limits.paras[0]', expected: `${fixed(convergence.first_solution_cost.maze2, 2)} to ${fixed(convergence.maze2_cost_at_node_197, 2)}` },
+    { slug: rrt.slug, field: 'limits.paras[0]', expected: `first ${near200} nodes` },
+    { slug: rrt.slug, field: 'limits.paras[0]', expected: `${fixed(convergence.maze2_cost_from_node_529, 2)} by node ${convergence.maze2_cost_sample_nodes.final}` },
+    { slug: rrt.slug, field: 'limits.paras[0]', expected: `node ${convergence.first_solution_node.maze3}` },
+    { slug: rrt.slug, field: 'limits.paras[1]', expected: `${maps.maze1.nodes} nodes` },
+    { slug: rrt.slug, field: 'limits.paras[2]', expected: `${fixed(maps.maze3.ratio_to_optimal, 3)}×` },
+    { slug: rrt.slug, field: 'table.caption', expected: `All ${word(mapCount)} maps` },
+    { slug: rrt.slug, field: 'table.caption', expected: `seed ${metrics.lab3.protocol.seed}` },
+    { slug: rrt.slug, field: 'notes.paras[0]', expected: `seeds fixed at ${metrics.lab3.protocol.seed}` },
+    { slug: rrt.slug, field: 'notes.paras[1]', expected: `stops at ${maps.maze1.nodes} nodes` },
+    { slug: rrt.slug, field: 'notes.paras[1]', expected: `at least ${metrics.lab3.protocol.node_floor_before_stopping} nodes` },
+    { slug: rrt.slug, field: 'notes.paras[1]', expected: `${metrics.lab3.protocol.node_ceiling}-node cap` },
+  ]
+
+  const resolveField = (root, path) => {
+    let value = root
+    for (const part of path.split('.')) {
+      const match = part.match(/^([^[]+)(.*)$/)
+      assert.ok(match, `valid field path segment: ${part}`)
+      value = value[match[1]]
+      for (const index of match[2].matchAll(/\[(\d+)\]/g)) value = value[Number(index[1])]
+    }
+    return value
+  }
+
+  for (const { slug, field, expected } of claims) {
+    const entry = entries.find((item) => item.slug === slug)
+    assert.ok(entry, `${slug} entry exists`)
+    const text = resolveField(entry, field)
+    assert.equal(typeof text, 'string', `${slug} ${field} is a string`)
+    assert.ok(
+      text.includes(expected),
+      `${slug} ${field} should state "${expected}" but reads "${text}"`,
+    )
+  }
+})
+
 test('every displayed coursework number is guarded by the metrics or an explicit allowlist', () => {
   // Whole-entry guard: every numeric token in every string of every entry must
   // either match a value in coursework-metrics.json at the displayed precision
