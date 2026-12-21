@@ -48,6 +48,11 @@ export type CourseworkTable = {
   foot: string[]
 }
 
+export type CourseworkArcItem = {
+  tag: string
+  focus: string
+}
+
 export type CourseworkEntry = {
   slug: string
   title: string
@@ -58,10 +63,12 @@ export type CourseworkEntry = {
   metaDescription: string
   stats: CourseworkStat[]
   lede: string[]
+  learning: string
   bars: CourseworkBars
   concept: { heading: string; paras: string[] }
   figures: CourseworkFigure[]
   built: { heading: string; items: string[] }
+  staffProvided: string[]
   limits: { heading: string; paras: string[] }
   table: CourseworkTable
   notes: { paras: string[]; commands: string[] }
@@ -69,9 +76,11 @@ export type CourseworkEntry = {
 
 export type CourseworkPage = {
   course: string
+  courseTitle: string
   term: string
   heading: string
   intro: string
+  arc: CourseworkArcItem[]
   entries: CourseworkEntry[]
 }
 
@@ -80,9 +89,11 @@ const page = source as CourseworkPage
 export const COURSEWORK: CourseworkEntry[] = page.entries
 export const COURSEWORK_PAGE = {
   course: page.course,
+  courseTitle: page.courseTitle,
   term: page.term,
   heading: page.heading,
   intro: page.intro,
+  arc: page.arc,
 }
 
 const seen = new Set<string>()
@@ -90,6 +101,8 @@ for (const entry of COURSEWORK) {
   if (seen.has(entry.slug)) throw new Error(`Duplicate coursework slug: ${entry.slug}`)
   seen.add(entry.slug)
   if (entry.stats.length !== 3) throw new Error(`${entry.slug} must define exactly three headline stats`)
+  if (!entry.learning.trim()) throw new Error(`${entry.slug} must state what the assignment taught`)
+  if (entry.staffProvided.length === 0) throw new Error(`${entry.slug} must list what the course provided`)
   if (entry.limits.paras.length === 0) throw new Error(`${entry.slug} must state where it breaks`)
   for (const figure of entry.figures) {
     if (figure.items.length % figure.columns !== 0) {

@@ -14,7 +14,10 @@ import sharp from 'sharp'
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url))
 const source = JSON.parse(await readFile(join(projectRoot, 'src/data/coursework.json'), 'utf8'))
+const metrics = JSON.parse(await readFile(join(projectRoot, 'src/data/coursework-metrics.json'), 'utf8'))
 const entries = source.entries
+const fixed = (value, digits) => value.toFixed(digits)
+const round = (value, digits) => Number(value.toFixed(digits))
 
 test('coursework entries have unique kebab-case slugs', () => {
   const slugs = entries.map((entry) => entry.slug)
@@ -30,11 +33,19 @@ test('every coursework entry states its own contribution and its limits', () => 
     for (const stat of entry.stats) {
       assert.ok(stat.value && stat.label, `${entry.slug} stat is complete`)
     }
+    assert.ok(entry.learning.trim().length > 0, `${entry.slug} states what the assignment taught`)
     assert.ok(entry.built.items.length > 0, `${entry.slug} lists what was built`)
+    assert.ok(entry.staffProvided.length > 0, `${entry.slug} lists what the course provided`)
     assert.ok(entry.limits.paras.length > 0, `${entry.slug} states where it breaks`)
     assert.ok(entry.notes.paras.length > 0, `${entry.slug} documents how it was measured`)
     assert.ok(entry.summary.length <= 90, `${entry.slug} summary stays short enough for a row`)
   }
+})
+
+test('coursework page states the course title and assignment arc', () => {
+  assert.equal(source.courseTitle, 'Introduction to Robotics and Perception')
+  assert.deepEqual(source.arc.map((item) => item.tag), ['Lab 1', 'Project 2', 'Lab 3', 'Lab 4'])
+  for (const item of source.arc) assert.ok(item.focus.trim().length > 0, `${item.tag} has a focus`)
 })
 
 test('coursework attribution avoids claiming scaffold or staff files as student work', () => {
@@ -97,8 +108,10 @@ test('coursework prose keeps backticks balanced', () => {
   const countBackticks = (value) => (value.match(/`/g) ?? []).length
   const prose = (entry) => [
     ...entry.lede,
+    entry.learning,
     ...entry.concept.paras,
     ...entry.built.items,
+    ...entry.staffProvided,
     ...entry.limits.paras,
     ...entry.notes.paras,
   ]
@@ -137,6 +150,164 @@ test('coursework bar values match their encoding', () => {
     for (const row of bars.rows) {
       assert.ok(row.value >= low && row.value <= high, `${entry.slug} marker ${row.name} sits on the scale`)
     }
+  }
+})
+
+test('coursework numbers match the public metrics snapshot at displayed rounding', () => {
+  const lab1 = entries.find((entry) => entry.slug === 'lab1-instance-segmentation')
+  const rrt = entries.find((entry) => entry.slug === 'rrt-path-planning')
+  assert.ok(lab1 && rrt)
+
+  assert.deepEqual(metrics.source.files, [
+    'docs/preview/figures/metrics.json',
+    'docs/preview/figures/rrt-metrics.json',
+  ])
+  assert.match(metrics.source.commit, /^[0-9a-f]{40}$/)
+
+  const { easy, hard } = metrics.lab1.splits
+  assert.equal(lab1.stats[0].value, fixed(hard.custom.mean_pq, 3))
+  assert.equal(lab1.stats[1].value, fixed(hard.baseline.mean_pq, 3))
+  const hardRatio = round(hard.custom.mean_pq / hard.baseline.mean_pq, 1)
+  assert.equal(lab1.stats[2].value, `${hardRatio.toFixed(1)}×`)
+
+  const groups = Object.fromEntries(lab1.bars.groups.map((group) => [group.title, group.rows]))
+  const expectedBars = {
+    'Easy split': [['Baseline', easy.baseline.mean_pq, 'base'], ['This method', easy.custom.mean_pq, 'own']],
+    'Hard split': [['Baseline', hard.baseline.mean_pq, 'base'], ['This method', hard.custom.mean_pq, 'own']],
+  }
+  for (const [title, rows] of Object.entries(expectedBars)) {
+    assert.equal(groups[title].length, rows.length)
+    for (const [index, [name, value, tone]] of rows.entries()) {
+      const row = groups[title][index]
+      assert.equal(row.name, name)
+      assert.equal(row.display, fixed(value, 3))
+      assert.equal(row.percent, round(value * 100, 2))
+      assert.equal(row.tone, tone)
+    }
+  }
+
+  const frameCountWord = { 10: 'Ten' }[metrics.lab1.protocol.frames_per_split.hard]
+  assert.ok(frameCountWord, 'protocol frame count has a spelled-out form used in the lede')
+  assert.equal(lab1.lede.join(' ').includes(`${frameCountWord} frames each in an easy and a hard split`), true)
+  assert.equal(lab1.lede.join(' ').includes(`IoU ${metrics.lab1.protocol.iou_threshold}`), true)
+  assert.equal(metrics.lab1.protocol.frames_per_split.easy, metrics.lab1.protocol.frames_per_split.hard)
+
+  assert.equal(lab1.table.rows.length, metrics.lab1.hard_frames.length)
+  for (const [index, row] of lab1.table.rows.entries()) {
+    const frame = metrics.lab1.hard_frames[index]
+    assert.deepEqual(row, [
+      frame.frame,
+      fixed(frame.pq, 3),
+      fixed(frame.baseline_pq, 3),
+      String(frame.tp),
+      String(frame.fp),
+      String(frame.fn),
+    ])
+  }
+  assert.deepEqual(lab1.table.foot, [
+    'Mean',
+    fixed(hard.custom.mean_pq, 3),
+    fixed(hard.baseline.mean_pq, 3),
+    String(hard.custom.tp),
+    String(hard.custom.fp),
+    String(hard.custom.fn),
+  ])
+
+  const bestCaption = lab1.figures[0].caption
+  const best = metrics.lab1.figures['hard-a']
+  assert.ok(bestCaption.includes(`PQ ${fixed(best.custom_pq, 3)}`), 'best frame PQ matches snapshot')
+  assert.ok(bestCaption.includes(`scores ${fixed(best.baseline_pq, 3)}`), 'best frame baseline matches snapshot')
+  const worstCaption = lab1.figures[1].caption
+  const worst = metrics.lab1.figures['hard-b']
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+  assert.ok(worstCaption.includes(`${words[worst.gt_objects]} objects`), 'worst frame object count matches snapshot')
+  assert.ok(worstCaption.includes(`PQ ${fixed(worst.custom_pq, 3)}`), 'worst frame PQ matches snapshot')
+  assert.ok(worstCaption.includes(`${words[worst.custom.tp]} matched`), 'worst frame matched count matches snapshot')
+  assert.ok(worstCaption.includes(`${words[worst.custom.fn]} missed`), 'worst frame missed count matches snapshot')
+  assert.ok(worstCaption.includes(`${words[worst.custom.fp]} extra`), 'worst frame extra count matches snapshot')
+
+  const maps = Object.fromEntries(metrics.lab3.maps.map((map) => [map.maze, map]))
+  const worstRatio = Math.max(...metrics.lab3.maps.map((map) => map.ratio_to_optimal))
+  const worstCollisions = Math.max(...metrics.lab3.maps.map((map) => map.smoothed_collisions))
+  assert.equal(rrt.stats[0].value, `${worstRatio.toFixed(2)}×`)
+  assert.equal(rrt.stats[1].value, String(worstCollisions))
+  assert.equal(rrt.stats[2].value, `${metrics.lab3.maps.length}/${metrics.lab3.maps.length}`)
+  assert.ok(metrics.lab3.maps.every((map) => map.ratio_to_optimal <= 1.1), 'all maps sit inside the 1.1x grader threshold')
+
+  assert.equal(rrt.bars.rows.length, metrics.lab3.maps.length)
+  for (const row of rrt.bars.rows) {
+    const map = maps[row.name.toLowerCase().replace('maze ', 'maze')]
+    assert.ok(map, `bar row ${row.name} matches a snapshot map`)
+    assert.equal(row.value, map.ratio_to_optimal)
+    assert.equal(row.display, `${map.ratio_to_optimal.toFixed(3)}×`)
+  }
+
+  assert.equal(rrt.table.rows.length, metrics.lab3.maps.length)
+  for (const row of rrt.table.rows) {
+    const map = maps[row[0]]
+    assert.ok(map, `table row ${row[0]} matches a snapshot map`)
+    assert.equal(row[1], map.cost.toFixed(3))
+    assert.equal(row[2], map.ta_optimal_cost.toFixed(2))
+    assert.equal(row[3], map.ratio_to_optimal.toFixed(3))
+    assert.equal(row[4], String(map.smoothed_points))
+    assert.equal(row[6], String(map.smoothed_collisions))
+  }
+  const smoothedTotal = metrics.lab3.maps.reduce((sum, map) => sum + map.smoothed_points, 0)
+  assert.equal(rrt.table.foot[3], `${worstRatio.toFixed(3)} max`)
+  assert.equal(rrt.table.foot[4], `${smoothedTotal} pts`)
+  assert.equal(rrt.table.foot[6], String(worstCollisions))
+  assert.equal(rrt.table.rows.reduce((sum, row) => sum + Number(row[4]), 0), smoothedTotal)
+  const waypointLimitTotal = rrt.table.rows.reduce((sum, row) => sum + Number(row[5]), 0)
+  assert.equal(rrt.table.foot[5], `${waypointLimitTotal} pts`)
+
+  const mapFigures = rrt.figures[0]
+  for (const [index, maze] of ['maze1', 'maze2', 'maze3'].entries()) {
+    assert.ok(mapFigures.items[index].label.includes(`${maps[maze].nodes} nodes`), `${maze} label shows its node count`)
+  }
+  assert.ok(mapFigures.caption.includes(`seed ${metrics.lab3.protocol.seed}`))
+  assert.ok(mapFigures.caption.includes(`${maps.maze1.nodes} nodes`))
+  assert.ok(rrt.table.caption.includes(`seed ${metrics.lab3.protocol.seed}`))
+
+  const convergence = metrics.lab3.convergence
+  const convergenceAlt = rrt.figures[1].items[0].alt
+  const convergenceCaption = rrt.figures[1].caption
+  const limits = rrt.limits.paras.join(' ')
+  assert.ok(convergenceAlt.includes(`node ${convergence.first_solution_node.maze2}`))
+  assert.ok(convergenceAlt.includes(`${convergence.first_solution_ratio.maze2.toFixed(2)}`))
+  assert.ok(convergenceAlt.includes(`node ${convergence.first_solution_node.maze3}`))
+  assert.ok(convergenceCaption.includes(`node ${convergence.first_solution_node.maze2}`))
+  assert.ok(convergenceCaption.includes(`${convergence.first_solution_ratio.maze2.toFixed(2)}×`))
+  assert.ok(convergenceCaption.includes(`node ${convergence.first_solution_node.maze3}`))
+  assert.ok(limits.includes(convergence.maze2_cost_at_node_197.toFixed(2)))
+  assert.ok(limits.includes(convergence.maze2_cost_from_node_529.toFixed(2)))
+  assert.ok(limits.includes(`node 529`))
+  assert.ok(limits.includes(`node ${convergence.first_solution_node.maze3}`))
+
+  const rrtText = [
+    ...rrt.lede,
+    rrt.learning,
+    ...rrt.concept.paras,
+    ...rrt.built.items,
+    ...rrt.staffProvided,
+    ...rrt.limits.paras,
+    ...rrt.notes.paras,
+  ].join(' ')
+  assert.ok(rrtText.includes(`at least ${metrics.lab3.protocol.node_floor_before_stopping} nodes`))
+  assert.ok(rrtText.includes(`${metrics.lab3.protocol.node_ceiling} nodes`))
+  assert.ok(rrtText.includes(`with ${metrics.lab3.protocol.smoothing_iterations} iterations`))
+  assert.equal(lab1.bars.caption.includes('0 to 1'), true)
+})
+
+test('coursework files avoid en and em dashes', async () => {
+  for (const relative of [
+    'src/data/coursework.json',
+    'src/data/coursework-metrics.json',
+    'src/lib/coursework-data.ts',
+    'src/app/projects/[slug]/coursework-article.tsx',
+    'src/app/projects/page.tsx',
+  ]) {
+    const text = await readFile(join(projectRoot, relative), 'utf8')
+    assert.equal(/[\u2013\u2014]/.test(text), false, `${relative} has no en or em dash`)
   }
 })
 

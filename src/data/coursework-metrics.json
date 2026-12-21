@@ -1,0 +1,211 @@
+{
+  "source": {
+    "files": [
+      "docs/preview/figures/metrics.json",
+      "docs/preview/figures/rrt-metrics.json"
+    ],
+    "commit": "403264c38e359419a9f4bec995006a1336535f87"
+  },
+  "lab1": {
+    "protocol": {
+      "frames_per_split": {
+        "easy": 10,
+        "hard": 10
+      },
+      "iou_threshold": 0.5
+    },
+    "splits": {
+      "easy": {
+        "custom": {
+          "mean_pq": 0.8577
+        },
+        "baseline": {
+          "mean_pq": 0.9393
+        }
+      },
+      "hard": {
+        "custom": {
+          "mean_pq": 0.4841,
+          "tp": 34,
+          "fp": 12,
+          "fn": 24
+        },
+        "baseline": {
+          "mean_pq": 0.0198,
+          "tp": 1,
+          "fp": 10,
+          "fn": 57
+        }
+      }
+    },
+    "hard_frames": [
+      {
+        "frame": "13-16-51",
+        "pq": 0.6085411412307885,
+        "baseline_pq": 0.19811788013868253,
+        "tp": 6,
+        "fp": 1,
+        "fn": 2
+      },
+      {
+        "frame": "13-25-03",
+        "pq": 0.42160393982221456,
+        "baseline_pq": 0,
+        "tp": 2,
+        "fp": 1,
+        "fn": 1
+      },
+      {
+        "frame": "13-26-10",
+        "pq": 0.561989473200991,
+        "baseline_pq": 0,
+        "tp": 5,
+        "fp": 1,
+        "fn": 1
+      },
+      {
+        "frame": "13-26-33",
+        "pq": 0.22397198426001488,
+        "baseline_pq": 0,
+        "tp": 2,
+        "fp": 3,
+        "fn": 5
+      },
+      {
+        "frame": "13-40-48",
+        "pq": 0.4526365871549347,
+        "baseline_pq": 0,
+        "tp": 2,
+        "fp": 0,
+        "fn": 3
+      },
+      {
+        "frame": "13-41-08",
+        "pq": 0.4912032744825841,
+        "baseline_pq": 0,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3
+      },
+      {
+        "frame": "13-41-35",
+        "pq": 0.47300662224041834,
+        "baseline_pq": 0,
+        "tp": 4,
+        "fp": 1,
+        "fn": 3
+      },
+      {
+        "frame": "13-52-59",
+        "pq": 0.7906995754231461,
+        "baseline_pq": 0,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      {
+        "frame": "13-53-26",
+        "pq": 0.4970366207187021,
+        "baseline_pq": 0,
+        "tp": 3,
+        "fp": 2,
+        "fn": 1
+      },
+      {
+        "frame": "13-55-33",
+        "pq": 0.3203774579228086,
+        "baseline_pq": 0,
+        "tp": 4,
+        "fp": 3,
+        "fn": 5
+      }
+    ],
+    "figures": {
+      "hard-a": {
+        "frame": "13-52-59",
+        "custom_pq": 0.7906995754231461,
+        "baseline_pq": 0,
+        "gt_objects": 3,
+        "custom": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "baseline": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 3
+        }
+      },
+      "hard-b": {
+        "frame": "13-26-33",
+        "custom_pq": 0.22397198426001488,
+        "baseline_pq": 0,
+        "gt_objects": 7,
+        "custom": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 5
+        },
+        "baseline": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 7
+        }
+      }
+    }
+  },
+  "lab3": {
+    "protocol": {
+      "seed": 0,
+      "node_floor_before_stopping": 800,
+      "node_ceiling": 20000,
+      "smoothing_iterations": 10
+    },
+    "maps": [
+      {
+        "maze": "maze1",
+        "cost": 3.265,
+        "ta_optimal_cost": 3.24,
+        "ratio_to_optimal": 1.008,
+        "nodes": 802,
+        "smoothed_points": 4,
+        "smoothed_collisions": 0
+      },
+      {
+        "maze": "maze2",
+        "cost": 3.368,
+        "ta_optimal_cost": 3.4,
+        "ratio_to_optimal": 0.991,
+        "nodes": 802,
+        "smoothed_points": 7,
+        "smoothed_collisions": 0
+      },
+      {
+        "maze": "maze3",
+        "cost": 1.413,
+        "ta_optimal_cost": 1.45,
+        "ratio_to_optimal": 0.975,
+        "nodes": 802,
+        "smoothed_points": 5,
+        "smoothed_collisions": 0
+      }
+    ],
+    "convergence": {
+      "first_solution_node": {
+        "maze1": 15,
+        "maze2": 21,
+        "maze3": 508
+      },
+      "first_solution_ratio": {
+        "maze1": 1.044,
+        "maze2": 1.428,
+        "maze3": 1.043
+      },
+      "maze2_cost_at_node_197": 3.428,
+      "maze2_ratio_at_node_197": 1.008,
+      "maze2_cost_from_node_529": 3.368,
+      "maze2_ratio_from_node_529": 0.991
+    }
+  }
+}
