@@ -1,5 +1,7 @@
 // Copies the numeric results quoted by the two CS 3630 coursework pages from
 // the private source-of-truth metrics files into a small public snapshot.
+// The metrics files are read from the source repository's HEAD commit, not
+// from its working tree, so source.commit always names the bytes used.
 // Usage:
 //   node scripts/sync-coursework-metrics.mjs
 //   node scripts/sync-coursework-metrics.mjs --check
@@ -20,13 +22,40 @@ const rrtMetricsRelative = 'docs/preview/figures/rrt-metrics.json'
 
 const round = (value, digits) => Number(value.toFixed(digits))
 
-async function readJson(relativePath) {
-  const text = await readFile(resolve(repo, relativePath), 'utf8')
-  return JSON.parse(text)
+function fail(message) {
+  console.error(message)
+  process.exit(1)
 }
 
-function gitCommit() {
-  return execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+function git(args) {
+  return execFileSync('git', ['-C', repo, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+}
+
+function requireRepo() {
+  let inside = ''
+  try {
+    inside = git(['rev-parse', '--is-inside-work-tree']).trim()
+  } catch {
+    fail(`CS3630 repository not found or not a git repository: ${repo}`)
+  }
+  if (inside !== 'true') fail(`CS3630 repository not found or not a git repository: ${repo}`)
+}
+
+function readCommittedJson(commit, relativePath) {
+  let text
+  try {
+    text = git(['show', `${commit}:${relativePath}`])
+  } catch {
+    fail(`missing ${relativePath} in ${repo} at ${commit}`)
+  }
+  try {
+    return JSON.parse(text)
+  } catch {
+    fail(`${relativePath} at ${commit} is not valid JSON`)
+  }
 }
 
 function buildSnapshot(metrics, rrtMetrics, commit) {
@@ -85,8 +114,10 @@ function buildSnapshot(metrics, rrtMetrics, commit) {
   const maze1 = convergenceFor('maze1')
   const maze2 = convergenceFor('maze2')
   const maze3 = convergenceFor('maze3')
-  const maze2Cost197 = sampleCost(maze2, 197)
-  const maze2Cost529 = sampleCost(maze2, 529)
+  const maze2NodeNear200 = 197
+  const maze2NodeFinal = 529
+  const maze2Cost197 = sampleCost(maze2, maze2NodeNear200)
+  const maze2Cost529 = sampleCost(maze2, maze2NodeFinal)
 
   return {
     source: {
@@ -151,6 +182,15 @@ function buildSnapshot(metrics, rrtMetrics, commit) {
           maze2: maze2.first_ratio,
           maze3: maze3.first_ratio,
         },
+        first_solution_cost: {
+          maze1: maze1.first_cost,
+          maze2: maze2.first_cost,
+          maze3: maze3.first_cost,
+        },
+        maze2_cost_sample_nodes: {
+          near_200: maze2NodeNear200,
+          final: maze2NodeFinal,
+        },
         maze2_cost_at_node_197: maze2Cost197,
         maze2_ratio_at_node_197: round(maze2Cost197 / maze2.ta_optimal_cost, 3),
         maze2_cost_from_node_529: maze2Cost529,
@@ -160,26 +200,29 @@ function buildSnapshot(metrics, rrtMetrics, commit) {
   }
 }
 
-const check = process.argv.includes('--check')
-const metrics = await readJson(metricsRelative)
-const rrtMetrics = await readJson(rrtMetricsRelative)
-const snapshot = buildSnapshot(metrics, rrtMetrics, gitCommit())
-const serialized = `${JSON.stringify(snapshot, null, 2)}\n`
+async function main() {
+  requireRepo()
+  const commit = git(['rev-parse', 'HEAD']).trim()
+  const metrics = readCommittedJson(commit, metricsRelative)
+  const rrtMetrics = readCommittedJson(commit, rrtMetricsRelative)
+  const snapshot = buildSnapshot(metrics, rrtMetrics, commit)
+  const serialized = `${JSON.stringify(snapshot, null, 2)}\n`
 
-if (check) {
-  let current = ''
-  try {
-    current = await readFile(outputPath, 'utf8')
-  } catch {
-    console.error('coursework-metrics.json is missing; run node scripts/sync-coursework-metrics.mjs')
-    process.exit(1)
+  if (process.argv.includes('--check')) {
+    let current = ''
+    try {
+      current = await readFile(outputPath, 'utf8')
+    } catch {
+      fail('coursework-metrics.json is missing; run node scripts/sync-coursework-metrics.mjs')
+    }
+    if (current !== serialized) {
+      fail('coursework-metrics.json is out of date; run node scripts/sync-coursework-metrics.mjs')
+    }
+    console.log('coursework-metrics.json matches metrics.json and rrt-metrics.json')
+  } else {
+    await writeFile(outputPath, serialized)
+    console.log(`wrote ${outputPath}`)
   }
-  if (current !== serialized) {
-    console.error('coursework-metrics.json is out of date; run node scripts/sync-coursework-metrics.mjs')
-    process.exit(1)
-  }
-  console.log('coursework-metrics.json matches metrics.json and rrt-metrics.json')
-} else {
-  await writeFile(outputPath, serialized)
-  console.log(`wrote ${outputPath}`)
 }
+
+main().catch((error) => fail(error instanceof Error ? error.message : String(error)))

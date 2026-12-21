@@ -202,6 +202,15 @@
         "maze2": 1.428,
         "maze3": 1.043
       },
+      "first_solution_cost": {
+        "maze1": 3.381,
+        "maze2": 4.856,
+        "maze3": 1.512
+      },
+      "maze2_cost_sample_nodes": {
+        "near_200": 197,
+        "final": 529
+      },
       "maze2_cost_at_node_197": 3.428,
       "maze2_ratio_at_node_197": 1.008,
       "maze2_cost_from_node_529": 3.368,

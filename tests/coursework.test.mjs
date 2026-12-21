@@ -254,11 +254,11 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
   }
   const smoothedTotal = metrics.lab3.maps.reduce((sum, map) => sum + map.smoothed_points, 0)
   assert.equal(rrt.table.foot[3], `${worstRatio.toFixed(3)} max`)
-  assert.equal(rrt.table.foot[4], `${smoothedTotal} pts`)
+  assert.equal(rrt.table.foot[4], String(smoothedTotal))
   assert.equal(rrt.table.foot[6], String(worstCollisions))
   assert.equal(rrt.table.rows.reduce((sum, row) => sum + Number(row[4]), 0), smoothedTotal)
   const waypointLimitTotal = rrt.table.rows.reduce((sum, row) => sum + Number(row[5]), 0)
-  assert.equal(rrt.table.foot[5], `${waypointLimitTotal} pts`)
+  assert.equal(rrt.table.foot[5], String(waypointLimitTotal))
 
   const mapFigures = rrt.figures[0]
   for (const [index, maze] of ['maze1', 'maze2', 'maze3'].entries()) {
@@ -296,6 +296,94 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
   assert.ok(rrtText.includes(`${metrics.lab3.protocol.node_ceiling} nodes`))
   assert.ok(rrtText.includes(`with ${metrics.lab3.protocol.smoothing_iterations} iterations`))
   assert.equal(lab1.bars.caption.includes('0 to 1'), true)
+})
+
+test('every displayed coursework number is guarded by the metrics or an explicit allowlist', () => {
+  // Whole-entry guard: every numeric token in every string of every entry must
+  // either match a value in coursework-metrics.json at the displayed precision
+  // (or a value derived from those metrics) or be an explicit non-metric
+  // constant listed below with its source.
+  const metricValues = []
+  const addMetric = (value) => {
+    if (typeof value === 'number' && Number.isFinite(value)) metricValues.push(value)
+  }
+  const walkNumbers = (value) => {
+    if (typeof value === 'number') addMetric(value)
+    else if (Array.isArray(value)) for (const item of value) walkNumbers(item)
+    else if (value && typeof value === 'object') for (const item of Object.values(value)) walkNumbers(item)
+  }
+  walkNumbers(metrics)
+
+  // Derived from the snapshot: the hard-split ratio, the bar percentages, the
+  // per-map cost ratios, and convergence windows rounded up to hundreds.
+  const { easy, hard } = metrics.lab1.splits
+  addMetric(hard.custom.mean_pq / hard.baseline.mean_pq)
+  for (const split of [easy, hard]) {
+    for (const side of [split.custom, split.baseline]) addMetric(side.mean_pq * 100)
+  }
+  for (const map of metrics.lab3.maps) addMetric(map.cost / map.ta_optimal_cost)
+  addMetric(metrics.lab3.maps.reduce((sum, map) => sum + map.smoothed_points, 0))
+  const convergence = metrics.lab3.convergence
+  addMetric(Math.ceil(convergence.maze2_cost_sample_nodes.near_200 / 100) * 100)
+  addMetric(Math.ceil((metrics.lab3.maps[0].nodes - convergence.first_solution_node.maze3) / 100) * 100)
+
+  const allowlistGroups = {
+    // Method settings and code constants from the released scaffolds and my
+    // solution: step limit 75, rewiring floor 0.2, goal reconnection 15 and
+    // 0.001, node cap 20000 and 800-node floor, smoothing iterations 10,
+    // seed 0, 5 percent goal bias, boundary steps 10 mm, 2 m range cut,
+    // 8 mm plane margin, 455 px component floor, gamma 6 and 4 (factor 2),
+    // map sizes 3 and 2, connectivity 4 and 1, and the 0 and 1 used for axis
+    // bounds, n + 1 offsets, array indices and the reference ratio.
+    methodSettings: [75, 0.2, 15, 0.001, 20000, 800, 10, 0, 5, 2, 8, 455, 6, 4, 3, 1],
+    // Released grader values from localtests.py: smoothed-waypoint limits
+    // 5, 9 and 6 and their total 20, plus the 1.1x threshold.
+    releasedGrader: [5, 9, 20, 1.1],
+    // Values computed by formula in the prose: rewiring radii 0.55 and 0.37
+    // at 802 nodes, and the node counts where the 0.2 floor would bind,
+    // about 8,100 and 3,200.
+    formulaValues: [0.55, 0.37, 8100, 3200],
+    // Counts and labels: Lab 1 / Lab 3 / Lab 4 / Project 2 numbering, CS 3630,
+    // Maze 1 / 2 / 3 figure labels, 640 x 480 image dimensions, and the
+    // deviation chart view bounds 0.95 and 1.05.
+    countsAndLabels: [3630, 640, 480, 0.95, 1.05, 1.0],
+  }
+  const allowlist = new Set(Object.values(allowlistGroups).flat())
+
+  // Pull numeric tokens out of raw text. Strip frame ids and date-like ids
+  // first, and split WxH dimensions so both sides are checked. A token may not
+  // start or end inside an identifier such as lab1 or connected_components_4.
+  const frameId = /result_\d{4}-\d{2}-\d{2}-|\b\d{2}-\d{2}-\d{2}\b/g
+  const dimensions = /(\d+(?:\.\d+)?)\s?x\s?(\d+(?:\.\d+)?)/g
+  const numericToken = /(?<![A-Za-z0-9_])\d+(?:,\d{3})*(?:\.\d+)?(?:\s?(?:×|%|mm|px|x|m(?![A-Za-z0-9])))?(?![A-Za-z0-9_])/g
+
+  const stringsOf = (value, path, out) => {
+    if (typeof value === 'string') out.push({ path, text: value })
+    else if (Array.isArray(value)) value.forEach((item, index) => stringsOf(item, `${path}[${index}]`, out))
+    else if (value && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) stringsOf(item, `${path}.${key}`, out)
+    }
+    return out
+  }
+
+  const problems = []
+  for (const entry of entries) {
+    for (const { path, text } of stringsOf(entry, entry.slug, [])) {
+      const cleaned = text.replace(frameId, ' ').replace(dimensions, '$1 $2')
+      for (const match of cleaned.matchAll(numericToken)) {
+        const rawNumber = match[0]
+          .replace(/\s?(?:×|%|mm|px|x|m)$/, '')
+          .replace(/,/g, '')
+        const value = Number(rawNumber)
+        const decimals = rawNumber.includes('.') ? rawNumber.split('.')[1].length : 0
+        const inSnapshot = metricValues.some((metric) => metric.toFixed(decimals) === rawNumber)
+        if (!inSnapshot && !allowlist.has(value)) {
+          problems.push(`${path}: ${match[0]} in "${text.slice(Math.max(0, match.index - 30), match.index + 40)}"`)
+        }
+      }
+    }
+  }
+  assert.deepEqual(problems, [], `unguarded coursework numbers:\n${problems.join('\n')}`)
 })
 
 test('coursework files avoid en and em dashes', async () => {

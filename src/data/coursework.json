@@ -147,7 +147,7 @@
         { "value": "3/3", "label": "Maps solved inside the grader's 1.1× threshold" }
       ],
       "lede": [
-        "The task is a path from a start pose to a goal pose through a maze of rectangular obstacles, where the path is judged by its length. RRT* grows a tree of collision-free edges, keeps rewiring it so that nodes sit on cheaper routes, and returns the best route it has when the node budget runs out.",
+        "The task is a path from a start pose to a goal pose through a maze of rectangular obstacles, where the path is judged by its length. RRT* grows a tree of collision-free edges, keeps rewiring it so that nodes sit on cheaper routes, and returns the best route it has when the stop rule fires.",
         "Three maps, all with a reference cost published in the released grader. Same algorithm, same parameters, one fixed random seed."
       ],
       "learning": "This assignment taught me how RRT* differs from plain RRT: choosing a cheaper parent and rewiring nearby nodes so the tree keeps improving after it first reaches the goal, then shortcutting the path without crossing an obstacle.",
@@ -206,7 +206,7 @@
       },
       "staffProvided": [
         "The `rrt.py` scaffold: the `RRT_star` loop, its 20000-node cap and 800-node floor (`min_nodes`), progress printing, first-solution tracking, the goal reconnection block (`rewire_goal` at distance below 15 with a 0.001 improvement epsilon), and the post-loop `finalise_smooth_path(10)` call.",
-        "The `Map` class primitives in `map.py`: graph and tree storage, nearest-neighbour lookup, collision checks, `add_path_rrt_star`, `rewire`, `rewire_goal` and `finalise_smooth_path`.",
+        "The `Map` class primitives in `map.py`: graph and tree storage, nearest-neighbour lookup, the segment collision test `is_collision_with_obstacles`, `add_path_rrt_star`, `rewire`, `rewire_goal` and `finalise_smooth_path`.",
         "The supporting modules `utils.py`, `gui.py`, `robot_sim.py` and `geometry.py`, plus the three maze maps in `maps/` and the Webots `worlds/*.wbt` files.",
         "The released `localtests.py` grader, including the reference costs and smoothed-waypoint limits.",
         "The three saved paths `paths/maze1_path.pkl`, `paths/maze2_path.pkl` and `paths/maze3_path.pkl`, used as inputs to the smoothing check."
@@ -219,7 +219,7 @@
           ["maze2", "3.368", "3.40", "0.991", "7", "9", "0"],
           ["maze3", "1.413", "1.45", "0.975", "5", "6", "0"]
         ],
-        "foot": ["All three", "-", "-", "1.008 max", "16 pts", "20 pts", "0"]
+        "foot": ["All three", "-", "-", "1.008 max", "16", "20", "0"]
       },
       "notes": {
         "paras": [
