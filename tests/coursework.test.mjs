@@ -29,9 +29,11 @@ test('coursework entries have unique kebab-case slugs', () => {
 
 test('every coursework entry states its own contribution and its limits', () => {
   for (const entry of entries) {
-    assert.equal(entry.stats.length, 3, `${entry.slug} has three headline stats`)
-    for (const stat of entry.stats) {
-      assert.ok(stat.value && stat.label, `${entry.slug} stat is complete`)
+    if (entry.stats) {
+      assert.equal(entry.stats.length, 3, `${entry.slug} has three headline stats`)
+      for (const stat of entry.stats) {
+        assert.ok(stat.value && stat.label, `${entry.slug} stat is complete`)
+      }
     }
     assert.ok(entry.learning.trim().length > 0, `${entry.slug} states what the assignment taught`)
     assert.ok(entry.built.items.length > 0, `${entry.slug} lists what was built`)
@@ -51,7 +53,22 @@ test('coursework page states the course title and assignment arc', () => {
 test('coursework attribution avoids claiming scaffold or staff files as student work', () => {
   const rrt = entries.find((entry) => entry.slug === 'rrt-path-planning')
   const lab1 = entries.find((entry) => entry.slug === 'lab1-instance-segmentation')
-  assert.ok(rrt && lab1)
+  const lab2 = entries.find((entry) => entry.slug === 'lab2-particle-filter')
+  const lab4 = entries.find((entry) => entry.slug === 'lab4-behaviour-cloning')
+  assert.ok(rrt && lab1 && lab2 && lab4)
+  for (const item of lab2.built.items) {
+    assert.ok(!/resampl/i.test(item), `Project 2 built item must not claim resampling: ${item}`)
+    assert.ok(!/best_estimate|pose estimate/i.test(item), `Project 2 built item must not claim the pose estimate: ${item}`)
+  }
+  const lab2Staff = lab2.staffProvided.join(' ')
+  assert.match(lab2Staff, /resample_particles/, 'Project 2 attributes resampling to the course')
+  assert.match(lab2Staff, /compute_best_estimate/, 'Project 2 attributes the pose estimate to the course')
+  for (const item of lab4.built.items) {
+    assert.ok(!/nn\.MSELoss|torch\.optim\.Adam/.test(item), `Lab 4 built item must not claim staff loss or optimizer setup: ${item}`)
+  }
+  const lab4Staff = lab4.staffProvided.join(' ')
+  assert.match(lab4Staff, /nn\.MSELoss\(\)/, 'Lab 4 attributes the MSE loss setup to the course')
+  assert.match(lab4Staff, /torch\.optim\.Adam/, 'Lab 4 attributes the Adam setup to the course')
   for (const item of rrt.built.items) {
     assert.ok(!item.includes('rewire_goal'), `rrt built item must not mention staff rewire_goal: ${item}`)
     assert.ok(!item.includes('paths/') && !item.includes('.pkl'), `rrt built item must not claim staff paths: ${item}`)
@@ -63,6 +80,25 @@ test('coursework attribution avoids claiming scaffold or staff files as student 
   assert.ok(!rrtText.includes('3-unit'), 'rrt entry must not use 3-unit size wording')
   assert.ok(!rrtText.includes('2-unit'), 'rrt entry must not use 2-unit size wording')
   assert.ok(lab1.built.items.some((item) => item.includes('segmentation.py')), 'lab1 built list mentions segmentation.py')
+})
+
+test('Project 2 states that no accuracy metric was recorded and omits result blocks', () => {
+  const lab2 = entries.find((entry) => entry.slug === 'lab2-particle-filter')
+  assert.ok(lab2)
+  const text = JSON.stringify(lab2)
+  assert.match(text, /No localisation accuracy metric was recorded/, 'Project 2 states plainly that no accuracy metric exists')
+  assert.equal(lab2.stats, undefined, 'Project 2 has no headline stats')
+  assert.equal(lab2.bars, undefined, 'Project 2 has no bars')
+  assert.equal(lab2.table, undefined, 'Project 2 has no table')
+  for (const banned of [/Gradescope/i, /autograder/i, /q1_test_bc/, /10k/, /width[- ]?256/i, /reflection/i]) {
+    assert.doesNotMatch(text, banned, `Project 2 entry avoids private or graded material: ${banned}`)
+  }
+  const lab4 = entries.find((entry) => entry.slug === 'lab4-behaviour-cloning')
+  assert.ok(lab4)
+  const lab4Text = JSON.stringify(lab4)
+  for (const banned of [/Gradescope/i, /autograder/i, /q1_test_bc/, /10k/, /width[- ]?256/i, /reflection/i]) {
+    assert.doesNotMatch(lab4Text, banned, `Lab 4 entry avoids private or graded material: ${banned}`)
+  }
 })
 
 test('coursework figures exist in public/ at their declared size', async () => {
@@ -89,16 +125,20 @@ test('coursework figures exist in public/ at their declared size', async () => {
 
 test('coursework bar and table rows have unique labels', () => {
   for (const entry of entries) {
-    // React keys only need to be unique among siblings, so grouped bars are
-    // checked per group: "Baseline" legitimately appears in each split.
-    const barNameSets = entry.bars.kind === 'groups'
-      ? entry.bars.groups.map((group) => group.rows.map((row) => row.name))
-      : [entry.bars.rows.map((row) => row.name)]
-    for (const names of barNameSets) {
-      assert.equal(new Set(names).size, names.length, `${entry.slug} bar rows are distinct`)
+    if (entry.bars) {
+      // React keys only need to be unique among siblings, so grouped bars are
+      // checked per group: "Baseline" legitimately appears in each split.
+      const barNameSets = entry.bars.kind === 'groups'
+        ? entry.bars.groups.map((group) => group.rows.map((row) => row.name))
+        : [entry.bars.rows.map((row) => row.name)]
+      for (const names of barNameSets) {
+        assert.equal(new Set(names).size, names.length, `${entry.slug} bar rows are distinct`)
+      }
     }
-    const tableKeys = entry.table.rows.map((row) => row[0])
-    assert.equal(new Set(tableKeys).size, tableKeys.length, `${entry.slug} table rows are distinct`)
+    if (entry.table) {
+      const tableKeys = entry.table.rows.map((row) => row[0])
+      assert.equal(new Set(tableKeys).size, tableKeys.length, `${entry.slug} table rows are distinct`)
+    }
   }
 })
 
@@ -124,6 +164,7 @@ test('coursework prose keeps backticks balanced', () => {
 
 test('coursework tables stay rectangular', () => {
   for (const entry of entries) {
+    if (!entry.table) continue
     const { head, rows, foot } = entry.table
     assert.ok(rows.length > 0, `${entry.slug} has table rows`)
     for (const row of rows) {
@@ -136,6 +177,7 @@ test('coursework tables stay rectangular', () => {
 test('coursework bar values match their encoding', () => {
   for (const entry of entries) {
     const { bars } = entry
+    if (!bars) continue
     if (bars.kind === 'groups') {
       for (const group of bars.groups) {
         for (const row of group.rows) {
@@ -156,11 +198,13 @@ test('coursework bar values match their encoding', () => {
 test('coursework numbers match the public metrics snapshot at displayed rounding', () => {
   const lab1 = entries.find((entry) => entry.slug === 'lab1-instance-segmentation')
   const rrt = entries.find((entry) => entry.slug === 'rrt-path-planning')
-  assert.ok(lab1 && rrt)
+  const lab4 = entries.find((entry) => entry.slug === 'lab4-behaviour-cloning')
+  assert.ok(lab1 && rrt && lab4)
 
   assert.deepEqual(metrics.source.files, [
     'docs/preview/figures/metrics.json',
     'docs/preview/figures/rrt-metrics.json',
+    'lab4_release/data/*/progress.csv',
   ])
   assert.match(metrics.source.commit, /^[0-9a-f]{40}$/)
 
@@ -296,6 +340,29 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
   assert.ok(rrtText.includes(`${metrics.lab3.protocol.node_ceiling} nodes`))
   assert.ok(rrtText.includes(`with ${metrics.lab3.protocol.smoothing_iterations} iterations`))
   assert.equal(lab1.bars.caption.includes('0 to 1'), true)
+
+  const shortRun = metrics.lab4.runs.short
+  const fullRun = metrics.lab4.runs.full
+  const expert = metrics.lab4.expert_average_return
+  assert.equal(lab4.stats[0].value, fixed(shortRun.eval_average_return, 1))
+  assert.equal(lab4.stats[1].value, fixed(fullRun.eval_average_return, 1))
+  assert.equal(lab4.stats[2].value, fixed(expert, 1))
+  const lab4Rows = lab4.bars.groups[0].rows
+  assert.equal(lab4Rows[0].name, 'Short run')
+  assert.equal(lab4Rows[0].display, fixed(shortRun.eval_average_return, 1))
+  assert.equal(lab4Rows[0].percent, round((shortRun.eval_average_return / fullRun.eval_average_return) * 100, 2))
+  assert.equal(lab4Rows[1].name, 'Full run')
+  assert.equal(lab4Rows[1].display, fixed(fullRun.eval_average_return, 1))
+  assert.equal(lab4Rows[1].percent, 100)
+  assert.deepEqual(lab4.table.rows, [
+    ['Short run', fixed(shortRun.eval_average_return, 1), fixed(shortRun.training_loss, 4)],
+    ['Full run', fixed(fullRun.eval_average_return, 1), fixed(fullRun.training_loss, 6)],
+  ])
+  assert.deepEqual(lab4.table.foot, ['Expert demonstrations', fixed(expert, 1), '-'])
+  assert.ok(lab4.figures[0].items[0].alt.includes(fixed(shortRun.eval_average_return, 1)))
+  assert.ok(lab4.figures[0].items[0].alt.includes(fixed(fullRun.eval_average_return, 1)))
+  assert.ok(lab4.figures[0].items[0].alt.includes(fixed(expert, 1)))
+  assert.ok(lab4.figures[0].caption.includes(fixed(expert, 1)))
 })
 
 test('repeated coursework claims match their exact metric', () => {
@@ -305,7 +372,8 @@ test('repeated coursework claims match their exact metric', () => {
   // swapping a number for a different real snapshot value fails.
   const lab1 = entries.find((entry) => entry.slug === 'lab1-instance-segmentation')
   const rrt = entries.find((entry) => entry.slug === 'rrt-path-planning')
-  assert.ok(lab1 && rrt)
+  const lab4 = entries.find((entry) => entry.slug === 'lab4-behaviour-cloning')
+  assert.ok(lab1 && rrt && lab4)
 
   const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
   const word = (value) => words[value] ?? String(value)
@@ -326,6 +394,10 @@ test('repeated coursework claims match their exact metric', () => {
   const near200 = Math.ceil(convergence.maze2_cost_sample_nodes.near_200 / 100) * 100
   const maze3Window = Math.ceil((maps.maze1.nodes - convergence.first_solution_node.maze3) / 100) * 100
   const noCollisions = `${worstCollisions === 0 ? 'no' : worstCollisions} collisions`
+
+  const shortRun = metrics.lab4.runs.short
+  const fullRun = metrics.lab4.runs.full
+  const expert = metrics.lab4.expert_average_return
 
   const claims = [
     // Lab 1: summary, metadata and stat labels.
@@ -424,6 +496,27 @@ test('repeated coursework claims match their exact metric', () => {
     { slug: rrt.slug, field: 'notes.paras[1]', expected: `stops at ${maps.maze1.nodes} nodes` },
     { slug: rrt.slug, field: 'notes.paras[1]', expected: `at least ${metrics.lab3.protocol.node_floor_before_stopping} nodes` },
     { slug: rrt.slug, field: 'notes.paras[1]', expected: `${metrics.lab3.protocol.node_ceiling}-node cap` },
+
+    // Lab 4: summary, metadata and stat values.
+    { slug: lab4.slug, field: 'summary', expected: fixed(fullRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'summary', expected: fixed(expert, 1) },
+    { slug: lab4.slug, field: 'metaDescription', expected: fixed(fullRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'metaDescription', expected: fixed(expert, 1) },
+    { slug: lab4.slug, field: 'stats[0].value', expected: fixed(shortRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'stats[1].value', expected: fixed(fullRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'stats[2].value', expected: fixed(expert, 1) },
+
+    // Lab 4: bars, figure and table values.
+    { slug: lab4.slug, field: 'bars.caption', expected: fixed(expert, 1) },
+    { slug: lab4.slug, field: 'figures[0].items[0].alt', expected: fixed(shortRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'figures[0].items[0].alt', expected: fixed(fullRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'figures[0].items[0].alt', expected: fixed(expert, 1) },
+    { slug: lab4.slug, field: 'figures[0].caption', expected: fixed(expert, 1) },
+    { slug: lab4.slug, field: 'table.rows[0][1]', expected: fixed(shortRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'table.rows[0][2]', expected: fixed(shortRun.training_loss, 4) },
+    { slug: lab4.slug, field: 'table.rows[1][1]', expected: fixed(fullRun.eval_average_return, 1) },
+    { slug: lab4.slug, field: 'table.rows[1][2]', expected: fixed(fullRun.training_loss, 6) },
+    { slug: lab4.slug, field: 'table.foot[1]', expected: fixed(expert, 1) },
   ]
 
   const resolveField = (root, path) => {
@@ -498,6 +591,11 @@ test('every displayed coursework number is guarded by the metrics or an explicit
     // Maze 1 / 2 / 3 figure labels, 640 x 480 image dimensions, and the
     // deviation chart view bounds 0.95 and 1.05.
     countsAndLabels: [3630, 640, 480, 0.95, 1.05, 1.0],
+    // Project 2 settings and captured CSV facts: PARTICLE_COUNT 2000, 100
+    // injected random poses, 10 LiDAR rays, 5 percent uniform likelihood term,
+    // pose and odometry CSVs with 578 steps and 579 lines, and the LiDAR header
+    // advertising 360 range columns.
+    lab2Facts: [2000, 100, 578, 579, 360, 10, 5],
   }
   const allowlist = new Set(Object.values(allowlistGroups).flat())
 

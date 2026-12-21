@@ -61,16 +61,16 @@ export type CourseworkEntry = {
   summary: string
   dek: string
   metaDescription: string
-  stats: CourseworkStat[]
+  stats?: CourseworkStat[]
   lede: string[]
   learning: string
-  bars: CourseworkBars
+  bars?: CourseworkBars
   concept: { heading: string; paras: string[] }
   figures: CourseworkFigure[]
   built: { heading: string; items: string[] }
   staffProvided: string[]
   limits: { heading: string; paras: string[] }
-  table: CourseworkTable
+  table?: CourseworkTable
   notes: { paras: string[]; commands: string[] }
 }
 
@@ -100,7 +100,7 @@ const seen = new Set<string>()
 for (const entry of COURSEWORK) {
   if (seen.has(entry.slug)) throw new Error(`Duplicate coursework slug: ${entry.slug}`)
   seen.add(entry.slug)
-  if (entry.stats.length !== 3) throw new Error(`${entry.slug} must define exactly three headline stats`)
+  if (entry.stats && entry.stats.length !== 3) throw new Error(`${entry.slug} must define exactly three headline stats`)
   if (!entry.learning.trim()) throw new Error(`${entry.slug} must state what the assignment taught`)
   if (entry.staffProvided.length === 0) throw new Error(`${entry.slug} must list what the course provided`)
   if (entry.limits.paras.length === 0) throw new Error(`${entry.slug} must state where it breaks`)
@@ -109,17 +109,21 @@ for (const entry of COURSEWORK) {
       throw new Error(`${entry.slug} has ${figure.items.length} panels in a ${figure.columns}-column figure`)
     }
   }
-  const barNameSets = entry.bars.kind === 'groups'
-    ? entry.bars.groups.map((group) => group.rows.map((row) => row.name))
-    : [entry.bars.rows.map((row) => row.name)]
-  for (const names of barNameSets) {
-    if (new Set(names).size !== names.length) {
-      throw new Error(`${entry.slug} repeats a bar row name inside one block, which would collide as a React key`)
+  if (entry.bars) {
+    const barNameSets = entry.bars.kind === 'groups'
+      ? entry.bars.groups.map((group) => group.rows.map((row) => row.name))
+      : [entry.bars.rows.map((row) => row.name)]
+    for (const names of barNameSets) {
+      if (new Set(names).size !== names.length) {
+        throw new Error(`${entry.slug} repeats a bar row name inside one block, which would collide as a React key`)
+      }
     }
   }
-  const tableKeys = entry.table.rows.map((row) => row[0])
-  if (new Set(tableKeys).size !== tableKeys.length) {
-    throw new Error(`${entry.slug} repeats a table row label, which would collide as a React key`)
+  if (entry.table) {
+    const tableKeys = entry.table.rows.map((row) => row[0])
+    if (new Set(tableKeys).size !== tableKeys.length) {
+      throw new Error(`${entry.slug} repeats a table row label, which would collide as a React key`)
+    }
   }
 }
 

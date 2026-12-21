@@ -100,8 +100,9 @@ try {
   assert.equal(state.canonicalPath, '/projects/', 'projects index declares its canonical path')
   assert.deepEqual(state.groups, ['Selected work', 'More work', 'Coursework'], 'projects index renders the project groups and coursework')
   assert.match(state.courseworkIntro ?? '', /The four assignments ran from perception to imitation learning: Lab 1 RGB-D tabletop instance segmentation \(perception\), Project 2 particle-filter localisation, Lab 3 RRT\* path planning and Lab 4 behaviour cloning \(imitation learning\)\./, 'coursework intro lists the four-assignment arc inline')
-  assert.equal(state.projectLinkCount, 16, 'projects index lists fourteen projects and two coursework entries')
-  assert.deepEqual(state.projectHrefs.slice(-2), ['/projects/lab1-instance-segmentation/', '/projects/rrt-path-planning/'], 'coursework rows sit last and link under /projects/')
+  assert.doesNotMatch(state.courseworkIntro ?? '', /with the numbers each one produced/, 'coursework intro does not promise numbers for every assignment')
+  assert.equal(state.projectLinkCount, 18, 'projects index lists fourteen projects and four coursework entries')
+  assert.deepEqual(state.projectHrefs.slice(-4), ['/projects/lab1-instance-segmentation/', '/projects/lab2-particle-filter/', '/projects/rrt-path-planning/', '/projects/lab4-behaviour-cloning/'], 'coursework rows sit last in course order and link under /projects/')
   assert.equal(state.courseworkLinks, 0, 'projects index no longer links to a separate coursework section')
   assert.equal(state.rowCopies['voice-plotter'], 'A pen plotter that writes what you say', 'Voice Plotter is described by its speech-to-handwriting scope')
   assert.equal(state.rowCopies['animal-training-app'], 'A Bits of Good animal training manager', 'Animal Training App is described by its bootcamp scope')
@@ -430,7 +431,7 @@ try {
 
   for (const width of [1440, 390]) {
     await page.setViewport({ width, height: width === 390 ? 844 : 1000 })
-    for (const slug of ['lab1-instance-segmentation', 'rrt-path-planning']) {
+    for (const slug of ['lab1-instance-segmentation', 'lab2-particle-filter', 'rrt-path-planning', 'lab4-behaviour-cloning']) {
       const courseworkResponse = await page.goto(`${baseURL}/projects/${slug}/`, { waitUntil: 'networkidle2', timeout: 60000 })
       assert.ok([200, 304].includes(courseworkResponse.status()), `/projects/${slug}/ renders at ${width}px`)
       const coursework = await page.evaluate(() => {
@@ -439,18 +440,35 @@ try {
         return {
           learning: document.querySelector('.coursework-learning')?.textContent ?? '',
           staffItems: list?.tagName === 'UL' ? [...list.querySelectorAll('li')].length : 0,
+          courseworkLinks: document.querySelectorAll('a[href^="/coursework"]').length,
           scrollWidth: document.documentElement.scrollWidth,
           viewportWidth: window.innerWidth,
         }
       })
       assert.match(coursework.learning, /This assignment taught me/, `${slug} shows its learning text at ${width}px`)
       assert.ok(coursework.staffItems > 0, `${slug} lists what the course provided at ${width}px`)
+      assert.equal(coursework.courseworkLinks, 0, `${slug} does not link to /coursework at ${width}px`)
       assert.ok(coursework.scrollWidth <= coursework.viewportWidth + 1, `${slug} does not overflow horizontally at ${width}px`)
     }
   }
+  await page.setViewport({ width: 1440, height: 1000 })
+  for (const [slug, href, prefix] of [
+    ['lab1-instance-segmentation', '/projects/lab2-particle-filter/', 'Next:'],
+    ['lab2-particle-filter', '/projects/rrt-path-planning/', 'Next:'],
+    ['rrt-path-planning', '/projects/lab4-behaviour-cloning/', 'Next:'],
+    ['lab4-behaviour-cloning', '/projects/', 'Projects'],
+  ]) {
+    await page.goto(`${baseURL}/projects/${slug}/`, { waitUntil: 'networkidle2', timeout: 60000 })
+    const next = await page.$eval('.feed-article-foot a:last-child', (link) => ({
+      href: link.getAttribute('href'),
+      text: link.textContent ?? '',
+    }))
+    assert.equal(next.href, href, `${slug} continues to ${href}`)
+    assert.ok(next.text.includes(prefix), `${slug} footer continues with ${prefix}`)
+  }
   await page.setViewport({ width: 900, height: 900 })
 
-  const detailSlugs = ['voice-plotter', 'bloom', 'sink', 'shend', 'webby', 'hope-for-haiti', 'loom', 'harmonyapi', 'palace-tui', 'animal-training-app', 'continuum', 'ina', 'spendwise', 'sophitia', 'lab1-instance-segmentation', 'rrt-path-planning']
+  const detailSlugs = ['voice-plotter', 'bloom', 'sink', 'shend', 'webby', 'hope-for-haiti', 'loom', 'harmonyapi', 'palace-tui', 'animal-training-app', 'continuum', 'ina', 'spendwise', 'sophitia', 'lab1-instance-segmentation', 'lab2-particle-filter', 'rrt-path-planning', 'lab4-behaviour-cloning']
   for (const slug of detailSlugs) {
     const detailResponse = await fetch(`${baseURL}/projects/${slug}/`)
     assert.equal(detailResponse.status, 200, `/projects/${slug}/ renders`)

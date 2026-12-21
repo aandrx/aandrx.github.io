@@ -114,14 +114,16 @@ export default function CourseworkArticle({ entry, next }: Props) {
           </p>
         </header>
 
-        <dl className="coursework-stats" aria-label="Headline results">
-          {entry.stats.map((stat) => (
-            <div className={stat.muted ? 'coursework-stat is-muted' : 'coursework-stat'} key={stat.label}>
-              <dt>{stat.label}</dt>
-              <dd>{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {entry.stats ? (
+          <dl className="coursework-stats" aria-label="Headline results">
+            {entry.stats.map((stat) => (
+              <div className={stat.muted ? 'coursework-stat is-muted' : 'coursework-stat'} key={stat.label}>
+                <dt>{stat.label}</dt>
+                <dd>{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
 
         <div className="feed-body">
           {entry.lede.map((paragraph) => (
@@ -130,7 +132,7 @@ export default function CourseworkArticle({ entry, next }: Props) {
           <p className="coursework-learning">{rich(entry.learning)}</p>
         </div>
 
-        <Bars bars={entry.bars} />
+        {entry.bars ? <Bars bars={entry.bars} /> : null}
 
         <div className="feed-body">
           <h2>{entry.concept.heading}</h2>
@@ -164,36 +166,38 @@ export default function CourseworkArticle({ entry, next }: Props) {
           ))}
         </div>
 
-        <figure className="coursework-table-wrap" tabIndex={0} aria-labelledby="results-caption">
-          <table className="coursework-table">
-            <caption id="results-caption">{entry.table.caption}</caption>
-            <thead>
-              <tr>
-                {entry.table.head.map((cell) => (
-                  <th key={cell} scope="col">{cell}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {entry.table.rows.map((row) => (
-                <tr key={row[0]}>
-                  <th scope="row">{row[0]}</th>
-                  {row.slice(1).map((cell, index) => (
-                    <td key={`${row[0]}-${index}`}>{cell}</td>
+        {entry.table ? (
+          <figure className="coursework-table-wrap" tabIndex={0} aria-labelledby="results-caption">
+            <table className="coursework-table">
+              <caption id="results-caption">{entry.table.caption}</caption>
+              <thead>
+                <tr>
+                  {entry.table.head.map((cell) => (
+                    <th key={cell} scope="col">{cell}</th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">{entry.table.foot[0]}</th>
-                {entry.table.foot.slice(1).map((cell, index) => (
-                  <td key={`foot-${index}`}>{cell}</td>
+              </thead>
+              <tbody>
+                {entry.table.rows.map((row) => (
+                  <tr key={row[0]}>
+                    <th scope="row">{row[0]}</th>
+                    {row.slice(1).map((cell, index) => (
+                      <td key={`${row[0]}-${index}`}>{cell}</td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            </tfoot>
-          </table>
-        </figure>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">{entry.table.foot[0]}</th>
+                  {entry.table.foot.slice(1).map((cell, index) => (
+                    <td key={`foot-${index}`}>{cell}</td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </figure>
+        ) : null}
 
         <div className="coursework-notes">
           {entry.notes.paras.map((paragraph) => (

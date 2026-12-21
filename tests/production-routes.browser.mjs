@@ -36,14 +36,18 @@ try {
   await expectRedirect('/works/nightfind-2026/', '/photo/works/nightfind-2026/')
   await expectRedirect('/coursework/', '/projects/')
   await expectRedirect('/coursework/lab1-instance-segmentation/', '/projects/lab1-instance-segmentation/')
+  await expectRedirect('/coursework/lab2-particle-filter/', '/projects/lab2-particle-filter/')
   await expectRedirect('/coursework/rrt-path-planning/', '/projects/rrt-path-planning/')
+  await expectRedirect('/coursework/lab4-behaviour-cloning/', '/projects/lab4-behaviour-cloning/')
 
   for (const path of [
     '/',
     '/projects/',
     '/projects/sink/',
     '/projects/lab1-instance-segmentation/',
+    '/projects/lab2-particle-filter/',
     '/projects/rrt-path-planning/',
+    '/projects/lab4-behaviour-cloning/',
     '/feed/',
     '/feed/on-small-tools/',
     '/photo/',
