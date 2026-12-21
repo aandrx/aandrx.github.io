@@ -3,7 +3,7 @@
   "courseTitle": "Introduction to Robotics and Perception",
   "term": "Spring 2026",
   "heading": "Coursework",
-  "intro": "Assignments from CS 3630, Introduction to Robotics and Perception, with the numbers each one produced. These are course projects on staff-provided scaffolds: every entry lists what I built and what I did not.",
+  "intro": "Assignments from CS 3630, Introduction to Robotics and Perception, with the numbers each produced where a metric was recorded. These are course projects on staff-provided scaffolds: every entry lists what I built and what I did not.",
   "arc": [
     { "tag": "Lab 1", "focus": "RGB-D tabletop instance segmentation (perception)" },
     { "tag": "Project 2", "focus": "particle-filter localisation" },
@@ -134,6 +134,74 @@
       }
     },
     {
+      "slug": "lab2-particle-filter",
+      "title": "Finding my robot in a maze",
+      "tag": "Project 2",
+      "assignment": "Particle filter localisation in Webots",
+      "summary": "Particle filter localisation in Webots; no accuracy metric was recorded",
+      "dek": "Localising a simulated E-Puck from wheel odometry and LiDAR in a symmetric maze, with no recorded accuracy score.",
+      "metaDescription": "Project 2 of CS 3630: particle filter localisation for an E-Puck robot in a simulated Webots maze. No localisation accuracy metric was recorded.",
+      "lede": [
+        "The task is to localise a simulated E-Puck robot in a Webots maze from its 10 LiDAR rays and wheel odometry using a particle filter. The robot starts without a known pose, and the maze has symmetrical features, so several poses can explain the same sensor readings.",
+        "The filter keeps 2000 particles, moves them with noisy odometry, scores them against the robot's LiDAR readings and resamples the survivors. Resampling, the update loop and the pose estimate were already in the course scaffold; I implemented the geometry, kinematics, LiDAR simulation, likelihood and weighting pieces listed below."
+      ],
+      "learning": "This assignment taught me how a particle filter turns motion and sensing into a pose belief: expressing poses and sensor readings in consistent coordinate frames, propagating particles with noisy differential-drive odometry, scoring simulated LiDAR ranges against the real ones, and seeing why resampling alone cannot separate symmetric locations.",
+      "concept": {
+        "heading": "How it works",
+        "paras": [
+          "A pose is an `SE2` transform with x, y and heading. `transform_point`, `compose` and `inverse` let the filter move between the world frame, the robot frame and a sensor frame, so a LiDAR ray cast from a particle can be compared with the robot's own reading. `diff_drive_kinematics` converts the two wheel speeds into forward and angular velocity for the odometry update.",
+          "To score a particle, `lidar_sim.py` casts one ray per angular bin, intersects each ray with every wall rectangle, keeps the shortest hit and returns infinity when a ray hits nothing. `particle_likelihood` clamps both readings to the 1.0 m maximum range, gives each ray a Gaussian score mixed with a 5 percent uniform term, multiplies the rays together and floors the result at a small positive value.",
+          "`compute_particle_weights` injects 100 random free poses into the particle list on each update, gives particles outside free space a near-zero weight, and otherwise simulates LiDAR at `particle.compose(env.T_r_l)` before scoring it. Because the maze is symmetric, two clusters can remain equally plausible until the robot reaches an asymmetric part of the map."
+        ]
+      },
+      "figures": [
+        {
+          "columns": 1,
+          "items": [
+            {
+              "label": "Recorded simulator path",
+              "src": "/coursework/lab2/trajectory.png",
+              "alt": "Line chart of the recorded simulator pose path in the x-y plane: a grey path starts at a hollow circle in the upper left, runs across the top and down the right side, then returns along the bottom to a filled circle near the lower left. No filter estimate is shown.",
+              "width": 640,
+              "height": 480
+            }
+          ],
+          "caption": "Recorded simulator pose path (x and y only) from the captured Webots run. Hollow circle: start. Filled circle: end. No filter estimate is shown, and no localisation accuracy metric was recorded for the run."
+        }
+      ],
+      "built": {
+        "heading": "What I built",
+        "items": [
+          "`geometry.py`: `transform_point`, `compose` and `inverse` for `SE2` poses, including the heading rotation and translation terms.",
+          "`environment.py`: `diff_drive_kinematics`, converting left and right wheel angular speeds into linear and angular velocity.",
+          "`lidar_sim.py`: `read`, casting one ray per angular bin offset by half the resolution, intersecting every wall edge, keeping the shortest distance and returning infinity on a miss.",
+          "`particle_filter.py::particle_likelihood`: per-ray Gaussian likelihood on max-range-clamped readings, mixed with a 5 percent uniform term and multiplied over the 10 rays, with a small positive floor.",
+          "`particle_filter.py::compute_particle_weights`: adding 100 random free poses to the particle list on each update, assigning near-zero weight outside free space, and scoring the rest from simulated LiDAR at `particle.compose(env.T_r_l)`."
+        ]
+      },
+      "staffProvided": [
+        "Resampling itself (`resample_particles`), the `ParticleFilter.update` loop, the outlier-filtered pose estimate (`compute_best_estimate`), particle initialisation (`create_random`), `motion_update`, the odometry integration helper (`diff_drive_odometry`), the `LidarSim` constructor and the scaffold helpers in `utils.py` and `wall.py`.",
+        "The Webots world, robot controller and GUI, the `run_pf.py` runner, the `unit_tests.py` tests and the configuration files.",
+        "The course assignment documents and the starter release; attribution here follows the release archive diff, which leaves resampling and the pose estimate in staff code."
+      ],
+      "limits": {
+        "heading": "Where it breaks",
+        "paras": [
+          "No localisation accuracy metric was recorded. The Webots run produced captured pose, odometry and LiDAR CSVs, but no estimate-error or convergence score was saved, so this page makes no accuracy claim. I also did not record a filter estimate next to the simulator path, which is why the figure shows the recorded pose only.",
+          "The capture files have a data problem worth stating. `pose_maze_world1.csv` and `odometry_maze_world1.csv` each have a header and 578 steps. `lidar_maze_world1.csv` has a header listing `step` plus 360 range columns, but each of its 578 data rows holds 10 values and no `step` column, so the rows do not match the header.",
+          "The maze symmetry is the point of the assignment and also its failure mode: identical readings can keep competing clusters alive until an asymmetric feature is reached. The filter has 2000 particles and injects 100 random poses per update, and resampling is the course's implementation, so any convergence behaviour depends on that scaffold as well as on my likelihood and weighting code."
+        ]
+      },
+      "notes": {
+        "paras": [
+          "The figure plots the recorded simulator pose path from the pose CSV (x and y only), with start and end marked. It is not a filter estimate.",
+          "The pose and odometry CSVs each have 579 lines: a header plus 578 steps. The LiDAR CSV has 579 lines too, but its header advertises 360 range columns plus a step column while its 578 data rows each contain 10 values. The listed LiDAR data in the capture matches the robot's 10 rays, not the 360-bin header.",
+          "The release, world, controller and scaffold are the course's; the implementation listed above is mine. `setting.py` differs from the release by formatting plus enabling `DATA_CAPTURE_MODE` to record the run. Code, captured data and generator scripts live in a private repository, so ask if you want a walkthrough."
+        ],
+        "commands": []
+      }
+    },
+    {
       "slug": "rrt-path-planning",
       "title": "Planning a path through a maze",
       "tag": "Lab 3",
@@ -233,6 +301,137 @@
           "",
           "# regenerates the maze figures, the convergence chart and rrt-metrics.json"
         ]
+      }
+    },
+    {
+      "slug": "lab4-behaviour-cloning",
+      "title": "Learning from an expert's actions",
+      "tag": "Lab 4",
+      "assignment": "Behaviour cloning on Ant-v4",
+      "summary": "Behaviour cloning on Ant-v4: 4735.3 eval return against 4713.7 expert average",
+      "dek": "Training a continuous-action policy on expert observation and action pairs, and comparing its imitation loss with its rollout return.",
+      "metaDescription": "Lab 4 of CS 3630: behaviour cloning on Ant-v4. The full recorded run reached 4735.3 eval average return against 4713.7 for the expert demonstrations.",
+      "stats": [
+        {
+          "value": "886.7",
+          "label": "Eval average return, short run"
+        },
+        {
+          "value": "4735.3",
+          "label": "Eval average return, full run"
+        },
+        {
+          "value": "4713.7",
+          "label": "Expert demonstration average return, shared by both runs",
+          "muted": true
+        }
+      ],
+      "lede": [
+        "The task is behaviour cloning on Ant-v4: learn a continuous-action policy from expert observation and action pairs. A supervised objective compares the network's predicted actions with the expert's actions on sampled minibatches, and the rollout return then measures how the policy behaves when its actions drive the environment.",
+        "I recorded two runs, a short run and a full run. Each saved one logged row in its progress CSV, so the page reports the eval average return and the final logged training loss at that row."
+      ],
+      "learning": "This assignment taught me the difference between imitation loss and rollout return: the loss measures how closely predicted actions match expert actions on replay-buffer minibatches, while the return measures what the policy achieves over an episode. A small loss is evidence about the supervised fit, not proof of good control.",
+      "bars": {
+        "kind": "groups",
+        "groups": [
+          {
+            "title": "Eval average return on Ant-v4",
+            "rows": [
+              {
+                "name": "Short run",
+                "percent": 18.73,
+                "display": "886.7",
+                "tone": "base"
+              },
+              {
+                "name": "Full run",
+                "percent": 100,
+                "display": "4735.3",
+                "tone": "own"
+              }
+            ]
+          }
+        ],
+        "caption": "Eval average return for each recorded run, bars scaled from zero to the full-run return. The expert demonstration average is 4713.7, just below the full run."
+      },
+      "concept": {
+        "heading": "How it works",
+        "paras": [
+          "The policy is a multilayer perceptron built by `build_mlp`, mapping Ant observations to continuous actions. `MLPPolicy.get_action` returns the learned mean action for continuous control, with no exploration noise at evaluation time, while `MLPPolicySL.update` compares predicted mean actions with the expert's actions, computes the loss and takes one optimizer step.",
+          "Training mixes expert data and fresh rollouts. `collect_training_trajectories` loads the expert pickle on the first iteration and samples rollouts afterwards; `train_agent` draws a supervised minibatch through `ReplayBuffer.sample_random_data` and calls `agent.train`, which delegates to the policy update. The rollout helpers in `utils.py` collect fixed-length episodes and batches of at least the requested timestep count."
+        ]
+      },
+      "figures": [
+        {
+          "columns": 1,
+          "items": [
+            {
+              "label": "Eval average return",
+              "src": "/coursework/lab4/eval-return.png",
+              "alt": "Bar chart of eval average return on Ant-v4: the short run bar is labelled 886.7 and the full run bar is labelled 4735.3, with a horizontal dashed expert-average line labelled 4713.7 sitting just below the full-run bar.",
+              "width": 640,
+              "height": 480
+            }
+          ],
+          "caption": "Eval average return from the single logged row of each run. The dashed line marks the expert demonstration average, 4713.7. Each run has only one saved row in its progress CSV, so this is a point comparison, not a learning curve."
+        }
+      ],
+      "built": {
+        "heading": "What I built",
+        "items": [
+          "`agents/bc_agent.py`: `train` delegates to `actor.update` with observations and expert actions, and `sample` returns a random minibatch from the replay buffer.",
+          "`infrastructure/pytorch_util.py`: `build_mlp` stacks the requested hidden Linear and activation blocks, then a final Linear layer with the chosen output activation.",
+          "`infrastructure/replay_buffer.py`: `sample_random_data` draws one shared random permutation, slices it to `batch_size` and indexes observations, actions, rewards, next observations and terminals with the same indices.",
+          "`infrastructure/rl_trainer.py`: `collect_training_trajectories` loads the expert pickle on the first iteration, collects fresh rollouts afterwards and samples video rollouts when logging is on; `train_agent` samples a supervised minibatch and calls `agent.train`.",
+          "`infrastructure/utils.py`: `sample_trajectory` marks the final transition when the episode ends or reaches the path limit, `sample_trajectories` accumulates rollouts until the batch timestep target, and `sample_n_trajectories` collects exactly the requested number of rollouts.",
+          "`policies/MLP_policy.py`: `get_action` samples from the categorical distribution for discrete policies and returns the mean action for continuous ones; `MLPPolicySL.update` computes the MSE between predicted mean actions and expert actions, zeros gradients and takes one optimizer step."
+        ]
+      },
+      "staffProvided": [
+        "The `lab4` scaffold: `base_agent.py`, `base_policy.py`, `loaded_gaussian_policy.py`, the scripts, logger, environment setup, training loop and expert data.",
+        "The `MLPPolicy` architecture and `MLPPolicySL` setup, including the `nn.MSELoss()` loss and the `torch.optim.Adam` optimizer constructed in `MLPPolicySL.__init__`; both are unchanged from the release, so I did not write them.",
+        "The five expert datasets and the requirements files, plus the TODO comments and surrounding scaffolding left in the release."
+      ],
+      "limits": {
+        "heading": "Where it breaks",
+        "paras": [
+          "Each run has one logged row only, at the single logged step. The training loss is the last minibatch's loss at that row, not an average over training or the best checkpoint, and there is no intermediate history, so the page cannot show a learning curve.",
+          "Only one environment was run. Both runs use Ant-v4, and the other four expert datasets in the release were not evaluated.",
+          "The two runs differ in final logged loss and eval return, but the saved files do not record the full run configuration, so this is not a controlled comparison and the difference cannot be attributed to one changed setting. MuJoCo and torch were not available here, so I did not re-run training; the numbers are the recorded CSV values."
+        ]
+      },
+      "table": {
+        "caption": "Both recorded runs on Ant-v4, one logged row per run. Loss is the training loss at that row.",
+        "head": [
+          "Run",
+          "Eval average return",
+          "Final logged loss"
+        ],
+        "rows": [
+          [
+            "Short run",
+            "886.7",
+            "0.1077"
+          ],
+          [
+            "Full run",
+            "4735.3",
+            "0.000109"
+          ]
+        ],
+        "foot": [
+          "Expert demonstrations",
+          "4713.7",
+          "-"
+        ]
+      },
+      "notes": {
+        "paras": [
+          "Every number comes from the two `progress.csv` files, one per run, each with a header and exactly one data row. `Eval_AverageReturn` supplies the eval average return, `training loss` supplies the loss, and `Initial_DataCollection_AverageReturn` supplies the expert demonstration average shared by both files.",
+          "The short run and the full run are compared as recorded. The bars are scaled from zero to the full-run return, and the expert line is at the shared demonstration average.",
+          "The scaffold, expert data and MLP policy setup are the course's; the implementation listed above is mine. Code, recorded runs and generator scripts live in a private repository, so ask if you want a walkthrough."
+        ],
+        "commands": []
       }
     }
   ]

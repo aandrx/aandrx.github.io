@@ -2,7 +2,8 @@
   "source": {
     "files": [
       "docs/preview/figures/metrics.json",
-      "docs/preview/figures/rrt-metrics.json"
+      "docs/preview/figures/rrt-metrics.json",
+      "lab4_release/data/*/progress.csv"
     ],
     "commit": "403264c38e359419a9f4bec995006a1336535f87"
   },
@@ -216,5 +217,18 @@
       "maze2_cost_from_node_529": 3.368,
       "maze2_ratio_from_node_529": 0.991
     }
+  },
+  "lab4": {
+    "runs": {
+      "short": {
+        "eval_average_return": 886.71826,
+        "training_loss": 0.10772475600242615
+      },
+      "full": {
+        "eval_average_return": 4735.255,
+        "training_loss": 0.00010913484584307298
+      }
+    },
+    "expert_average_return": 4713.6533
   }
 }

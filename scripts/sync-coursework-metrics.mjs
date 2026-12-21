@@ -1,5 +1,6 @@
-// Copies the numeric results quoted by the two CS 3630 coursework pages from
-// the private source-of-truth metrics files into a small public snapshot.
+// Copies the numeric results quoted by the CS 3630 coursework pages from
+// the private source-of-truth metrics files and recorded run CSVs into a small
+// public snapshot.
 // The metrics files are read from the source repository's HEAD commit, not
 // from its working tree, so source.commit always names the bytes used.
 // Usage:
@@ -19,6 +20,8 @@ const repo = process.env.CS3630_REPO ?? join(homedir(), 'Documents', 'CS3630')
 const outputPath = resolve(root, 'src/data/coursework-metrics.json')
 const metricsRelative = 'docs/preview/figures/metrics.json'
 const rrtMetricsRelative = 'docs/preview/figures/rrt-metrics.json'
+const lab4DataRelative = 'lab4_release/data'
+const lab4SourceGlob = 'lab4_release/data/*/progress.csv'
 
 const round = (value, digits) => Number(value.toFixed(digits))
 
@@ -58,7 +61,87 @@ function readCommittedJson(commit, relativePath) {
   }
 }
 
-function buildSnapshot(metrics, rrtMetrics, commit) {
+function readCommittedText(commit, relativePath) {
+  try {
+    return git(['show', `${commit}:${relativePath}`])
+  } catch {
+    fail(`missing ${relativePath} in ${repo} at ${commit}`)
+  }
+}
+
+function parseProgressCsv(text, relativePath) {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+  if (lines.length !== 2) {
+    fail(`${relativePath} must have a header and exactly one data row, found ${Math.max(0, lines.length - 1)} data rows`)
+  }
+  const header = lines[0].split(',').map((column) => column.trim())
+  const values = lines[1].split(',').map((value) => value.trim())
+  if (header.length !== values.length) {
+    fail(`${relativePath} header has ${header.length} columns but the data row has ${values.length}`)
+  }
+  const required = [
+    'Eval_AverageReturn',
+    'Initial_DataCollection_AverageReturn',
+    'training loss',
+  ]
+  const row = Object.fromEntries(header.map((column, index) => [column, values[index]]))
+  for (const column of required) {
+    if (!(column in row)) fail(`${relativePath} is missing column ${column}`)
+  }
+  const numeric = {}
+  for (const column of required) {
+    const value = Number(row[column])
+    if (!Number.isFinite(value)) fail(`${relativePath} column ${column} is not numeric`)
+    numeric[column] = value
+  }
+  return {
+    eval_average_return: numeric.Eval_AverageReturn,
+    training_loss: numeric['training loss'],
+    initial_data_collection_average_return: numeric.Initial_DataCollection_AverageReturn,
+  }
+}
+
+function readLab4Runs(commit) {
+  let directories
+  try {
+    directories = git(['ls-tree', '--name-only', `${commit}:${lab4DataRelative}`])
+      .split(/\r?\n/)
+      .map((name) => name.trim())
+      .filter(Boolean)
+  } catch {
+    fail(`missing ${lab4DataRelative} in ${repo} at ${commit}`)
+  }
+  const runs = {}
+  for (const directory of directories) {
+    const relativePath = `${lab4DataRelative}/${directory}/progress.csv`
+    const parsed = parseProgressCsv(readCommittedText(commit, relativePath), relativePath)
+    const key = /(^|_)full($|_)/.test(directory) ? 'full' : 'short'
+    if (runs[key]) fail(`more than one Lab 4 ${key} run under ${lab4DataRelative}`)
+    runs[key] = parsed
+  }
+  if (!runs.short || !runs.full) fail(`expected one short and one full Lab 4 run under ${lab4DataRelative}`)
+  if (runs.short.initial_data_collection_average_return !== runs.full.initial_data_collection_average_return) {
+    fail('Lab 4 runs disagree on Initial_DataCollection_AverageReturn')
+  }
+  return {
+    runs: {
+      short: {
+        eval_average_return: runs.short.eval_average_return,
+        training_loss: runs.short.training_loss,
+      },
+      full: {
+        eval_average_return: runs.full.eval_average_return,
+        training_loss: runs.full.training_loss,
+      },
+    },
+    expert_average_return: runs.short.initial_data_collection_average_return,
+  }
+}
+
+function buildSnapshot(metrics, rrtMetrics, lab4, commit) {
   const hardFrames = metrics.frames
     .filter((frame) => frame.split === 'hard')
     .map((frame) => ({
@@ -121,7 +204,7 @@ function buildSnapshot(metrics, rrtMetrics, commit) {
 
   return {
     source: {
-      files: [metricsRelative, rrtMetricsRelative],
+      files: [metricsRelative, rrtMetricsRelative, lab4SourceGlob],
       commit,
     },
     lab1: {
@@ -197,6 +280,7 @@ function buildSnapshot(metrics, rrtMetrics, commit) {
         maze2_ratio_from_node_529: round(maze2Cost529 / maze2.ta_optimal_cost, 3),
       },
     },
+    lab4,
   }
 }
 
@@ -205,7 +289,8 @@ async function main() {
   const commit = git(['rev-parse', 'HEAD']).trim()
   const metrics = readCommittedJson(commit, metricsRelative)
   const rrtMetrics = readCommittedJson(commit, rrtMetricsRelative)
-  const snapshot = buildSnapshot(metrics, rrtMetrics, commit)
+  const lab4 = readLab4Runs(commit)
+  const snapshot = buildSnapshot(metrics, rrtMetrics, lab4, commit)
   const serialized = `${JSON.stringify(snapshot, null, 2)}\n`
 
   if (process.argv.includes('--check')) {
@@ -218,7 +303,7 @@ async function main() {
     if (current !== serialized) {
       fail('coursework-metrics.json is out of date; run node scripts/sync-coursework-metrics.mjs')
     }
-    console.log('coursework-metrics.json matches metrics.json and rrt-metrics.json')
+    console.log('coursework-metrics.json matches metrics.json, rrt-metrics.json and the Lab 4 progress CSVs')
   } else {
     await writeFile(outputPath, serialized)
     console.log(`wrote ${outputPath}`)
