@@ -60,6 +60,7 @@ try {
       h1: [...document.querySelectorAll('h1')].map((heading) => heading.textContent),
       canonicalPath: canonical ? new URL(canonical, location.origin).pathname : null,
       groups: [...document.querySelectorAll('.feed-year')].map((heading) => heading.textContent),
+      courseworkIntro: document.querySelector('.coursework-intro')?.textContent,
       projectLinkCount: projectLinks.length,
       projectHrefs: projectLinks.map((link) => link.getAttribute('href')),
       courseworkLinks: document.querySelectorAll('a[href^="/coursework"]').length,
@@ -98,6 +99,7 @@ try {
   assert.deepEqual(state.h1, ['Projects'], 'projects index renders exactly one h1')
   assert.equal(state.canonicalPath, '/projects/', 'projects index declares its canonical path')
   assert.deepEqual(state.groups, ['Selected work', 'More work', 'Coursework'], 'projects index renders the project groups and coursework')
+  assert.match(state.courseworkIntro ?? '', /The four assignments ran from perception to imitation learning: Lab 1 RGB-D tabletop instance segmentation \(perception\), Project 2 particle-filter localisation, Lab 3 RRT\* path planning and Lab 4 behaviour cloning \(imitation learning\)\./, 'coursework intro lists the four-assignment arc inline')
   assert.equal(state.projectLinkCount, 16, 'projects index lists fourteen projects and two coursework entries')
   assert.deepEqual(state.projectHrefs.slice(-2), ['/projects/lab1-instance-segmentation/', '/projects/rrt-path-planning/'], 'coursework rows sit last and link under /projects/')
   assert.equal(state.courseworkLinks, 0, 'projects index no longer links to a separate coursework section')
@@ -425,6 +427,28 @@ try {
   assert.ok(nearbySide && nearbySide.right <= placement.nearby.x, 'preview keeps its left placement when moving to a nearby non-empty cell')
   await page.mouse.move(2, 2)
   await page.waitForFunction(() => !document.querySelector('.map-preview'), { timeout: 5000 })
+
+  for (const width of [1440, 390]) {
+    await page.setViewport({ width, height: width === 390 ? 844 : 1000 })
+    for (const slug of ['lab1-instance-segmentation', 'rrt-path-planning']) {
+      const courseworkResponse = await page.goto(`${baseURL}/projects/${slug}/`, { waitUntil: 'networkidle2', timeout: 60000 })
+      assert.ok([200, 304].includes(courseworkResponse.status()), `/projects/${slug}/ renders at ${width}px`)
+      const coursework = await page.evaluate(() => {
+        const heading = [...document.querySelectorAll('.coursework-entry h2')].find((node) => node.textContent === 'What the course provided')
+        const list = heading?.nextElementSibling
+        return {
+          learning: document.querySelector('.coursework-learning')?.textContent ?? '',
+          staffItems: list?.tagName === 'UL' ? [...list.querySelectorAll('li')].length : 0,
+          scrollWidth: document.documentElement.scrollWidth,
+          viewportWidth: window.innerWidth,
+        }
+      })
+      assert.match(coursework.learning, /This assignment taught me/, `${slug} shows its learning text at ${width}px`)
+      assert.ok(coursework.staffItems > 0, `${slug} lists what the course provided at ${width}px`)
+      assert.ok(coursework.scrollWidth <= coursework.viewportWidth + 1, `${slug} does not overflow horizontally at ${width}px`)
+    }
+  }
+  await page.setViewport({ width: 900, height: 900 })
 
   const detailSlugs = ['voice-plotter', 'bloom', 'sink', 'shend', 'webby', 'hope-for-haiti', 'loom', 'harmonyapi', 'palace-tui', 'animal-training-app', 'continuum', 'ina', 'spendwise', 'sophitia', 'lab1-instance-segmentation', 'rrt-path-planning']
   for (const slug of detailSlugs) {

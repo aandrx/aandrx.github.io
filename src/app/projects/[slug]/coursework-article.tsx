@@ -127,6 +127,7 @@ export default function CourseworkArticle({ entry, next }: Props) {
           {entry.lede.map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
+          <p className="coursework-learning">{rich(entry.learning)}</p>
         </div>
 
         <Bars bars={entry.bars} />
@@ -146,6 +147,13 @@ export default function CourseworkArticle({ entry, next }: Props) {
           <h2>{entry.built.heading}</h2>
           <ul>
             {entry.built.items.map((item) => (
+              <li key={item}>{rich(item)}</li>
+            ))}
+          </ul>
+
+          <h2>What the course provided</h2>
+          <ul>
+            {entry.staffProvided.map((item) => (
               <li key={item}>{rich(item)}</li>
             ))}
           </ul>
