@@ -37,6 +37,23 @@ test('every coursework entry states its own contribution and its limits', () => 
   }
 })
 
+test('coursework attribution avoids claiming scaffold or staff files as student work', () => {
+  const rrt = entries.find((entry) => entry.slug === 'rrt-path-planning')
+  const lab1 = entries.find((entry) => entry.slug === 'lab1-instance-segmentation')
+  assert.ok(rrt && lab1)
+  for (const item of rrt.built.items) {
+    assert.ok(!item.includes('rewire_goal'), `rrt built item must not mention staff rewire_goal: ${item}`)
+    assert.ok(!item.includes('paths/') && !item.includes('.pkl'), `rrt built item must not claim staff paths: ${item}`)
+    if (item.includes('finalise_smooth_path')) {
+      assert.match(item, /`finalise_smooth_path\(10\)` call after the loop (is|are) (the )?course('s)? scaffold, not mine/, `finalise_smooth_path must be attributed to the course: ${item}`)
+    }
+  }
+  const rrtText = JSON.stringify(rrt)
+  assert.ok(!rrtText.includes('3-unit'), 'rrt entry must not use 3-unit size wording')
+  assert.ok(!rrtText.includes('2-unit'), 'rrt entry must not use 2-unit size wording')
+  assert.ok(lab1.built.items.some((item) => item.includes('segmentation.py')), 'lab1 built list mentions segmentation.py')
+})
+
 test('coursework figures exist in public/ at their declared size', async () => {
   for (const entry of entries) {
     for (const figure of entry.figures) {

@@ -76,7 +76,8 @@
           "`utils/ransac_plane.py`: `fit_plane_from_3pts` via cross product and offset, plus the sampling loop with an inlier distance threshold, a minimum inlier count, a seeded RNG and an SVD refit on the inlier set.",
           "`solution.py::compute_boundary_mask`: horizontal and vertical depth steps above 10 mm, and per-pixel maximum channel difference above 0.2 in normalised RGB, combined into one boundary mask.",
           "`solution.py::solve`: range cut at 2 m, table plane removal with an 8 mm margin, morphological open then close, boundary subtraction, connected components with a 455-pixel floor, then relabelling to contiguous ids.",
-          "`solution.py::apply_size_threshold`: drops small components and renumbers the survivors so instance ids stay contiguous, which the harness assumes."
+          "`solution.py::apply_size_threshold`: drops small components and renumbers the survivors so instance ids stay contiguous, which the harness assumes.",
+          "`utils/segmentation.py::connected_components_4`: a 4-connected component labelling written as a stack-based depth-first flood fill over up, down, left and right neighbours, returning `(labels, count)` and dropping components below `min_area_px`; `solution.py::solve` calls `connected_components` with `connectivity=1`, which dispatches to it. This file was not part of the submitted files (the archive contained only `solution.py` and `utils/ransac_plane.py`)."
         ]
       },
       "limits": {
@@ -174,16 +175,16 @@
         "heading": "What I built",
         "items": [
           "`map.py::node_generator`: uniform sampling in the map bounds, rejection of samples inside obstacles or outside the bounds, and a 5 percent goal bias so the tree keeps attempting the goal directly.",
-          "`rrt.py::RRT_star`: the loop itself, with steering through `step_from_to`, collision-checked insertion, the shrinking rewiring radius, cheapest-parent selection, neighbour rewiring, and goal reconnection through `rewire_goal` guarded by a 0.001 improvement epsilon.",
-          "`map.py::compute_smooth_path`: recursive shortcutting, which replaces runs of nodes with a single segment whenever that segment stays collision-free. Called once through `finalise_smooth_path` after the loop, so the smoothed path reflects the final tree rather than the first solution.",
-          "`paths/*.pkl`: the three saved paths the grader's smoothing check consumes, kept in sync with the maps they are checked against."
+          "`map.py` TODO functions: `is_inbound`, `is_inside_obstacles` (a bounding-box test for each obstacle polygon) and `step_from_to` (returns a fresh node copy when the target is within the step limit, whose default of 75 is in the course's signature).",
+          "`rrt.py::RRT_star`: the TODO block inside the loop: a random sample through `node_generator`, the nearest node by distance, `step_from_to`, a collision check on the new edge, the rewiring radius `max(min(gamma * sqrt(log(n + 1) / (n + 1)), max_dist), 0.2)`, nearest neighbours through `find_near_neighbors`, cheapest-parent selection with a collision check per candidate, `add_path_rrt_star`, rewiring, and the counters. The loop itself and its node limit, goal reconnection at distance below 15 with a 0.001 improvement epsilon, progress printing, first-solution tracking, and the `finalise_smooth_path(10)` call after the loop are course scaffold, not mine.",
+          "`map.py::compute_smooth_path`: recursive shortcutting, which replaces runs of nodes with a single segment whenever that segment stays collision-free; the base cases are zero remaining iterations or a path of at most two nodes, and when `path[0]` to `path[2]` is collision-free it drops `path[1]`, otherwise it keeps `path[0]` and recurses on the rest. The `finalise_smooth_path(10)` call after the loop is the course's scaffold, not mine."
         ]
       },
       "limits": {
         "heading": "Where it breaks",
         "paras": [
           "The stop rule is a constant, not a convergence test. After the first solution the loop runs to 800 nodes whether the cost is still improving or not, so the result depends on that number more than on any property of the maze. The convergence chart shows it: maze 2 drops from 4.86 to 3.43 in its first 200 nodes, then crawls to 3.37 by node 529, while maze 3 finds nothing at all until node 508.",
-          "The step limit is 75 map units on a 3-unit map, which is effectively \"go all the way to the sample\". Edges are therefore long and few, and long edges give rewiring little to work with, which is why the trees above look like fans of straight runs rather than dense meshes. The rewiring radius stays generous for the whole run: with `gamma = 2 * sqrt(width * height)`, which is 6 on the 3-unit mazes and 4 on the 2-unit maze 3, it is still about 0.55 and 0.37 map units at 802 nodes. The 0.2 floor would only take over after roughly 8,100 and 3,200 nodes, so it never applies in these runs.",
+          "The step limit is 75 map units, the course's default argument, on maps that are 3 x 3 map units (maze 1 and maze 2) or 2 x 2 (maze 3), so the step is effectively \"go all the way to the sample\". Edges are therefore long and few, and long edges give rewiring little to work with, which is why the trees above look like fans of straight runs rather than dense meshes. The rewiring radius stays generous for the whole run: with `gamma = 2 * sqrt(width * height)`, which is 6 on the 3 x 3 mazes and 4 on the 2 x 2 maze 3, it is still about 0.55 and 0.37 map units at 802 nodes. The 0.2 floor would only take over after roughly 8,100 and 3,200 nodes, so it never applies in these runs.",
           "And 0.975× is not a proof of much. The reference costs are the instructor's own runs, so landing slightly below means my path is competitive with theirs under this collision model, not that it is optimal. Rerunning with a different seed moves the numbers by a few hundredths, which is wider than the gap to the reference."
         ]
       },
