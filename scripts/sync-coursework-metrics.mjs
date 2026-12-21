@@ -93,7 +93,10 @@ function parseProgressCsv(text, relativePath) {
   }
   const numeric = {}
   for (const column of required) {
-    const value = Number(row[column])
+    const cell = row[column]
+    // Number('') is 0, so an empty cell would otherwise pass as a real measurement.
+    if (cell === undefined || cell === '') fail(`${relativePath} column ${column} is empty`)
+    const value = Number(cell)
     if (!Number.isFinite(value)) fail(`${relativePath} column ${column} is not numeric`)
     numeric[column] = value
   }
