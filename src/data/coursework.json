@@ -9,7 +9,7 @@
       "title": "A machine that sees",
       "tag": "Lab 1",
       "assignment": "RGBD tabletop instance segmentation",
-      "summary": "Mean panoptic quality 0.484 on the hard split, 24.4x the staff baseline",
+      "summary": "Separating objects on a table using colour and depth",
       "dek": "Splitting a tabletop into individual objects from colour and depth, and the numbers the released harness gave me.",
       "metaDescription": "Lab 1 of CS 3630: tabletop instance segmentation from colour and depth. Mean panoptic quality 0.484 on the hard split against 0.020 for the staff baseline.",
       "stats": [
@@ -131,7 +131,7 @@
       "title": "Finding my robot in a maze",
       "tag": "Project 2",
       "assignment": "Particle filter localisation in Webots",
-      "summary": "Particle filter localisation in Webots; no accuracy metric was recorded",
+      "summary": "Estimating a robot's position from noisy sensors",
       "dek": "Localising a simulated E-Puck from wheel odometry and LiDAR in a symmetric maze, with no recorded accuracy score.",
       "metaDescription": "Project 2 of CS 3630: particle filter localisation for an E-Puck robot in a simulated Webots maze. No localisation accuracy metric was recorded.",
       "lede": [
@@ -199,7 +199,7 @@
       "title": "Planning a path through a maze",
       "tag": "Lab 3",
       "assignment": "RRT* path planning",
-      "summary": "Worst path cost 1.008x the grader's reference, no collisions after smoothing",
+      "summary": "Finding short routes around obstacles",
       "dek": "RRT* over three released maze maps, priced against the reference costs the course grader uses, with no simulator in the loop.",
       "metaDescription": "Lab 3 of CS 3630: RRT* path planning over three maze maps, priced against the reference costs the course grader uses. Worst case 1.008x, no collisions after smoothing.",
       "stats": [
@@ -301,7 +301,7 @@
       "title": "Learning from an expert's actions",
       "tag": "Lab 4",
       "assignment": "Behaviour cloning on Ant-v4",
-      "summary": "Behaviour cloning on Ant-v4: 4735.3 eval return against 4713.7 expert average",
+      "summary": "Teaching a simulated four-legged robot by example",
       "dek": "Training a continuous-action policy on expert observation and action pairs, and comparing its imitation loss with its rollout return.",
       "metaDescription": "Lab 4 of CS 3630: behaviour cloning on Ant-v4. The full recorded run reached 4735.3 eval average return against 4713.7 for the expert demonstrations.",
       "stats": [
