@@ -3,13 +3,6 @@
   "courseTitle": "Introduction to Robotics and Perception",
   "term": "Spring 2026",
   "heading": "Coursework",
-  "intro": "Assignments from CS 3630, Introduction to Robotics and Perception, with the numbers each produced where a metric was recorded. These are course projects on staff-provided scaffolds: every entry lists what I built and what I did not.",
-  "arc": [
-    { "tag": "Lab 1", "focus": "RGB-D tabletop instance segmentation (perception)" },
-    { "tag": "Project 2", "focus": "particle-filter localisation" },
-    { "tag": "Lab 3", "focus": "RRT* path planning" },
-    { "tag": "Lab 4", "focus": "behaviour cloning (imitation learning)" }
-  ],
   "entries": [
     {
       "slug": "lab1-instance-segmentation",

@@ -48,11 +48,6 @@ export type CourseworkTable = {
   foot: string[]
 }
 
-export type CourseworkArcItem = {
-  tag: string
-  focus: string
-}
-
 export type CourseworkEntry = {
   slug: string
   title: string
@@ -79,8 +74,6 @@ export type CourseworkPage = {
   courseTitle: string
   term: string
   heading: string
-  intro: string
-  arc: CourseworkArcItem[]
   entries: CourseworkEntry[]
 }
 
@@ -92,8 +85,6 @@ export const COURSEWORK_PAGE = {
   courseTitle: page.courseTitle,
   term: page.term,
   heading: page.heading,
-  intro: page.intro,
-  arc: page.arc,
 }
 
 const seen = new Set<string>()

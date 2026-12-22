@@ -60,12 +60,7 @@ export default async function ProjectsIndexPage() {
         <section aria-labelledby="projects-group-coursework">
           <h2 className="feed-year" id="projects-group-coursework">{COURSEWORK_PAGE.heading}</h2>
           <p className="coursework-intro">
-            {COURSEWORK_PAGE.intro} {COURSEWORK_PAGE.course} ran in {COURSEWORK_PAGE.term}. The four assignments ran from perception to imitation learning: {COURSEWORK_PAGE.arc.map((item, index) => (
-              <span key={item.tag}>
-                {index > 0 ? (index === COURSEWORK_PAGE.arc.length - 1 ? ' and ' : ', ') : ''}
-                {item.tag} {item.focus}
-              </span>
-            ))}.
+            {COURSEWORK_PAGE.course}, {COURSEWORK_PAGE.courseTitle} · {COURSEWORK_PAGE.term}
           </p>
           <ul className="feed-list">
             {COURSEWORK.map((entry) => <ProjectRow key={entry.slug} project={entry} />)}

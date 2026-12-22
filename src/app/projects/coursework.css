@@ -16,11 +16,11 @@
 /* ---------- projects index group note ---------- */
 
 .coursework-intro {
-  margin: 10px 0 4px;
-  max-width: 60ch;
+  margin: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid #e3e3e3;
   color: #666;
   font: 400 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif;
-  text-wrap: pretty;
 }
 
 /* ---------- headline numbers ---------- */
