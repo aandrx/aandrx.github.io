@@ -44,10 +44,9 @@ test('every coursework entry states its own contribution and its limits', () => 
   }
 })
 
-test('coursework page states the course title and assignment arc', () => {
+test('coursework page states the course title and lists assignments in course order', () => {
   assert.equal(source.courseTitle, 'Introduction to Robotics and Perception')
-  assert.deepEqual(source.arc.map((item) => item.tag), ['Lab 1', 'Project 2', 'Lab 3', 'Lab 4'])
-  for (const item of source.arc) assert.ok(item.focus.trim().length > 0, `${item.tag} has a focus`)
+  assert.deepEqual(entries.map((entry) => entry.tag), ['Lab 1', 'Project 2', 'Lab 3', 'Lab 4'])
 })
 
 test('coursework attribution avoids claiming scaffold or staff files as student work', () => {
