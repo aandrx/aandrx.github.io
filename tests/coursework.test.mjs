@@ -40,7 +40,8 @@ test('every coursework entry states its own contribution and its limits', () => 
     assert.ok(entry.staffProvided.length > 0, `${entry.slug} lists what the course provided`)
     assert.ok(entry.limits.paras.length > 0, `${entry.slug} states where it breaks`)
     assert.ok(entry.notes.paras.length > 0, `${entry.slug} documents how it was measured`)
-    assert.ok(entry.summary.length <= 90, `${entry.slug} summary stays short enough for a row`)
+    assert.ok(entry.summary.length <= 60, `${entry.slug} summary stays short enough for a row`)
+    assert.doesNotMatch(entry.summary, /\d/, `${entry.slug} summary is plain language; results belong on its page`)
   }
 })
 
@@ -383,7 +384,6 @@ test('repeated coursework claims match their exact metric', () => {
   const frames = metrics.lab1.protocol.frames_per_split
   const lab1HardA = metrics.lab1.figures['hard-a']
   const lab1HardB = metrics.lab1.figures['hard-b']
-  const lab1Ratio = hard.custom.mean_pq / hard.baseline.mean_pq
 
   const maps = Object.fromEntries(metrics.lab3.maps.map((map) => [map.maze, map]))
   const mapCount = metrics.lab3.maps.length
@@ -399,9 +399,7 @@ test('repeated coursework claims match their exact metric', () => {
   const expert = metrics.lab4.expert_average_return
 
   const claims = [
-    // Lab 1: summary, metadata and stat labels.
-    { slug: lab1.slug, field: 'summary', expected: fixed(hard.custom.mean_pq, 3) },
-    { slug: lab1.slug, field: 'summary', expected: `${lab1Ratio.toFixed(1)}x` },
+    // Lab 1: metadata and stat labels.
     { slug: lab1.slug, field: 'metaDescription', expected: fixed(hard.custom.mean_pq, 3) },
     { slug: lab1.slug, field: 'metaDescription', expected: fixed(hard.baseline.mean_pq, 3) },
     { slug: lab1.slug, field: 'stats[2].label', expected: fixed(hard.custom.mean_pq, 4) },
@@ -445,9 +443,7 @@ test('repeated coursework claims match their exact metric', () => {
     { slug: lab1.slug, field: 'limits.paras[1]', expected: fixed(easy.baseline.mean_pq, 3) },
     { slug: lab1.slug, field: 'notes.paras[0]', expected: `IoU ${metrics.lab1.protocol.iou_threshold}` },
 
-    // RRT: summary, metadata and stat labels.
-    { slug: rrt.slug, field: 'summary', expected: `${fixed(worstRatio, 3)}x` },
-    { slug: rrt.slug, field: 'summary', expected: noCollisions },
+    // RRT: metadata and stat labels.
     { slug: rrt.slug, field: 'metaDescription', expected: `${fixed(worstRatio, 3)}x` },
     { slug: rrt.slug, field: 'metaDescription', expected: noCollisions },
     { slug: rrt.slug, field: 'stats[0].label', expected: `${word(mapCount)} maps` },
@@ -496,9 +492,7 @@ test('repeated coursework claims match their exact metric', () => {
     { slug: rrt.slug, field: 'notes.paras[1]', expected: `at least ${metrics.lab3.protocol.node_floor_before_stopping} nodes` },
     { slug: rrt.slug, field: 'notes.paras[1]', expected: `${metrics.lab3.protocol.node_ceiling}-node cap` },
 
-    // Lab 4: summary, metadata and stat values.
-    { slug: lab4.slug, field: 'summary', expected: fixed(fullRun.eval_average_return, 1) },
-    { slug: lab4.slug, field: 'summary', expected: fixed(expert, 1) },
+    // Lab 4: metadata and stat values.
     { slug: lab4.slug, field: 'metaDescription', expected: fixed(fullRun.eval_average_return, 1) },
     { slug: lab4.slug, field: 'metaDescription', expected: fixed(expert, 1) },
     { slug: lab4.slug, field: 'stats[0].value', expected: fixed(shortRun.eval_average_return, 1) },
