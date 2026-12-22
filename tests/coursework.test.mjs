@@ -384,7 +384,6 @@ test('repeated coursework claims match their exact metric', () => {
   const frames = metrics.lab1.protocol.frames_per_split
   const lab1HardA = metrics.lab1.figures['hard-a']
   const lab1HardB = metrics.lab1.figures['hard-b']
-  const lab1Ratio = hard.custom.mean_pq / hard.baseline.mean_pq
 
   const maps = Object.fromEntries(metrics.lab3.maps.map((map) => [map.maze, map]))
   const mapCount = metrics.lab3.maps.length
