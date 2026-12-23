@@ -5,7 +5,7 @@
       "docs/preview/figures/rrt-metrics.json",
       "lab4_release/data/*/progress.csv"
     ],
-    "commit": "403264c38e359419a9f4bec995006a1336535f87"
+    "commit": "3c1b922dc54939ad6435dbd98c8b5dc82da9e279"
   },
   "lab1": {
     "protocol": {

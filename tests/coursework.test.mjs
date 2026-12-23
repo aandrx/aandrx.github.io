@@ -69,6 +69,12 @@ test('coursework attribution avoids claiming scaffold or staff files as student 
   const lab4Staff = lab4.staffProvided.join(' ')
   assert.match(lab4Staff, /nn\.MSELoss\(\)/, 'Lab 4 attributes the MSE loss setup to the course')
   assert.match(lab4Staff, /torch\.optim\.Adam/, 'Lab 4 attributes the Adam setup to the course')
+  assert.ok(
+    lab4.limits.paras.join(' ').includes(
+      'one hidden layer of 32 units in the short run, and two hidden layers of 256 units each in the full run',
+    ),
+    'Lab 4 states the network shapes recorded in the saved checkpoints',
+  )
   for (const item of rrt.built.items) {
     assert.ok(!item.includes('rewire_goal'), `rrt built item must not mention staff rewire_goal: ${item}`)
     assert.ok(!item.includes('paths/') && !item.includes('.pkl'), `rrt built item must not claim staff paths: ${item}`)
@@ -589,6 +595,9 @@ test('every displayed coursework number is guarded by the metrics or an explicit
     // pose and odometry CSVs with 578 steps and 579 lines, and the LiDAR header
     // advertising 360 range columns.
     lab2Facts: [2000, 100, 578, 579, 360, 10, 5],
+    // Lab 4 hidden layer widths, read from the tensor shapes in the two saved
+    // policy checkpoints. The exact sentence is pinned in the attribution test.
+    lab4NetworkWidths: [32, 256],
   }
   const allowlist = new Set(Object.values(allowlistGroups).flat())
 
