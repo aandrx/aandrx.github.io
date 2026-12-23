@@ -51,7 +51,11 @@
     "next": {
       "postcss": "8.5.31"
     },
-    "postcss-selector-parser": "7.1.8"
+    "postcss-selector-parser": "7.1.8",
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.6"
+    }
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": "eslint --fix"
