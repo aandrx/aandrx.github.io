@@ -390,7 +390,7 @@
         "paras": [
           "Each run has one logged row only, at the single logged step. The training loss is the last minibatch's loss at that row, not an average over training or the best checkpoint, and there is no intermediate history, so the page cannot show a learning curve.",
           "Only one environment was run. Both runs use Ant-v4, and the other four expert datasets in the release were not evaluated.",
-          "The two runs differ in final logged loss and eval return, but the saved files do not record the full run configuration, so this is not a controlled comparison and the difference cannot be attributed to one changed setting. MuJoCo and torch were not available here, so I did not re-run training; the numbers are the recorded CSV values."
+          "The two runs differ in final logged loss and eval return, but the saved files do not record the full run configuration, so this is not a controlled comparison and the difference cannot be attributed to one changed setting. The saved checkpoints also show different networks: one hidden layer of 32 units in the short run, and two hidden layers of 256 units each in the full run. MuJoCo and torch were not available here, so I did not re-run training; the numbers are the recorded CSV values."
         ]
       },
       "table": {
