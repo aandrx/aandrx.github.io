@@ -15,10 +15,22 @@
 
 The global Next optimizer remains disabled. These remote assets do not need another resize service. Local Home/About images keep their existing Next Image behavior.
 
+## Where the files live
+
+Originals stay in the private `portfolio-resources` repository under `images/<folder>/`. Pushing changes there to `main` runs its GitHub Actions workflow, which converts them to WebP with sharp and copies the results to the public R2 bucket. Only the resized files are public. Their names are always:
+
+`<origin>/<folder>/<filename>-720w.webp` and `<origin>/<folder>/<filename>-1920w.webp`
+
+- The workflow only processes folders changed by the **last commit** of a push. After pushing several commits at once, run it by hand from the Actions tab with the folder name. The manual run also has a dry-run option.
+- A photo narrower than 1920px gets no 1920w file, so export originals at least that wide. Folder names cannot contain spaces.
+- A photo that fails to convert is only logged and the run can still pass, so check that both URLs open.
+- The upload never deletes anything from R2. Remove retired files there by hand.
+- To serve the bucket from a custom domain, follow the R2 step under Optional integrations in the README.
+
 ## Publishing and curation
 
-1. Upload the 720w and 1920w variants to the registered R2 bucket.
-2. Add their folder/filenames to `src/data/image-sources.json`.
+1. Push the originals to `portfolio-resources` and wait for its workflow to upload the 720w and 1920w variants.
+2. Add their folder and filenames, without the extension or size suffix, to `src/data/image-sources.json`. Uploading alone does not change the site.
 3. Set page selections in their `src/app/photo/works/.../page.tsx` files. Set feed selection, order, independent cover and text in `src/data/feed-posts.json`.
 4. Run `npm run images:generate` and `npm test` before deploying.
 
@@ -36,7 +48,7 @@ The generator samples the same variant and uses the same scoring rules as the pr
 
 ## Component responsibilities
 
-- `ProjectGallery`: shared server-rendered page structure; no image-preloading effect. It normalizes descriptions into plain paragraph strings before the client boundary, so streamed React child elements cannot be omitted by client-side text extraction.
+- `ProjectGallery`: shared server-rendered page structure and styles (`project-gallery.css`); no image-preloading effect. It normalizes descriptions into plain paragraph strings before the client boundary, so streamed React child elements cannot be omitted by client-side text extraction.
 - `PortfolioImage`: responsive variants, nearby eligibility, independent fade, failure/retry, and early/cached-load recovery.
 - `FeedGallery`: accessible thumbnail buttons and selected post; portals the dialog outside the background.
 - `FeedCarousel`: local navigation/pointer state, fixed filmstrip geometry, lookahead, resize handling, focus containment/return, inert background and scroll locking.
@@ -45,6 +57,12 @@ The generator samples the same variant and uses the same scoring rules as the pr
 Native image requests already in flight cannot always be canceled reliably. The implementation stops scheduling distant photos, unmounts pending slide images when leaving their window, and disposes the carousel on close. There are no abandoned remote-analysis requests to cancel.
 
 `/api/post-colors` remains a compatibility endpoint for registered assets. It combines published histograms without fetching any URLs. Unknown origins/assets, excessively large bodies and lists over 64 URLs are rejected. It does not require a process-local cache or sharp on the request path.
+
+## When a photo does not load
+
+1. Open its 720w and 1920w URLs directly. A 404 means the upload did not happen or the folder or filename does not match exactly, including capitals and any `-Edit` suffix.
+2. If only the site fails, check that the photo is registered in `image-sources.json` and rerun `npm run images:generate`. Unregistered photos raise an error instead of rendering.
+3. If an old version shows after replacing a file, rerun the generator with `--refresh`, as described above.
 
 ## Verification
 
