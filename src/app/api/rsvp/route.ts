@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
       // Only the operator can issue an edit token to the address on record.
       await db.eventRSVP.createMany({ data: { ...data, eventId, email, pending: true }, skipDuplicates: true })
     }
-    return ack('RSVP request received. Email confirmation is required for new registrations.')
+    // One reply for both cases: accurate for a repeat request without revealing who is registered.
+    return ack('RSVP request received. New registrations need email confirmation. If you already have an RSVP for this event, it has not been changed. Contact the organizer to change it.')
   } catch (error) {
     return formError(error, 'Failed to submit RSVP. Please try again.')
   }

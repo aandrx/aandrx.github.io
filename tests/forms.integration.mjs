@@ -52,6 +52,7 @@ test('production form routes persist, protect, aggregate and throttle submission
   const ack = await newRsvp.json()
   assert.equal(ack.editToken, undefined)
   assert.equal(ack.id, undefined)
+  assert.match(ack.message, /already have an RSVP for this event, it has not been changed/)
   assert.deepEqual(await (await post('rsvp', { ...rsvp, attending: 'NO' })).json(), ack)
   const pending = await db.eventRSVP.findFirstOrThrow({ where: { eventId } })
   assert.equal(pending.attending, 'YES')
@@ -64,6 +65,9 @@ test('production form routes persist, protect, aggregate and throttle submission
   } })
   assert.equal((await post('rsvp', rsvp, 'x'.repeat(43))).status, 403)
   assert.equal((await post('rsvp', rsvp, editToken)).status, 201)
+  assert.deepEqual(await totals(), { attendingCount: 1, totalGuests: 3 })
+  // A repeat without the token gets the same reply and cannot alter or uncount a confirmed guest.
+  assert.deepEqual(await (await post('rsvp', { ...rsvp, attending: 'NO', guestCount: 1 })).json(), ack)
   assert.deepEqual(await totals(), { attendingCount: 1, totalGuests: 3 })
   assert.equal((await post('rsvp', { ...rsvp, attending: 'NO' }, editToken)).status, 201)
   assert.deepEqual(await totals(), { attendingCount: 0, totalGuests: 0 })

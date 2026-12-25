@@ -40,4 +40,24 @@ test('independent instances share encrypted rotated Spotify credentials', async 
   assert.equal((await load(b, 'access-1')).value, 'access-2')
   assert.deepEqual(inputs, [seed, 'replacement-1'])
   assert.equal((await load(b, 'access-1')).value, 'access-2')
+
+  // Spotify rotates the token, then the database transaction fails to commit.
+  const lostSeed = randomUUID()
+  const used = []
+  const rotate = async token => {
+    used.push(token)
+    return { refreshToken: 'rotated-' + used.length, value: 'token-' + used.length, expiresAt: Date.now() + 3600000 }
+  }
+  const failing = {
+    $executeRaw: (...args) => b.$executeRaw(...args),
+    spotifyCredential: b.spotifyCredential,
+    $transaction: (work, options) => b.$transaction(async tx => {
+      await work(tx)
+      throw new Error('commit failed')
+    }, options),
+  }
+  assert.equal((await sharedSpotifyToken(failing, key, 'test', lostSeed, undefined, rotate)).value, 'token-1')
+  assert.equal((await sharedSpotifyToken(b, key, 'test', lostSeed, undefined, rotate)).value, 'token-1')
+  assert.equal((await sharedSpotifyToken(b, key, 'test', lostSeed, 'token-1', rotate)).value, 'token-2')
+  assert.deepEqual(used, [lostSeed, 'rotated-1'], 'the replacement survives a failed save')
 })

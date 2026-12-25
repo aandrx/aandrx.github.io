@@ -28,16 +28,33 @@ export async function sharedSpotifyToken(
   if (!/^[a-f0-9]{64}$/i.test(encryptionKey)) throw new Error('Invalid Spotify storage key')
   const key = Buffer.from(encryptionKey, 'hex')
   const id = createHash('sha256').update(JSON.stringify([clientId, initialToken])).digest('hex')
+  await db.$executeRaw`INSERT INTO "SpotifyCredential" ("id", "updatedAt")
+    VALUES (${id}, NOW()) ON CONFLICT ("id") DO NOTHING`
+  let previous: string | null = null
+  let fresh: Tokens | undefined
   return db.$transaction(async (tx) => {
-    await tx.$executeRaw`INSERT INTO "SpotifyCredential" ("id", "updatedAt")
-      VALUES (${id}, NOW()) ON CONFLICT ("id") DO NOTHING`
     // Only one instance can refresh this authorization at a time.
     const [row] = await tx.$queryRaw<{ ciphertext: string | null }[]>`
       SELECT "ciphertext" FROM "SpotifyCredential" WHERE "id" = ${id} FOR UPDATE`
+    previous = row.ciphertext
     const cached = row.ciphertext ? open(row.ciphertext, key, id) : null
     if (cached && cached.value !== rejected && cached.expiresAt > Date.now() + 30_000) return cached
-    const tokens = await refresh(cached?.refreshToken ?? initialToken)
-    await tx.spotifyCredential.update({ where: { id }, data: { ciphertext: seal(tokens, key, id) } })
-    return tokens
-  }, { timeout: 10_000 })
+    fresh = await refresh(cached?.refreshToken ?? initialToken)
+    await tx.spotifyCredential.update({ where: { id }, data: { ciphertext: seal(fresh, key, id) } })
+    return fresh
+  }, { timeout: 10_000 }).catch(async (error) => {
+    if (!fresh) throw error
+    // Spotify may have retired the old token, so a failed save must not discard its replacement.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        // Matching the value read above leaves a newer save by another instance alone.
+        await db.spotifyCredential.updateMany({ where: { id, ciphertext: previous }, data: { ciphertext: seal(fresh, key, id) } })
+        return fresh
+      } catch {
+        if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 200 * attempt))
+      }
+    }
+    console.warn('Spotify replacement token could not be saved. Reauthorize if playback stops.')
+    return fresh
+  })
 }

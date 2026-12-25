@@ -38,7 +38,7 @@ The registration migration leaves existing subscriptions and RSVPs intact. It ch
 
 Leave `RSVP_EVENT_IDS` empty between events. Set it to the comma-separated IDs accepting new registrations. Counts and token-authorized edits remain available for closed events. Public routes allow ten validated submissions per minute per form and client IP. The contact form uses the address for the expiring counter and omits it from new messages.
 
-New newsletter subscriptions are inactive. New RSVPs wait for confirmation and do not count toward attendance. Both APIs acknowledge duplicate submissions without overwriting records or returning ownership credentials. There is no automatic email sender.
+New newsletter subscriptions are inactive. New RSVPs wait for confirmation and do not count toward attendance. Both APIs acknowledge duplicate submissions without overwriting records or returning ownership credentials. The RSVP reply tells repeat visitors that an existing RSVP has not changed and to contact the organizer. There is no automatic email sender.
 
 1. Review pending records in the private database. New newsletter requests have `isActive = false` and no unsubscribe date. Respect prior opt-outs.
 2. In a private terminal connected to the intended database, run `node --env-file=.env.local scripts/issue-form-token.mjs rsvp RECORD_ID` or use `newsletter` in place of `rsvp`. Deliver the token privately to the address reported by the command. Reissuing a token invalidates its predecessor.
