@@ -1,5 +1,4 @@
 import { collectionMetadata } from '@/lib/photo-collections'
-import './wingspan.css'
 import ProjectGallery from '@/components/ProjectGallery'
 
 const groups = [
@@ -14,7 +13,7 @@ export const metadata = collectionMetadata('wingspan')
 
 export default function WingspanPage() {
   return (
-    <ProjectGallery title="Wingspan" layoutClass="wingspan-layout" images={images}>
+    <ProjectGallery title="Wingspan" images={images}>
       <p>Wingspan begins in transit, in those in-between hours when terminals blur into runways and every window becomes a moving frame. The work follows motion more than destination, tracing the quiet choreography of departures, crossings, and returns.</p>
       <p>These photographs were made across separate trips, but they share the same impulse: to hold onto brief alignments of weather, light, and distance before they dissolve. Aircraft, streets, and open sky each become different ways of measuring time.</p>
       <p>What interests me most is the tension between scale and intimacy. A plane can dominate the horizon one moment, then vanish into a line of cloud, while a face in a station or a reflection in a window can carry the same sense of vastness.</p>

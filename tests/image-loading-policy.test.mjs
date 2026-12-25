@@ -46,7 +46,7 @@ test('supported gallery and image JSX is allowed in a route', async () => {
 
     export default function Page() {
       return (
-        <ProjectGallery title="Example" layoutClass="example-layout" images={[]}>
+        <ProjectGallery title="Example" images={[]}>
           <Image src="/example.webp" alt="Example" width={100} height={100} />
           <PortfolioImage src="folder/example" alt="Example" />
         </ProjectGallery>
@@ -82,7 +82,6 @@ test('Project Three uses ProjectGallery and no longer probes images before rende
   assert.doesNotMatch(source, /\bimageDimensions\b/)
   assert.doesNotMatch(source, /^['"]use client['"]/m)
 
-  assert.match(source, /import '\.\/project-three\.css'/)
   assert.match(source, /import ProjectGallery from '@\/components\/ProjectGallery'/)
-  assert.match(source, /<ProjectGallery title="Project Three" layoutClass="project-three-layout"/)
+  assert.match(source, /<ProjectGallery title="Project Three" images=/)
 })

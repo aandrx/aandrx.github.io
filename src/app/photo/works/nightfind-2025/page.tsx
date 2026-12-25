@@ -1,5 +1,4 @@
 import { collectionMetadata } from '@/lib/photo-collections'
-import './nightfind-2025.css'
 import ProjectGallery from '@/components/ProjectGallery'
 
 const groups = [
@@ -13,7 +12,7 @@ export const metadata = collectionMetadata('nightfind-2025')
 
 export default function Nightfind2025Page() {
   return (
-    <ProjectGallery title="Nightfind 2025" layoutClass="nightfind-2025-layout" images={images}>
+    <ProjectGallery title="Nightfind 2025" images={images}>
       <p>A continuation of Nightfind, now with sharper contrast and quieter streets.</p>
       <p>Moving between corners of light, waiting for brief moments to settle into frame.</p>
       <p>The routine stayed the same: walk, pause, adjust settings, and follow the night until it opens up.</p>
