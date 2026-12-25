@@ -34,6 +34,11 @@ try {
   await expectRedirect('/works/', '/photo/works/')
   await expectRedirect('/works/wingspan/', '/photo/works/wingspan/')
   await expectRedirect('/works/nightfind-2026/', '/photo/works/nightfind-2026/')
+  for (const slug of ['nightfind-2026', 'project-one', 'project-two', 'project-three', 'project-five']) {
+    const response = await fetch(`${baseURL}/photo/works/${slug}/`, { redirect: 'manual' })
+    assert.equal(response.status, 307)
+    assert.equal(new URL(response.headers.get('location'), baseURL).pathname, '/photo/works/')
+  }
   await expectRedirect('/coursework/', '/projects/')
   await expectRedirect('/coursework/lab1-instance-segmentation/', '/projects/lab1-instance-segmentation/')
   await expectRedirect('/coursework/lab2-particle-filter/', '/projects/lab2-particle-filter/')
@@ -56,7 +61,6 @@ try {
     '/photo/contact/',
     '/photo/works/',
     '/photo/works/wingspan/',
-    '/photo/works/nightfind-2026/',
     '/sitemap.xml',
     '/robots.txt',
   ]) {

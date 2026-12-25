@@ -49,11 +49,11 @@ export default function ActivityLab() {
           <>
             <div className="lab-meta">
               <span>{data.login} on GitHub</span>
-              <span>Last 90 days</span>
+              <span>{data.source === 'fixture' ? 'Saved snapshot' : 'Last 90 days'}</span>
               <span>Updated {new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' }).format(new Date(data.generatedAt))}</span>
             </div>
 
-            <ContributionMap calendar={data.calendar} />
+            <ContributionMap calendar={data.calendar} events={data.mapEvents ?? data.events} />
 
             <div className="lab-lower">
               <FocusGraph

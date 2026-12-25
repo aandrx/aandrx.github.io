@@ -16,7 +16,7 @@ const output = ts.transpileModule(source, {
 }).outputText
 const modulePath = path.join(tempDirectory, 'github-activity.mjs')
 writeFileSync(modulePath, output)
-const { buildActivity } = await import(pathToFileURL(modulePath).href)
+const { buildActivity, getFixtureActivity } = await import(pathToFileURL(modulePath).href)
 
 after(() => rmSync(tempDirectory, { recursive: true, force: true }))
 
@@ -93,6 +93,7 @@ test('private contributions are counted but never named or linked', () => {
   assert.equal(privateActivity.commits, 3)
   assert.equal(privateActivity.pullRequests, 1)
   assert.equal(data.events.some((event) => event.repo.includes('secret')), false)
+  assert.ok(data.mapEvents.every((event) => !event.isPrivate && !event.repo.includes('secret')))
   assert.doesNotMatch(JSON.stringify(data), /aandrx\/secret|Secret change/)
   assert.equal(data.calendar.totalContributions, 5)
   assert.equal(data.calendar.weeks.flatMap((week) => week.days).some((day) => day.date === '2026-11-05'), false)
@@ -158,4 +159,14 @@ test('activity follows GitHub page cursors for totals and month buckets', async 
   const repo = result.repositories.find((r) => r.name === publicRepo.nameWithOwner)
   assert.equal(repo.issues, 101)
   assert.equal(repo.months['2026-11'], 102)
+})
+
+test('map retains public days outside the balanced timeline', () => {
+  const fixture = JSON.parse(readFileSync(new URL('../src/data/github-activity-fixture.json', import.meta.url)))
+  const data = getFixtureActivity(getFixtureActivity(fixture))
+  assert.deepEqual(data.mapEvents, fixture.events.filter((event) => !event.isPrivate))
+  assert.ok(data.events.length < data.mapEvents.length)
+  for (const day of ['2026-10-28', '2026-11-03']) {
+    assert.ok(data.mapEvents.some(event => event.occurredAt.startsWith(day)))
+  }
 })

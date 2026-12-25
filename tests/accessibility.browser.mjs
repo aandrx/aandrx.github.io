@@ -58,6 +58,23 @@ try {
         if (route !== '/lab/recent-work/') {
           assert.ok(await page.$eval('.skip-link', link => document.querySelector(link.hash) !== null), `${route} skip destination`)
         }
+        if (route === '/photo/') {
+          const sidebar = await page.$eval('.sidebar', node => {
+            const items = [...node.querySelectorAll('.nav-item')]
+            return {
+              labels: items.map(item => item.textContent.trim()),
+              vertical: items.every((item, index) => !index ||
+                item.getBoundingClientRect().top >= items[index - 1].getBoundingClientRect().bottom),
+              extraLinks: node.querySelectorAll('.portfolio-return, a[href="/photo/works"], a[href="/photo/works/"]').length,
+              arrow: getComputedStyle(items[0], '::after').content,
+            }
+          })
+          assert.deepEqual(sidebar, {
+            labels: ['Works', 'Feed', 'About', 'Contact'], vertical: true, extraLinks: 0, arrow: 'none',
+          }, `compact photography navigation at ${width}px`)
+          const printWidth = await page.$eval('.photo-home img', image => image.getBoundingClientRect().width)
+          assert.ok(Math.abs(printWidth - (width === 390 ? width - 40 : 573.244)) < 1, 'original photography print width')
+        }
         await page.addScriptTag({ path: axePath })
         const violations = await page.evaluate(async () => {
           const result = await axe.run(document, {

@@ -255,12 +255,12 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
     ])
   }
   assert.deepEqual(lab1.table.foot, [
-    'Mean',
-    fixed(hard.custom.mean_pq, 3),
-    fixed(hard.baseline.mean_pq, 3),
-    String(hard.custom.tp),
-    String(hard.custom.fp),
-    String(hard.custom.fn),
+    'Summary',
+    `${fixed(hard.custom.mean_pq, 3)} mean`,
+    `${fixed(hard.baseline.mean_pq, 3)} mean`,
+    `${hard.custom.tp} total`,
+    `${hard.custom.fp} total`,
+    `${hard.custom.fn} total`,
   ])
 
   const bestCaption = lab1.figures[0].caption

@@ -10,13 +10,14 @@ const browser = await puppeteer.connect({ browserWSEndpoint: process.env.BROWSER
 const context = await browser.createBrowserContext()
 const page = await context.newPage()
 const feedSource = JSON.parse(await readFile(new URL('../src/data/feed-posts.json', import.meta.url), 'utf8'))
-const expectedFeedLabels = feedSource.map(post => `Open ${post.alt}, ${post.filenames.length} photos`)
+const expectedFeedLabels = feedSource.map(post => `Open ${post.label || post.alt}, ${post.filenames.length} photos`)
 const errors = []
 const interruptedDecodes = []
 const analysisRequests = []
 const imageFailures = []
+const imageOrigin = process.env.NEXT_PUBLIC_IMAGE_ORIGIN?.replace(/\/$/, '') || 'https://pub-a490d2e7f9254d579a1364365ba09b45.r2.dev'
 page.on('response', (response) => {
-  if (response.url().includes('.r2.dev/') && response.status() >= 400) imageFailures.push({ url: response.url(), status: response.status() })
+  if (response.url().startsWith(imageOrigin + '/') && response.status() >= 400) imageFailures.push({ url: response.url(), status: response.status() })
 })
 let hold = true
 let failPhoto = false
@@ -55,7 +56,7 @@ page.on('request', (request) => {
   }
   if (request.url().includes('/api/post-colors')) analysisRequests.push(request.url())
   if (failPhoto && request.url().includes('starrynight-2026-10-15/DSCF3413-Edit')) { request.abort().catch(() => {}); return }
-  if (request.url().includes('.r2.dev/')) {
+  if (request.url().startsWith(imageOrigin + '/')) {
     if (hold) { pending.push(request); return }
     deliverImage(request).catch((error) => errors.push(error.stack ?? error.message))
     return
@@ -518,19 +519,19 @@ try {
   await page.keyboard.press('Escape')
   console.log('PASS: mobile gallery has no horizontal overflow; carousel fits viewport and survives desktop resizing')
 
-  for (const [route, count] of [['nightfind-2024', 19], ['nightfind-2025', 6], ['nightfind-2026', 3], ['starry-night-2025', 14], ['starry-night-2026', 13], ['lantern-fest-2026', 5], ['wingspan', 6]]) {
+  for (const [route, count] of [['nightfind-2024', 19], ['nightfind-2025', 6], ['starry-night-2025', 14], ['starry-night-2026', 13], ['lantern-fest-2026', 5], ['wingspan', 6]]) {
     await page.goto(`${baseUrl}/photo/works/${route}/`, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.portfolio-photo')
     assert.equal(await page.$$eval('.portfolio-photo', (photos) => photos.length), count, route)
   }
-  console.log('PASS: all seven project galleries preserve their image selections')
+  console.log('PASS: all six published galleries preserve their image selections')
   assert.deepEqual(errors, [])
   console.log('PASS: no application runtime errors')
   if (interruptedDecodes.length) console.log(`INFO: ${interruptedDecodes.length} native decode interruptions during the abort/navigation stress test`)
 
   const posts = JSON.parse(await readFile(new URL('../src/data/feed-posts.json', import.meta.url), 'utf8'))
   const palettes = JSON.parse(await readFile(new URL('../src/data/post-palettes.json', import.meta.url), 'utf8'))
-  const urls = posts[0].filenames.map((filename) => `https://pub-a490d2e7f9254d579a1364365ba09b45.r2.dev/${posts[0].folder}/${filename}-1920w.webp`)
+  const urls = posts[0].filenames.map((filename) => `${imageOrigin}/${posts[0].folder}/${filename}-1920w.webp`)
   const analysisStart = Date.now()
   const response = await fetch(`${baseUrl}/api/post-colors/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls }) })
   assert.equal(response.status, 200)

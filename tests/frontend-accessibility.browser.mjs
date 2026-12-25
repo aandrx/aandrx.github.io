@@ -12,12 +12,32 @@ try {
   assert.match(html, /<img\b[^>]*class="museum-poster"[^>]*src="\/museum\/works\//)
   assert.doesNotMatch(html, /<[^>]+class="museum-loading/)
   await page.evaluateOnNewDocument(() => {
+    const request = window.fetch.bind(window)
+    window.testTrack = { title: 'Temporary track', artist: 'Example', isPlaying: true }
+    window.fetch = (url, init) => url === '/api/spotify'
+      ? Promise.resolve(Response.json({ configured: true, track: window.testTrack }))
+      : request(url, init)
     const original = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
       return type.includes('webgl') ? null : original.call(this, type, ...args)
     }
   })
   await page.goto(site, {waitUntil: 'networkidle2'})
+  await page.waitForSelector('.museum-music-title')
+  await page.evaluate(() => {
+    window.testTrack = null
+    window.dispatchEvent(new Event('focus'))
+  })
+  await page.waitForFunction(() => document.querySelector('.museum-music-empty')?.textContent.includes('No recent track'))
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.museum-poster')
+    return img.currentSrc.includes('/works/720/') && img.naturalWidth === 720
+  })
+  assert.ok(await page.$$eval('.museum-gallery-controls button', buttons => buttons.length === 2 && buttons.every(button => {
+    const box = button.getBoundingClientRect()
+    return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth
+  })))
   const next = 'button[aria-label="Next photograph"]'
   await page.waitForSelector(next)
   const initial = await page.$eval('.museum-poster', image => image.src)
@@ -27,6 +47,7 @@ try {
     const image = document.querySelector('.museum-poster')
     return image.src !== src && image.naturalWidth > 0 && !image.hidden
   }, {}, initial)
+  await page.setViewport({ width: 1280, height: 900 })
   for (const selector of ['.museum-project-toggle', '#experience h2 button', '#organizations h2 button']) {
     await page.focus(selector)
     for (const key of ['Enter', 'Space']) {
@@ -74,6 +95,8 @@ try {
   assert.ok(await page.evaluate(() => document.activeElement.matches('a[href^="tel:"]')))
   await page.click('.contact-post button')
   await page.waitForSelector('dialog[open]')
+  assert.ok(await page.$$eval('.contact-field :is(input, textarea)', fields => fields.length === 4 && fields.every(field =>
+    parseFloat(getComputedStyle(field).fontSize) >= 16)), 'phone form text is large enough to avoid iOS focus zoom')
   await page.click('button[type="submit"]')
   await page.waitForFunction(() => document.activeElement.id === 'contact-name')
   const invalid = await page.$$eval('[aria-invalid="true"]', fields => fields.map(field => ({
@@ -103,7 +126,9 @@ try {
     assert.equal(await page.$eval('textarea', element => element.value.length), 8000)
   }
   await page.click('button[type="submit"]')
-  await page.waitForFunction(() => document.activeElement.textContent === 'Done')
+  await page.waitForFunction(() => document.activeElement.matches('.contact-close') &&
+    document.querySelector('dialog [role="status"]').textContent.includes('sent successfully'))
+  assert.equal(await page.$$eval('dialog button', buttons => buttons.length), 2, 'only close and send controls remain')
   assert.match(await page.$eval('dialog [role="status"]', element => element.textContent), /sent successfully/)
   const payloads = await page.evaluate(() => window.contactSubmissions)
   assert.equal(payloads.length, 3)
@@ -111,6 +136,10 @@ try {
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => !document.querySelector('dialog').open)
   assert.match(await page.evaluate(() => document.activeElement.textContent), /Send me a message/)
+  await page.goto(site + '/photo/works/wingspan/', {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.dynamic-columns .column.ie')
+  assert.ok(await page.$$eval('.dynamic-columns .column.ie', columns => columns.every(column =>
+    column.getBoundingClientRect().width >= innerWidth - 48)), 'phone collection text uses the full width')
   console.log('PASS: server-rendered gallery, fallback navigation, keyboard disclosures and accessible contact validation, retry and success')
 } finally {
   await context.close()

@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import type { MuseumItem } from '@/components/museum/museum-wall'
 import { FEED_DEFAULT, FEED_MORE, type FeedEntry } from '@/lib/feed-data'
 import { MORE_PROJECTS, PROJECTS, type ProjectItem } from '@/lib/project-data'
+import { wallImage, wallSizes } from '@/lib/wall-images'
 import SpotifyStatus from '@/components/museum/spotify-status'
 
 type GalleryItem = MuseumItem & { project: string; date: string }
@@ -23,15 +24,6 @@ const GALLERY: GalleryItem[] = [
     offsetY: 0,
   },
   {
-    image: '/museum/works/nightfind-2026.webp',
-    aspect: 1920 / 2688,
-    project: 'Nightfind 2026',
-    date: 'Oct 2026',
-    width: 1.177,
-    height: 1.62,
-    offsetY: 0,
-  },
-  {
     image: '/museum/works/nightfind-2025.webp',
     aspect: 1920 / 1371,
     project: 'Nightfind 2025',
@@ -44,7 +36,7 @@ const GALLERY: GalleryItem[] = [
     image: '/museum/works/nightfind-2024.webp',
     aspect: 1920 / 2688,
     project: 'Nightfind 2024',
-    date: 'Sep 2024',
+    date: 'Sep – Oct 2024',
     width: 1.253,
     height: 1.71,
     offsetY: 0,
@@ -216,7 +208,7 @@ const ORGANIZATIONS: ExperienceItem[] = [
   },
 ]
 
-const DEFAULT_GALLERY_INDEX = 4
+const DEFAULT_GALLERY_INDEX = GALLERY.findIndex((item) => item.project === 'Starry Night Trailer')
 
 function ProjectRow({ project }: { project: ProjectItem }) {
   const [open, setOpen] = useState(false)
@@ -225,10 +217,10 @@ function ProjectRow({ project }: { project: ProjectItem }) {
   return (
     <li className="museum-project">
       <div className="museum-project-head">
-        <a className="museum-project-link" href={project.repo} target="_blank" rel="noreferrer">
+        <Link className="museum-project-link" href={`/projects/${project.slug}/`}>
           <span className="museum-project-title">{project.title}{project.tag ? <span className="museum-project-tag">{project.tag}</span> : null}</span>
           <span className="museum-project-summary">{project.summary}</span>
-        </a>
+        </Link>
         <button
           className="museum-project-toggle"
           type="button"
@@ -242,7 +234,10 @@ function ProjectRow({ project }: { project: ProjectItem }) {
       </div>
       <div className={`museum-project-detail-wrap${open ? ' open' : ''}`} id={id} aria-hidden={!open}>
         <div>
-          <p className="museum-project-detail">{project.detail}</p>
+          <p className="museum-project-detail">
+            {project.detail}{' '}
+            <a href={project.repo} tabIndex={open ? 0 : -1} aria-label={`${project.title} repository on GitHub`}>Repository</a>
+          </p>
         </div>
       </div>
     </li>
@@ -484,13 +479,17 @@ export default function MuseumMockupPage() {
         .museum-poster { position: absolute; inset: 0; margin: auto; width: min(80%, 1050px); height: 70%; object-fit: contain; pointer-events: none; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, .48)); }
         .museum-stage[data-interactive="false"] .museum-canvas { opacity: 0; }
         .museum-stage:has(.museum-canvas:focus-visible) { outline: 2px solid currentColor; outline-offset: -4px; }
-        .museum-gallery-controls { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 8px; }
-        .museum-gallery-controls button { min-width: 44px; min-height: 32px; }
-        .mock-museum.is-at-bottom .museum-poster { visibility: hidden; }
+        .museum-gallery-controls { position: absolute; z-index: 2; inset: auto 0 35px; display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin-inline: auto; }
+        .museum-gallery-controls button { width: 44px; height: 44px; background: transparent; color: #555; border: 0; cursor: pointer; font-size: 19px; }
+        .museum-gallery-controls button:disabled { color: #aaa; cursor: default; }
+        .museum-gallery-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
         .museum-under { max-width: 960px; margin: 0 auto; }
-        .museum-caption { position: absolute; left: 0; right: 0; bottom: 35px; z-index: 2; text-align: center; pointer-events: none; transition: opacity .2s ease; }
+        .museum-caption { width: min(175px, 60vw); text-align: center; pointer-events: none; transition: opacity .2s ease; }
         .mock-museum.is-at-bottom .museum-caption,
         .mock-museum.is-past-stage .museum-caption { opacity: 0; }
+        .mock-museum.is-at-bottom .museum-poster,
+        .mock-museum.is-at-bottom .museum-gallery-controls:not(:focus-within),
+        .mock-museum.is-past-stage .museum-gallery-controls:not(:focus-within) { visibility: hidden; }
         .museum-caption strong { display: block; color: #000; font: 400 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
         .museum-caption span { display: block; color: #666; font: 400 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
         .museum-top-fade { position: fixed; top: 0; left: 0; z-index: 30; width: 100vw; height: 120px; background: linear-gradient(to bottom, #fff 0%, #fff 75%, rgba(255,255,255,0) 100%); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; }
@@ -596,7 +595,7 @@ export default function MuseumMockupPage() {
           .museum-lede { font-size: 21px; line-height: 1.15; letter-spacing: -.015em; }
           .museum-year { height: 18px; padding: 0 9px; font-size: 10px; }
           .museum-stage { height: 46vh; min-height: 280px; }
-          .museum-caption { bottom: 7px; }
+          .museum-gallery-controls { bottom: 7px; }
           .museum-scroll-hint, .museum-top-hint, .museum-top-fade { display: none; }
           .museum-experience-row { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; }
           .museum-experience-row p { grid-column: 1 / -1; grid-row: 2; }
@@ -650,11 +649,21 @@ export default function MuseumMockupPage() {
       </section>
 
       <section className="museum-stage" aria-label="Gallery wall" data-interactive={galleryReady} data-count={GALLERY.length}>
-        <Image className="museum-poster" src={selectedItem.image} alt="" width={1920} height={Math.round(1920 / selectedItem.aspect)} priority hidden={galleryReady} />
+        <picture>
+          {wallSizes.map(({ media, width }) => (
+            <source key={width} media={media} srcSet={wallImage(selectedItem.image, width)} />
+          ))}
+          <Image className="museum-poster" src={selectedItem.image} alt="" width={1920} height={Math.round(1920 / selectedItem.aspect)} loading="eager" fetchPriority="high" hidden={galleryReady} />
+        </picture>
         <MuseumWall items={GALLERY} selected={selected} onSelect={setSelected} reduced={reduced} onReady={setGalleryReady} />
-        <div className="museum-caption" aria-live="polite">
-          <strong>{selectedItem.project}</strong>
-          <span>{selectedItem.date}</span>
+        <div className="museum-gallery-controls">
+          <button type="button" aria-label="Previous photograph" disabled={selected === 0} onClick={() => setSelected(selected - 1)}>←</button>
+          <div className="museum-caption" aria-live="polite" aria-atomic="true">
+            <strong>{selectedItem.project}</strong>
+            <span>{selectedItem.date}</span>
+            <span className="sr-only">{selected + 1} of {GALLERY.length}</span>
+          </div>
+          <button type="button" aria-label="Next photograph" disabled={selected === GALLERY.length - 1} onClick={() => setSelected(selected + 1)}>→</button>
         </div>
       </section>
 

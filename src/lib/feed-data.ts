@@ -88,9 +88,8 @@ export const FEED_POSTS: FeedPost[] = [
     date: 'Jul 2026',
     dateTime: '2026-07-01',
     body: [
-      'HarmonyAPI searches a set of healthcare papers and returns ranked passages. The API has one job: accept a query and return passages with enough context to check the source.',
-      'The response keeps the passage, the paper title, and the rank close together, so a caller can display a result without another lookup.',
-      'The endpoint returns the evidence once. It does not return a second copy in a different shape.',
+      'HarmonyAPI started as a hackathon project for searching healthcare literature. A query brings back studies from PubMed, an analysis, and a count of the results.',
+      'Keeping the studies separate from the generated summary gives the reader a way back to the papers behind the answer.',
     ],
     links: [{ label: 'HarmonyAPI repository', href: 'https://github.com/aandrx/harmonyAPI' }],
   },
@@ -101,8 +100,8 @@ export const FEED_POSTS: FeedPost[] = [
     dateTime: '2026-06-01',
     body: [
       'Sophitia is a small After Effects ScriptUI panel from 2023. It collects one-click layer helpers: adjustment-layer spans, null parenting, time remap, and single-frame adjustment layers.',
-      'The panel exists as one .jsx file and three commits. It is a dormant script, not a web project, and it stays in the history because the layer workflow is still reusable.',
-      'The repository stays public as a reference. It is dormant, not a polished product, and the adaptation from an earlier script still needs its provenance and license resolved.',
+      'The entire panel fits in one .jsx file. I keep it around as a reference for those layer shortcuts.',
+      'Development stopped in 2023. The script adapts earlier work, and its attribution and licensing still need review before reuse.',
     ],
     links: [{ label: 'Sophitia repository', href: 'https://github.com/aandrx/sophitia' }],
   },
@@ -129,7 +128,7 @@ export const FEED_POSTS: FeedPost[] = [
     body: [
       'Wingspan began in transit. The empty rooms in the set are airport terminals, concourses, and streets between flights, with the frame set by whatever the trip made available.',
       'Most frames were made while waiting: before a flight, after landing, or beside a window. The camera points away from the center of the action, toward the frames around it.',
-      'The collection is made from trips in November 2024, January 2025, June 2026, and January 2026. The dates are part of the work because the light and the routes changed between them.',
+      'The first photographs date to November 2024. The dates matter to me because the light and the routes change from trip to trip.',
     ],
     links: [{ label: 'Wingspan collection', href: '/photo/works/wingspan/' }],
   },

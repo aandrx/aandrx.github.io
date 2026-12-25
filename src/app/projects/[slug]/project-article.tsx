@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { FEED_POSTS } from '@/lib/feed-data'
 import type { ProjectItem } from '@/lib/project-data'
 import ProjectsTop from '../projects-top'
 import '../../feed/feed.css'
@@ -10,6 +11,7 @@ type Props = {
 }
 
 export default function ProjectArticle({ project, next }: Props) {
+  const related = FEED_POSTS.filter((post) => post.links?.some((link) => link.href === project.repo))
   return (
     <main className="feed-page feed-article" data-project-article={project.slug}>
       <ProjectsTop />
@@ -22,12 +24,13 @@ export default function ProjectArticle({ project, next }: Props) {
 
         <div className="feed-body">
           <p>{project.detail}</p>
-          <p>More project notes, demos, and photographs will be added here.</p>
+          {project.note && <p>{project.note}</p>}
         </div>
 
         <div className="feed-related" aria-label="Related links">
           <span>Related</span>
           <a href={project.repo} target="_blank" rel="noreferrer" title="Opens in a new tab">Repository</a>
+          {related.map((post) => <Link key={post.slug} href={`/feed/${post.slug}/`}>{post.title}</Link>)}
         </div>
 
         <footer className="feed-article-foot">

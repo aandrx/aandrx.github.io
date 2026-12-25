@@ -411,6 +411,7 @@ export function buildActivity(
     repositories: [...repositories.values()]
       .sort((a, b) => b.total - a.total || b.commits - a.commits)
       .map(({ privateKey: _privateKey, ...repository }) => repository),
+    mapEvents: events,
     events: selectBalancedEvents(events, EVENT_LIMIT),
   }
 }
@@ -528,6 +529,7 @@ async function githubEvents(login: string, token: string): Promise<RestEvent[]> 
 export function getFixtureActivity(fallback: ActivityData): ActivityData {
   return {
     ...fallback,
+    mapEvents: fallback.mapEvents ?? fallback.events.filter((event) => !event.isPrivate),
     events: selectBalancedEvents(fallback.events, EVENT_LIMIT),
   }
 }

@@ -1223,28 +1223,11 @@ body:has(.horizontal-page-container) {
 #main-content { scroll-margin-block-start: 16px; }
 .layout .title.section { width: fit-content; }
 .sidebar :is(a, button):focus-visible { outline-offset: -2px; }
-.sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
-  min-height: 26px;
-  line-height: 26px;
-}
-.portfolio-return {
-  display: inline-block;
-  line-height: 26px;
-  margin-bottom: 14px;
-  color: #555;
-}
-.sidebar button[aria-expanded]::after {
-  display: inline-block;
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin: 0 0 2px 8px;
-  border: solid currentColor;
-  border-width: 0 1px 1px 0;
-  transform: rotate(45deg);
-}
-.sidebar button[aria-expanded="true"]::after {
-  transform: rotate(225deg);
+
+/* Keep the original type and first baseline, with 24px targets for adjacent rows. */
+.layout:not(.not-found) .sidebar nav { margin-top: 39px; }
+.layout:not(.not-found) .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
+  line-height: 24px;
   margin-bottom: 0;
 }
 
@@ -1262,30 +1245,57 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
 .photo-index .project-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .photo-index .project-item:focus-visible .project-title { text-decoration: underline; }
 
+/* Retain the extra routes and wider controls on the error page only. */
+.not-found .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
+  min-height: 26px;
+  line-height: 26px;
+}
+.portfolio-return {
+  display: inline-block;
+  line-height: 26px;
+  margin-bottom: 14px;
+  color: #555;
+}
+.not-found .sidebar button[aria-expanded]::after {
+  display: inline-block;
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 0 2px 8px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.not-found .sidebar button[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
+
 @media (max-width: 768px) {
-  .layout .sidebar {
+  .not-found .sidebar {
     padding: 10px 20px 6px;
     font-size: 14px;
   }
   .portfolio-return { margin: 0; line-height: 36px; }
-  .sidebar nav {
+  .not-found .sidebar nav {
     display: grid;
     grid-template-columns: repeat(4, auto);
     justify-content: space-between;
     align-items: center;
   }
-  .sidebar nav > div { display: contents; }
-  .sidebar #works-submenu {
+  .not-found .sidebar nav > div { display: contents; }
+  .not-found .sidebar #works-submenu {
     grid-area: 2 / 1 / auto / -1;
     margin-left: 0;
   }
-  .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
+  .not-found .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
     min-height: 40px;
     font-size: 14px;
     line-height: 40px;
   }
-  .layout:has(.sidebar) #container { padding-top: 32px !important; }
-  .layout .post .info .title.section { font-size: 16px; margin-bottom: 24px; }
+  .not-found .main-content { padding: 32px 20px 40px; }
+
+  /* Collection descriptions use the full width on phones. */
   .layout #container .post .content:has(.dynamic-columns) {
     float: none;
     width: 100%;
@@ -1303,5 +1313,4 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
     line-height: 1.6;
     margin-bottom: 16px;
   }
-  .photo-index .main-content { padding: 32px 20px 40px; }
 }

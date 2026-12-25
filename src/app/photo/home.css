@@ -3,13 +3,14 @@
 html:has(.photo-home),
 body:has(.photo-home) {
   overflow-y: auto;
+  scrollbar-color: #888 #e0e0e0;
 }
 
 .photo-home.layout {
   width: 100%;
   height: auto;
   max-height: none;
-  min-height: 100svh;
+  min-height: calc(100vh - 55px);
 }
 
 .photo-home #container {
@@ -39,7 +40,7 @@ body:has(.photo-home) {
 
 @media (max-width: 768px) {
   .photo-home #container {
-    padding: 32px 20px 40px;
+    padding: 80px 20px 40px;
     min-height: 0;
   }
 

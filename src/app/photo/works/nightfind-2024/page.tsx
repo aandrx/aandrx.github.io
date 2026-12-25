@@ -1,3 +1,4 @@
+import { collectionMetadata } from '@/lib/photo-collections'
 import './nightfind-2024.css'
 import ProjectGallery from '@/components/ProjectGallery'
 
@@ -12,15 +13,14 @@ const images = groups.flatMap(({ folder, filenames }, groupIndex) => filenames.m
   separator: groupIndex > 0 && index === 0,
 })))
 
-export const metadata = { title: 'Nightfind 2024' }
+export const metadata = collectionMetadata('nightfind-2024')
 
 export default function Nightfind2024Page() {
   return (
     <ProjectGallery title="Nightfind 2024" layoutClass="nightfind-2024-layout" images={images}>
-      <p>Where I first started with working with nighttime photography.</p>
-      <p>Watching for exposure, thinking about composition, modifying settings, and steadying my hands.</p>
-      <p>It began as a soft practice for capturing the beauty of the night, but quickly became more routine as I hurried back to my dorm after late classes, or night-grind sessions. Today, this directly embodies what I hope to capture through my lens.</p>
-      <p>September 24-25, 2024</p>
+      <p>I started taking photographs at night on the walk back to my dorm after late classes and long study sessions.</p>
+      <p>I’d stop to check the exposure, steady my hands, and try the same frame again. After a while, looking for light became part of the walk.</p>
+      <p>September – October 2024</p>
     </ProjectGallery>
   )
 }
