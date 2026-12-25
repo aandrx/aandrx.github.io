@@ -95,6 +95,8 @@ try {
   assert.ok(await page.evaluate(() => document.activeElement.matches('a[href^="tel:"]')))
   await page.click('.contact-post button')
   await page.waitForSelector('dialog[open]')
+  assert.ok(await page.$$eval('.contact-field :is(input, textarea)', fields => fields.length === 4 && fields.every(field =>
+    parseFloat(getComputedStyle(field).fontSize) >= 16)), 'phone form text is large enough to avoid iOS focus zoom')
   await page.click('button[type="submit"]')
   await page.waitForFunction(() => document.activeElement.id === 'contact-name')
   const invalid = await page.$$eval('[aria-invalid="true"]', fields => fields.map(field => ({
@@ -134,6 +136,10 @@ try {
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => !document.querySelector('dialog').open)
   assert.match(await page.evaluate(() => document.activeElement.textContent), /Send me a message/)
+  await page.goto(site + '/photo/works/wingspan/', {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.dynamic-columns .column.ie')
+  assert.ok(await page.$$eval('.dynamic-columns .column.ie', columns => columns.every(column =>
+    column.getBoundingClientRect().width >= innerWidth - 48)), 'phone collection text uses the full width')
   console.log('PASS: server-rendered gallery, fallback navigation, keyboard disclosures and accessible contact validation, retry and success')
 } finally {
   await context.close()

@@ -165,3 +165,8 @@
 .contact-send { width: 100%; }
 .contact-send:disabled { background: #666; }
 .contact-dialog :focus-visible, .contact-open:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+/* Text below 16px makes iOS zoom the page when a field is focused. */
+@media (max-width: 768px) {
+  .contact-field input, .contact-field textarea { font-size: 16px; }
+}

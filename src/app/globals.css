@@ -1294,4 +1294,23 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
     line-height: 40px;
   }
   .not-found .main-content { padding: 32px 20px 40px; }
+
+  /* Collection descriptions use the full width on phones. */
+  .layout #container .post .content:has(.dynamic-columns) {
+    float: none;
+    width: 100%;
+    margin-right: 0;
+  }
+  .layout #container .dynamic-columns .column.ie {
+    float: none;
+    width: 100%;
+    max-width: 40rem;
+    min-height: 0;
+    margin-right: 0 !important;
+  }
+  .layout #container .dynamic-columns .column.ie p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
 }
