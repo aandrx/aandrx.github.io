@@ -39,6 +39,7 @@ model EventRSVP {
   dietaryRestrictions String?
   message             String?          @db.Text
   editTokenHash       String?
+  pending             Boolean          @default(false)
   confirmationSent    Boolean          @default(false)
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
@@ -54,7 +55,7 @@ model NewsletterSubscription {
   email             String    @unique
   name              String?
   preferences       String[] // ["new_work", "exhibitions", "blog"]
-  isActive          Boolean   @default(true)
+  isActive          Boolean   @default(false)
   confirmationHash  String?
   confirmationUntil DateTime?
   unsubscribeReason String?
@@ -97,4 +98,11 @@ model FormRateLimit {
   count     Int
 
   @@index([expiresAt])
+}
+
+// One encrypted record per Spotify authorization, independent of server lifetime.
+model SpotifyCredential {
+  id         String   @id
+  ciphertext String?
+  updatedAt  DateTime @updatedAt
 }

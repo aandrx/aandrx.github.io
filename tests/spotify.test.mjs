@@ -16,6 +16,9 @@ test('Spotify shares requests, honors backoff, serves recent tracks and stops on
     process.env[key] = 'fixture'
     t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old })
   }
+  const storageKey = process.env.SPOTIFY_STORAGE_KEY
+  delete process.env.SPOTIFY_STORAGE_KEY
+  t.after(() => { if (storageKey !== undefined) process.env.SPOTIFY_STORAGE_KEY = storageKey })
   let now = Date.now()
   t.mock.method(Date, 'now', () => now)
   const replies = [

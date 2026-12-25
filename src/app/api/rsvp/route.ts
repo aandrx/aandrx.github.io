@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPrismaClient } from '@/lib/prisma'
 import { eventIdSchema, rsvpFormSchema } from '@/lib/validations'
@@ -19,24 +18,26 @@ export async function POST(request: NextRequest) {
       SELECT id FROM "EventRSVP" WHERE "eventId" = ${eventId} AND lower(email) = lower(${email}) LIMIT 2
     `
     const token = ownerToken(request)
-    let id: string
-    let editToken: string | undefined
-    if (matches.length || request.headers.has('authorization')) {
+    const ack = (message: string) => NextResponse.json({ success: true, message }, {
+      status: 201, headers: { 'Cache-Control': 'no-store' },
+    })
+    if (request.headers.has('authorization')) {
       if (matches.length !== 1 || !token) throw new FormError(403, 'A valid RSVP edit token is required.')
-      id = matches[0].id
-      const changed = await db.eventRSVP.updateMany({ where: { id, editTokenHash: digest(token) }, data })
-      if (!changed.count) throw new FormError(403, 'A valid RSVP edit token is required.')
-    } else {
-      const events = (process.env.RSVP_EVENT_IDS ?? '').split(',').map((value) => value.trim())
-      if (!events.includes(eventId)) throw new FormError(400, 'This event is not accepting new RSVPs.')
-      editToken = randomBytes(32).toString('base64url')
-      const created = await db.eventRSVP.createManyAndReturn({
-        data: { ...data, eventId, email, editTokenHash: digest(editToken) }, skipDuplicates: true, select: { id: true },
+      const changed = await db.eventRSVP.updateMany({
+        where: { id: matches[0].id, editTokenHash: digest(token) },
+        data: { ...data, pending: false },
       })
-      if (!created.length) throw new FormError(409, 'An RSVP already exists. Use its edit token.')
-      id = created[0].id
+      if (!changed.count) throw new FormError(403, 'A valid RSVP edit token is required.')
+      return ack('RSVP updated.')
     }
-    return NextResponse.json({ success: true, message: 'RSVP submitted successfully!', id, editToken }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
+
+    const events = (process.env.RSVP_EVENT_IDS ?? '').split(',').map((value) => value.trim())
+    if (!events.includes(eventId)) throw new FormError(400, 'This event is not accepting new RSVPs.')
+    if (!matches.length) {
+      // Only the operator can issue an edit token to the address on record.
+      await db.eventRSVP.createMany({ data: { ...data, eventId, email, pending: true }, skipDuplicates: true })
+    }
+    return ack('RSVP request received. Email confirmation is required for new registrations.')
   } catch (error) {
     return formError(error, 'Failed to submit RSVP. Please try again.')
   }
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
     const parsed = eventIdSchema.safeParse(request.nextUrl.searchParams.get('eventId'))
     if (!parsed.success) throw new FormError(400, 'A valid eventId parameter is required.')
     const result = await getPrismaClient().eventRSVP.aggregate({
-      where: { eventId: parsed.data, attending: 'YES' },
+      where: { eventId: parsed.data, attending: 'YES', pending: false },
       _count: true,
       _sum: { guestCount: true },
     })
