@@ -29,20 +29,26 @@ The Next.js build generates its Prisma client and serves the existing API routes
 
 1. Rehearse on a disposable branch of the live database. For an existing database managed with `db push`, compare its schema with the pre-change schema from commit `59d0587`. Use `git show 59d0587:prisma/schema.prisma > /tmp/portfolio-baseline.prisma`, then `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel /tmp/portfolio-baseline.prisma --exit-code`. Investigate any difference or existing migration history before proceeding.
 2. For a matching existing database without migration history, run `npx prisma migrate resolve --applied 0_baseline` once. For an empty database, skip this step.
-3. Run `npx prisma migrate deploy` and verify the form flows on the branch. Before releasing the new application, repeat the verified procedure against the intended production database with a recovery point available. The form-controls migration adds nullable fields and a counter table. Rolling the app back can leave these additions in place. CI runs migrations only against its own PostgreSQL service.
-4. Set `RSVP_EVENT_IDS` to the comma-separated IDs accepting new registrations. Counts and token-authorized edits remain available for closed events. The public routes allow ten validated submissions per minute per form and client IP.
+3. Run `npx prisma migrate deploy` on the rehearsal branch and verify the form flows. Run `npm run db:check` with the direct `DATABASE_URL` exported. This reads migration status and compares the deployed schema with Prisma. Investigate pending migrations or drift before releasing.
+4. Confirm the production target and recovery point. Repeat the rehearsed rollout before deploying code that uses the new columns. CI checks both empty and seeded databases on its own PostgreSQL service. The build never runs production migrations.
+
+The registration migration leaves existing subscriptions and RSVPs intact. It changes the default for new subscriptions, adds an RSVP pending flag and creates storage for Spotify credentials. If rolling back to code that predates the pending flag, close registrations and check pending RSVPs first. Older code counts every affirmative RSVP.
 
 ### Form ownership
 
-New RSVPs return an `editToken` on creation. Save it and send it as `Authorization: Bearer TOKEN` when posting an edit. Duplicate newsletter signups preserve the original record. Reactivation and preference updates use the same bearer header with a single-use confirmation token valid for 30 minutes.
+Leave `RSVP_EVENT_IDS` empty between events. Set it to the comma-separated IDs accepting new registrations. Counts and token-authorized edits remain available for closed events. Public routes allow ten validated submissions per minute per form and client IP. The contact form uses the address for the expiring counter and omits it from new messages.
 
-For a legacy RSVP, lost edit token, or newsletter change, the site operator runs `node --env-file=.env.local scripts/issue-form-token.mjs rsvp RECORD_ID` or uses `newsletter` in place of `rsvp`. Deliver the token privately to the email address the command reports. Reissuing a token invalidates the previous one. Existing records that differ only by email casing require manual reconciliation before edits. No migration merges or deletes them.
+New newsletter subscriptions are inactive. New RSVPs wait for confirmation and do not count toward attendance. Both APIs acknowledge duplicate submissions without overwriting records or returning ownership credentials. The RSVP reply tells repeat visitors that an existing RSVP has not changed and to contact the organizer. There is no automatic email sender.
 
-Spotify credential expiry is reported in server logs. Renew with `npm run spotify:auth`, copy the value from the local callback page into the server-only refresh-token setting, and redeploy.
+1. Review pending records in the private database. New newsletter requests have `isActive = false` and no unsubscribe date. Respect prior opt-outs.
+2. In a private terminal connected to the intended database, run `node --env-file=.env.local scripts/issue-form-token.mjs rsvp RECORD_ID` or use `newsletter` in place of `rsvp`. Deliver the token privately to the address reported by the command. Reissuing a token invalidates its predecessor.
+3. The owner repeats the POST with the intended fields and the header `Authorization: Bearer TOKEN`. A newsletter token works once within 30 minutes. The first authorized RSVP confirms the registration. Its token also permits later edits. Use the same issuance procedure for legacy RSVPs or lost tokens. Reconcile records that differ only by email casing manually.
 
-### Image delivery
+### Optional integrations
 
-For R2, connect a custom domain to the existing bucket. Verify the same object paths and revision queries on the new HTTPS origin before setting `NEXT_PUBLIC_IMAGE_ORIGIN` and rebuilding. Leave the setting empty to use the original URLs. The metadata generator keeps stable source URLs. The app substitutes the delivery origin and accepts registered paths on either host.
+- Contact messages are saved with status `NEW`. To receive alerts, configure `CONTACT_NOTIFICATION_URL` with a private HTTPS webhook accepting JSON fields `text` and `id`. Only a generic alert and submission ID leave the app. Delivery runs after the response and retries transient failures twice. Deduplicate by ID and monitor the database if delivery fails.
+- Spotify uses the existing environment-only setup until `SPOTIFY_STORAGE_KEY` is configured. After migrating, set a private 32-byte key encoded as 64 hex characters in the server environment. Keep it separate from the database and stable across instances. The server then coordinates refreshes and stores encrypted tokens in PostgreSQL. Use separate authorizations for preview and production. A new authorization is required if the key is lost. Monitor the server logs for expiry or storage errors. Renew through `npm run spotify:auth`, replace the server-only refresh token and redeploy. Set a renewal reminder before six months.
+- For R2, connect a custom domain to the existing bucket. Verify the same object paths and revision queries on the new HTTPS origin before setting `NEXT_PUBLIC_IMAGE_ORIGIN` and rebuilding. Leave the setting empty to use the original URLs. The metadata generator keeps stable source URLs. The app substitutes the delivery origin and accepts registered paths on either host.
 
 ### Publishing photographs
 

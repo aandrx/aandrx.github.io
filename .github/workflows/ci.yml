@@ -70,6 +70,18 @@ jobs:
           npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
           node --test tests/*.integration.mjs
 
+      - name: Rehearse an upgrade with existing form data
+        env:
+          DATABASE_URL: postgresql://portfolio:test-only@127.0.0.1:5432/portfolio_upgrade_test
+          PGPASSWORD: test-only
+        run: |
+          createdb -h 127.0.0.1 -U portfolio -p 5432 portfolio_upgrade_test
+          psql -X "$DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/0_baseline/migration.sql -f tests/upgrade.sql
+          npx prisma migrate resolve --applied 0_baseline
+          npx prisma migrate deploy
+          npm run db:check
+          psql -X "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/verify-upgrade.sql
+
       - name: Build summary
         run: |
           echo "Build completed successfully!"

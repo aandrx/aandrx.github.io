@@ -10,8 +10,8 @@ export async function POST(request: NextRequest) {
     const findExisting = () => db.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM "NewsletterSubscription" WHERE lower(email) = lower(${email}) ORDER BY id LIMIT 2
     `
-    let existing = await findExisting()
-    let id = existing[0]?.id
+    const existing = await findExisting()
+    const id = existing[0]?.id
     if (request.headers.has('authorization')) {
       const token = ownerToken(request)
       if (!token || existing.length !== 1) throw new FormError(403, 'Invalid confirmation token.')
@@ -21,13 +21,12 @@ export async function POST(request: NextRequest) {
       })
       if (!result.count) throw new FormError(403, 'Invalid or expired confirmation token.')
     } else if (!id) {
-      const created = await db.newsletterSubscription.createManyAndReturn({
-        data: { email, name, preferences: preferences ?? ['new_work'] }, skipDuplicates: true, select: { id: true },
+      await db.newsletterSubscription.createMany({
+        data: { email, name, isActive: false, preferences: preferences ?? ['new_work'] },
+        skipDuplicates: true,
       })
-      if (!created.length) existing = await findExisting()
-      id = created[0]?.id ?? existing[0]?.id
     }
-    return NextResponse.json({ success: true, message: 'Newsletter request received.', id }, { status: 201 })
+    return NextResponse.json({ success: true, message: 'Newsletter request received.' }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     return formError(error, 'Failed to subscribe. Please try again.')
   }

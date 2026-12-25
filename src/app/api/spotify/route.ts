@@ -35,6 +35,7 @@ let nextPollAt = 0
 let pending: Promise<void> | undefined
 let authorizationExpired = false
 let rotatedRefreshToken: string | undefined
+let rejectedAccessToken: string | undefined
 
 function credentials() {
   return {
@@ -66,13 +67,35 @@ function checkRateLimit(response: Response) {
 
 async function accessToken(clientId: string, clientSecret: string, refreshToken: string) {
   if (tokenCache && tokenCache.expiresAt > Date.now() + 30_000) return tokenCache.value
+  const key = process.env.SPOTIFY_STORAGE_KEY
+  const refresh = (token: string) => exchangeToken(clientId, clientSecret, token)
+  if (key) {
+    const { getPrismaClient } = await import('@/lib/prisma')
+    const { sharedSpotifyToken } = await import('@/lib/spotify-credentials')
+    try {
+      tokenCache = await sharedSpotifyToken(getPrismaClient(), key, clientId, refreshToken, rejectedAccessToken, refresh)
+    } catch (error) {
+      if (!authorizationExpired) console.warn('Spotify shared token unavailable. Check storage configuration and refresh status.')
+      throw error
+    }
+  } else {
+    // Keep the original environment-only setup available until storage is configured.
+    const tokens = await refresh(rotatedRefreshToken ?? refreshToken)
+    rotatedRefreshToken = tokens.refreshToken
+    tokenCache = tokens
+  }
+  rejectedAccessToken = undefined
+  return tokenCache.value
+}
+
+async function exchangeToken(clientId: string, clientSecret: string, refreshToken: string) {
   const response = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: {
       Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
       'Content-Type': 'application/x-www-form-urlencoded',
     },
-    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rotatedRefreshToken ?? refreshToken }),
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }),
     cache: 'no-store',
     signal: AbortSignal.timeout(3500),
   })
@@ -86,9 +109,11 @@ async function accessToken(clientId: string, clientSecret: string, refreshToken:
   }
   const data = (await response.json()) as { access_token?: string; expires_in?: number; refresh_token?: string }
   if (!data.access_token) throw new Error('Spotify token missing')
-  if (data.refresh_token) rotatedRefreshToken = data.refresh_token
-  tokenCache = { value: data.access_token, expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000 }
-  return data.access_token
+  return {
+    value: data.access_token,
+    refreshToken: data.refresh_token || refreshToken,
+    expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
+  }
 }
 
 async function spotify(path: string, token: string) {
@@ -98,7 +123,10 @@ async function spotify(path: string, token: string) {
     signal: AbortSignal.timeout(3500),
   })
   checkRateLimit(response)
-  if (response.status === 401) tokenCache = null
+  if (response.status === 401) {
+    rejectedAccessToken = token
+    tokenCache = null
+  }
   if (!response.ok) throw new Error('Spotify playback request failed')
   return response
 }

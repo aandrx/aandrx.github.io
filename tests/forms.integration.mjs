@@ -21,7 +21,7 @@ test('production form routes persist, protect, aggregate and throttle submission
   const base = `http://127.0.0.1:${port}/api`
   const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], {
     env: { ...process.env, NODE_ENV: 'production', DATABASE_URL_POOLING: url.href, RSVP_EVENT_IDS: eventId,
-      SPOTIFY_CLIENT_ID: '', GITHUB_TOKEN: '', VERCEL: '', FORM_TRUSTED_IP_HEADER: 'x-ci-ip' },
+      CONTACT_NOTIFICATION_URL: '', SPOTIFY_CLIENT_ID: '', GITHUB_TOKEN: '', VERCEL: '', FORM_TRUSTED_IP_HEADER: 'x-ci-ip' },
     stdio: 'inherit',
   })
   const exited = once(server, 'exit')
@@ -42,23 +42,41 @@ test('production form routes persist, protect, aggregate and throttle submission
   const contact = { name: 'Guest', email, message: 'Hello from the CI test' }
   assert.equal((await post('contact', { ...contact, name: '  ' })).status, 400)
   assert.equal((await post('contact', contact)).status, 201)
-  assert.ok(await db.contactSubmission.findFirst({ where: { email: email.toLowerCase() } }))
+  assert.equal((await db.contactSubmission.findFirstOrThrow({ where: { email: email.toLowerCase() } })).ipAddress, null)
 
   const rsvp = { eventId, email, name: 'Guest', guestCount: 3, attending: 'YES' }
   assert.equal((await post('rsvp', { ...rsvp, eventId: 'unlisted' })).status, 400)
   assert.equal((await post('rsvp', { ...rsvp, guestCount: 1.5 })).status, 400)
   const newRsvp = await post('rsvp', rsvp)
   assert.equal(newRsvp.status, 201)
-  const { editToken } = await newRsvp.json()
-  assert.ok(editToken)
-  assert.equal((await post('rsvp', { ...rsvp, email: email.toLowerCase(), attending: 'NO' })).status, 403)
+  const ack = await newRsvp.json()
+  assert.equal(ack.editToken, undefined)
+  assert.equal(ack.id, undefined)
+  assert.match(ack.message, /already have an RSVP for this event, it has not been changed/)
+  assert.deepEqual(await (await post('rsvp', { ...rsvp, attending: 'NO' })).json(), ack)
+  const pending = await db.eventRSVP.findFirstOrThrow({ where: { eventId } })
+  assert.equal(pending.attending, 'YES')
+  assert.equal(pending.pending, true)
+  assert.equal(pending.editTokenHash, null)
+  assert.deepEqual(await totals(), { attendingCount: 0, totalGuests: 0 })
+  const editToken = randomBytes(32).toString('base64url')
+  await db.eventRSVP.update({ where: { id: pending.id }, data: {
+    editTokenHash: createHash('sha256').update(editToken).digest('hex'),
+  } })
+  assert.equal((await post('rsvp', rsvp, 'x'.repeat(43))).status, 403)
+  assert.equal((await post('rsvp', rsvp, editToken)).status, 201)
+  assert.deepEqual(await totals(), { attendingCount: 1, totalGuests: 3 })
+  // A repeat without the token gets the same reply and cannot alter or uncount a confirmed guest.
+  assert.deepEqual(await (await post('rsvp', { ...rsvp, attending: 'NO', guestCount: 1 })).json(), ack)
   assert.deepEqual(await totals(), { attendingCount: 1, totalGuests: 3 })
   assert.equal((await post('rsvp', { ...rsvp, attending: 'NO' }, editToken)).status, 201)
   assert.deepEqual(await totals(), { attendingCount: 0, totalGuests: 0 })
 
   const signup = await post('newsletter', { email, name: 'Original', preferences: ['blog'] })
   assert.equal(signup.status, 201)
-  const { id } = await signup.json()
+  assert.equal((await signup.json()).id, undefined)
+  const { id, isActive } = await db.newsletterSubscription.findUniqueOrThrow({ where: { email: email.toLowerCase() } })
+  assert.equal(isActive, false)
   const token = randomBytes(32).toString('base64url')
   await db.newsletterSubscription.update({ where: { id }, data: {
     email, isActive: false, unsubscribedAt: new Date(), confirmationHash: createHash('sha256').update(token).digest('hex'),
