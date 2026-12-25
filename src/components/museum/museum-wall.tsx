@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createWallAnimation } from './wall-animation'
+import { createWallPhoto } from './wall-photo'
 import { wallImage, wallSizes } from '@/lib/wall-images'
 import * as THREE from 'three'
 
@@ -11,14 +12,6 @@ export type MuseumItem = {
   height: number
   offsetY: number
   aspect: number
-}
-
-export function fitPhotoWithinBounds(boundsWidth: number, boundsHeight: number, aspect: number) {
-  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : boundsWidth / boundsHeight
-  if (boundsWidth / safeAspect <= boundsHeight) {
-    return { width: boundsWidth, height: boundsWidth / safeAspect }
-  }
-  return { width: boundsHeight * safeAspect, height: boundsHeight }
 }
 
 type Props = {
@@ -82,15 +75,9 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
     scene.add(photosGroup)
 
     items.forEach((item, index) => {
-      const photo = new THREE.Group()
+      const { photo, material } = createWallPhoto(item)
       photo.position.set((index - centerIndex) * SPACING, item.offsetY, 0)
       photo.userData.index = index
-
-      const fit = fitPhotoWithinBounds(item.width, item.height, item.aspect)
-      const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false })
-      const art = new THREE.Mesh(new THREE.PlaneGeometry(fit.width, fit.height), material)
-      art.position.z = 0
-      photo.add(art)
 
       materials.push(material)
       photos.push(photo)

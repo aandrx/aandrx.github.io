@@ -136,6 +136,46 @@ test('REST enriches matching events while preserving other recent contributions 
   assert.ok(issues.some((event) => event.url === entries[1].issue.url))
 })
 
+test('pull request and review events keep their actions without a title in the event feed', () => {
+  const at = '2026-11-04T08:00:00Z'
+  const pull = (number, extra = {}) => ({ id: number, number, url: `https://api.github.com/repos/${publicRepo.nameWithOwner}/pulls/${number}`, head: {}, base: {}, ...extra })
+  const event = (id, type, action, pull_request, extra = {}) => ({
+    id: String(id), type, repo: { name: publicRepo.nameWithOwner }, created_at: at, payload: { action, number: pull_request.number, pull_request, ...extra },
+  })
+  const pullUrl = (number) => `${publicRepo.url}/pull/${number}`
+  const review = { html_url: `${pullUrl(9)}#pullrequestreview-1` }
+  const data = buildActivity('aandrx', {
+    ...collection,
+    pullRequestContributionsByRepository: [
+      ...collection.pullRequestContributionsByRepository,
+      { repository: publicRepo, contributions: { totalCount: 1, nodes: [{ occurredAt: at, pullRequest: { title: 'Add rows', url: pullUrl(7), number: 7, state: 'MERGED', merged: true } }] } },
+    ],
+    pullRequestReviewContributionsByRepository: [
+      { repository: publicRepo, contributions: { totalCount: 1, nodes: [{ occurredAt: at, pullRequestReview: { url: review.html_url, pullRequest: { title: 'Fix map', url: pullUrl(9), number: 9 } } }] } },
+    ],
+  }, at, '2026-08-07T00:00:00Z', at, 'live', [
+    event(1, 'PullRequestEvent', 'opened', pull(7)),
+    event(2, 'PullRequestEvent', 'merged', pull(7)),
+    event(3, 'PullRequestEvent', 'closed', pull(8)),
+    event(4, 'PullRequestEvent', 'closed', pull(6, { merged: true, title: 'Old format', html_url: pullUrl(6) })),
+    event(5, 'PullRequestEvent', 'labeled', pull(7)),
+    event(6, 'PullRequestReviewEvent', 'created', pull(9), { review }),
+    event(7, 'PullRequestReviewEvent', 'updated', pull(9), { review }),
+    event(8, 'PullRequestReviewEvent', 'dismissed', pull(9), { review }),
+  ])
+  const seen = data.mapEvents.filter((item) => item.type !== 'commit').map(({ action, title, url }) => `${action} | ${title} | ${url}`)
+  assert.deepEqual(seen.sort(), [
+    `Closed pull request | #8 | ${pullUrl(8)}`,
+    `Dismissed review on pull request | #9 Fix map | ${review.html_url}`,
+    `Merged pull request | #6 Old format | ${pullUrl(6)}`,
+    `Merged pull request | #7 Add rows | ${pullUrl(7)}`,
+    `Opened pull request | #7 Add rows | ${pullUrl(7)}`,
+    `Reviewed pull request | #9 Fix map | ${review.html_url}`,
+    `Updated review on pull request | #9 Fix map | ${review.html_url}`,
+  ])
+  assert.doesNotMatch(JSON.stringify(data), /Secret change/)
+})
+
 test('activity follows GitHub page cursors for totals and month buckets', async (t) => {
   const { getActivityData } = await import(pathToFileURL(modulePath).href)
   const previous = process.env.GITHUB_TOKEN
@@ -168,5 +208,31 @@ test('map retains public days outside the balanced timeline', () => {
   assert.ok(data.events.length < data.mapEvents.length)
   for (const day of ['2026-10-28', '2026-11-03']) {
     assert.ok(data.mapEvents.some(event => event.occurredAt.startsWith(day)))
+  }
+})
+
+test('cached activity is kept per GitHub login', async (t) => {
+  const cacheSource = readFileSync(new URL('../src/lib/github-activity-cache.ts', import.meta.url), 'utf8')
+    .replace("import { unstable_cache } from 'next/cache'", `const store = new Map()
+const unstable_cache = (load, parts) => (...args) => {
+  const key = JSON.stringify([parts, args])
+  if (!store.has(key)) store.set(key, load(...args))
+  return store.get(key)
+}`)
+    .replace("import fixtureJson from '@/data/github-activity-fixture.json'", 'const fixtureJson = { events: [] }')
+    .replace("'@/lib/github-activity'", `'${pathToFileURL(modulePath).href}'`)
+  const file = path.join(tempDirectory, 'github-activity-cache.mjs')
+  writeFileSync(file, ts.transpileModule(cacheSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText)
+  const { getCachedActivityData } = await import(pathToFileURL(file).href)
+  const previous = { GITHUB_TOKEN: process.env.GITHUB_TOKEN, GITHUB_LOGIN: process.env.GITHUB_LOGIN }
+  t.after(() => { for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key]; else process.env[key] = value })
+  const empty = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }
+  t.mock.method(globalThis, 'fetch', async (url) => url.endsWith('/graphql')
+    ? Response.json({ data: { user: { contributionsCollection: { ...collection, pullRequestContributions: empty, pullRequestReviewContributions: empty, issueContributions: empty } } } })
+    : Response.json([]))
+  process.env.GITHUB_TOKEN = 'fixture'
+  for (const login of ['first', 'second', 'first']) {
+    process.env.GITHUB_LOGIN = login
+    assert.equal((await getCachedActivityData()).login, login)
   }
 })

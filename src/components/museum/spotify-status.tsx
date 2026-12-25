@@ -12,7 +12,7 @@ type Track = {
   playedAt: string | null
 }
 
-type Payload = { configured: boolean; track: Track | null }
+type Payload = { configured: boolean; track: Track | null; unavailable?: boolean }
 
 const PLAYING_LABELS = [
   'On the stereo',
@@ -44,6 +44,7 @@ export default function SpotifyStatus() {
   const [track, setTrack] = useState<Track | null>(null)
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
   const [playingLabel, setPlayingLabel] = useState(PLAYING_LABELS[0])
   const [idleLabel, setIdleLabel] = useState(IDLE_LABELS[0])
 
@@ -71,8 +72,12 @@ export default function SpotifyStatus() {
         if (!active) return
         setConfigured(data.configured)
         setTrack(data.track)
+        setUnavailable(Boolean(data.unavailable))
       } catch {
-        if (active) markIdle()
+        if (active) {
+          markIdle()
+          setUnavailable(true)
+        }
       } finally {
         inFlight = false
         if (active) setLoaded(true)
@@ -101,7 +106,7 @@ export default function SpotifyStatus() {
   }
 
   if (!track) {
-    return <span className="museum-music-empty">On the stereo / {loaded ? 'No recent track' : 'Loading'}</span>
+    return <span className="museum-music-empty">On the stereo / {!loaded ? 'Loading' : unavailable ? 'Unavailable right now' : 'No recent track'}</span>
   }
 
   const art = track.albumArt && track.albumArt.startsWith('https://') ? track.albumArt : null

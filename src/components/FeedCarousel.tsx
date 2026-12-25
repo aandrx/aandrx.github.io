@@ -237,7 +237,11 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
         wheelIdle.current = null
         settleWheel()
       }, 140)
-      if (!wheelFrame.current) wheelFrame.current = requestAnimationFrame(stepWheel)
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // Follow the wheel directly instead of easing toward it.
+        wheelCurrent.current = wheelTarget.current
+        stepWheel()
+      } else if (!wheelFrame.current) wheelFrame.current = requestAnimationFrame(stepWheel)
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => {

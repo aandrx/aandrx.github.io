@@ -60,7 +60,9 @@ export default function ActivityLab() {
                 repositories={data.repositories}
                 months={data.calendar.months}
                 totals={data.totals}
+                from={data.from}
                 to={data.to}
+                source={data.source}
               />
               <ActivityTimeline events={data.events} />
             </div>

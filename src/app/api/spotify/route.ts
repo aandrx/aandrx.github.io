@@ -34,6 +34,7 @@ let lastTrack: SpotifyTrack | null = null
 let nextPollAt = 0
 let pending: Promise<void> | undefined
 let authorizationExpired = false
+let lastLoadFailed = false
 let rotatedRefreshToken: string | undefined
 let rejectedAccessToken: string | undefined
 
@@ -133,6 +134,7 @@ async function spotify(path: string, token: string) {
 
 async function loadTrack(clientId: string, clientSecret: string, refreshToken: string) {
   nextPollAt = Date.now() + 30_000
+  lastLoadFailed = false
   try {
     const token = await accessToken(clientId, clientSecret, refreshToken)
     const current = await spotify('/me/player/currently-playing', token)
@@ -157,6 +159,7 @@ async function loadTrack(clientId: string, clientSecret: string, refreshToken: s
     }
     lastTrack = null
   } catch {
+    lastLoadFailed = true
     if (lastTrack) lastTrack = { ...lastTrack, isPlaying: false }
   }
 }
@@ -171,7 +174,9 @@ export async function GET() {
   }
   await pending
   const ttl = Math.max(1, Math.min(86400, Math.ceil((nextPollAt - Date.now()) / 1000)))
-  return NextResponse.json({ configured: !authorizationExpired, track: lastTrack }, {
+  // Without a remembered track, a failed request must not look like an empty history.
+  const unavailable = lastLoadFailed && !lastTrack && !authorizationExpired
+  return NextResponse.json({ configured: !authorizationExpired, track: lastTrack, ...(unavailable ? { unavailable } : {}) }, {
     headers: { 'Cache-Control': `public, max-age=0, s-maxage=${authorizationExpired ? 30 : ttl}` },
   })
 }

@@ -250,7 +250,7 @@
   font-size: 12px;
 }
 
-.coursework-table tfoot :is(th, td) {
+.coursework-table tfoot :is(td, th[scope="row"]) {
   border-bottom: 0;
   border-top: 1px solid #000;
   color: #000;

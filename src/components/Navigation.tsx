@@ -7,12 +7,14 @@ import { usePathname } from 'next/navigation'
 import collections from '@/data/photo-collections.json'
 
 const links = collections.map(({ slug, title }, index) => ({ id: index + 1, title, href: `/photo/works/${slug}` }))
-const featured = links.filter(({ title }) => title === 'Wingspan')
-const recoveryLinks = [{ id: 0, title: 'All works', href: '/photo/works' }, ...featured]
 const nightfindProjects = links.filter(({ title }) => title.startsWith('Nightfind ')).map((item) => ({
   ...item, title: item.title.slice('Nightfind '.length),
 }))
 const csaProjects = links.filter(({ title }) => /^(Starry Night|Lantern Fest) /.test(title))
+// Everything outside the two groups is listed directly, so a new collection is never left out.
+const grouped = new Set([...nightfindProjects, ...csaProjects].map(({ id }) => id))
+const featured = links.filter(({ id }) => !grouped.has(id))
+const recoveryLinks = [{ id: 0, title: 'All works', href: '/photo/works' }, ...featured]
 
 // Lenient path check (mirrors Nightfind's startsWith approach) so the CSA
 // dropdown stays open on its pages without depending on an exact match.

@@ -275,7 +275,7 @@ function OrgTag({ href, name, preview, focusable }: { href: string; name: string
   const [position, setPosition] = useState({ left: 20, top: 20 })
 
   const place = (x: number, y: number) => {
-    const width = 320
+    const width = Math.min(320, window.innerWidth - 24)
     const height = 236
     setPosition({
       left: Math.max(12, Math.min(x + 18, window.innerWidth - width - 12)),
@@ -523,7 +523,7 @@ export default function MuseumMockupPage() {
         .museum-experience-role { font: 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #555; }
                 .museum-org-tag { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #bbb; color: #666; font: 400 9px/14px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; vertical-align: 1px; transition: background .18s ease, color .18s ease, border-color .18s ease; }
         .museum-org-tag:hover, .museum-org-tag:focus-visible { border-color: #18181b; background: #18181b; color: #fff; outline: none; text-decoration: none; }
-        .museum-org-preview { position: fixed; z-index: 100; width: 320px; height: 236px; padding: 6px; border: 1px solid #d7d7d7; background: #fff; box-shadow: 0 16px 44px rgba(0, 0, 0, .16); pointer-events: none; }
+        .museum-org-preview { position: fixed; z-index: 100; width: min(320px, calc(100vw - 24px)); height: 236px; padding: 6px; border: 1px solid #d7d7d7; background: #fff; box-shadow: 0 16px 44px rgba(0, 0, 0, .16); pointer-events: none; }
         .museum-org-preview-image { width: 100%; height: 190px; background-color: #f1f1f1; background-position: top center; background-size: cover; }
         .museum-org-preview > span { display: block; padding: 7px 2px 0; color: #555; font: 400 12px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
         .museum-experience-row p { margin: 0; font: 400 16px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #555; }

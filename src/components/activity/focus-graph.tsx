@@ -1,4 +1,4 @@
-import type { RepositoryActivity } from '@/lib/activity-types'
+import type { ActivitySource, RepositoryActivity } from '@/lib/activity-types'
 
 type Props = {
   repositories: RepositoryActivity[]
@@ -11,7 +11,9 @@ type Props = {
     issues: number
     restricted: number
   }
+  from: string
   to: string
+  source: ActivitySource
   showIndex?: boolean
 }
 
@@ -20,6 +22,17 @@ function formatMonth(firstDay: string) {
     month: 'short',
     timeZone: 'UTC',
   }).format(new Date(`${firstDay}T00:00:00Z`))
+}
+
+function formatDay(date: string) {
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(date))
+}
+
+function formatPeriod(from: string, to: string, source: ActivitySource) {
+  // A saved snapshot is not recent, so name its dates instead.
+  if (source === 'fixture') return `${formatDay(from)} to ${formatDay(to)}`
+  const day = (date: string) => Date.parse(`${date.slice(0, 10)}T00:00:00Z`)
+  return `Last ${Math.round((day(to) - day(from)) / 86_400_000) + 1} days`
 }
 
 function formatCount(value: number, singular: string, plural = `${singular}s`) {
@@ -31,7 +44,7 @@ function pct(value: number, total: number) {
   return Math.round((value / total) * 100)
 }
 
-export default function FocusGraph({ repositories, months, totals, to, showIndex = true }: Props) {
+export default function FocusGraph({ repositories, months, totals, from, to, source, showIndex = true }: Props) {
   const publicRepos = repositories.filter((repo) => !repo.isPrivate)
   const typedTotal = repositories.reduce((sum, repo) => sum + repo.total, 0)
   const max = Math.max(...repositories.map((repo) => repo.total), 1)
@@ -41,7 +54,9 @@ export default function FocusGraph({ repositories, months, totals, to, showIndex
       monthTotals.set(month, (monthTotals.get(month) ?? 0) + count)
     }
   }
-  const currentMonth = to.slice(0, 7)
+  // The period can start mid-month and always ends in a month still in progress.
+  const partialMonths = new Set([to.slice(0, 7)])
+  if (from.slice(8, 10) !== '01') partialMonths.add(from.slice(0, 7))
   const top = repositories[0]
 
   return (
@@ -51,7 +66,7 @@ export default function FocusGraph({ repositories, months, totals, to, showIndex
           {showIndex ? <span className="lab-section-index">02</span> : null}
           <h2 id="focus-title">Where the work went</h2>
         </div>
-        <p className="lab-section-count">Last 90 days</p>
+        <p className="lab-section-count">{formatPeriod(from, to, source)}</p>
       </div>
 
       <dl className="focus-stats">
@@ -77,7 +92,7 @@ export default function FocusGraph({ repositories, months, totals, to, showIndex
             <div className="focus-month" key={key}>
               <div className="focus-month-label">
                 <span>{formatMonth(month.firstDay)}</span>
-                {key === currentMonth ? <em>partial</em> : null}
+                {partialMonths.has(key) ? <em>partial</em> : null}
               </div>
               <strong>{count.toLocaleString('en-US')}</strong>
               <div className="focus-month-track" aria-hidden="true">
@@ -117,7 +132,7 @@ export default function FocusGraph({ repositories, months, totals, to, showIndex
               <span>{formatCount(repo.pullRequests, 'PR')}</span>
               {repo.reviews ? <span>{formatCount(repo.reviews, 'review')}</span> : null}
               {repo.issues ? <span>{formatCount(repo.issues, 'issue')}</span> : null}
-              {repo.lastActive ? <span>last active {new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(repo.lastActive))}</span> : null}
+              {repo.lastActive ? <span>last active {formatDay(repo.lastActive)}</span> : null}
             </div>
           </li>
         ))}

@@ -257,7 +257,45 @@ function selectBalancedEvents(events: ActivityEvent[], limit: number): ActivityE
   return selected
 }
 
-function restEvents(events: RestEvent[], publicRepos: Set<string>): ActivityEvent[] {
+const PULL_REQUEST_ACTIONS: Record<string, string> = {
+  opened: 'Opened pull request',
+  reopened: 'Reopened pull request',
+  closed: 'Closed pull request',
+  merged: 'Merged pull request',
+}
+
+const REVIEW_ACTIONS: Record<string, string> = {
+  created: 'Reviewed pull request',
+  updated: 'Updated review on pull request',
+  dismissed: 'Dismissed review on pull request',
+}
+
+// GitHub's event feed now sends pull requests without a title or page URL. Take
+// the title from the contribution data when it is there; the number always is.
+function pullRequestDetail(pull: Record<string, unknown>, repo: string, titles: Map<string, string>) {
+  const number = numberValue(pull.number)
+  if (!number) return null
+  const title = stringValue(pull.title) ?? titles.get(`${repo}#${number}`)
+  return {
+    title: title ? `#${number} ${title}` : `#${number}`,
+    url: stringValue(pull.html_url) ?? `https://github.com/${repo}/pull/${number}`,
+  }
+}
+
+function pullRequestTitles(collection: ContributionCollection): Map<string, string> {
+  const titles = new Map<string, string>()
+  for (const { repository, contributions } of collection.pullRequestContributionsByRepository) {
+    if (repository.isPrivate) continue
+    for (const { pullRequest } of contributions.nodes) titles.set(`${repository.nameWithOwner}#${pullRequest.number}`, pullRequest.title)
+  }
+  for (const { repository, contributions } of collection.pullRequestReviewContributionsByRepository) {
+    if (repository.isPrivate) continue
+    for (const { pullRequestReview: { pullRequest } } of contributions.nodes) titles.set(`${repository.nameWithOwner}#${pullRequest.number}`, pullRequest.title)
+  }
+  return titles
+}
+
+function restEvents(events: RestEvent[], publicRepos: Set<string>, titles: Map<string, string>): ActivityEvent[] {
   const output: ActivityEvent[] = []
 
   for (const event of events) {
@@ -289,31 +327,16 @@ function restEvents(events: RestEvent[], publicRepos: Set<string>): ActivityEven
       }
     } else if (type === 'PullRequestEvent') {
       const pull = recordValue(payload.pull_request)
-      const number = numberValue(pull.number)
-      const title = stringValue(pull.title)
-      if (number && title && (action === 'opened' || action === 'closed' || action === 'reopened')) {
-        mapped = {
-          type: 'pull-request',
-          action: action === 'closed' && pull.merged === true ? 'Merged pull request' : action === 'closed' ? 'Closed pull request' : action === 'reopened' ? 'Reopened pull request' : 'Opened pull request',
-          title: `#${number} ${title}`,
-          url: stringValue(pull.html_url),
-          isPrivate: false,
-        }
-      }
+      const detail = pullRequestDetail(pull, repo, titles)
+      // Older events report a merge as "closed" with a merged flag.
+      const label = PULL_REQUEST_ACTIONS[action === 'closed' && pull.merged === true ? 'merged' : action ?? '']
+      if (detail && label) mapped = { type: 'pull-request', action: label, ...detail, isPrivate: false }
     } else if (type === 'PullRequestReviewEvent') {
       const pull = recordValue(payload.pull_request)
       const review = recordValue(payload.review)
-      const number = numberValue(pull.number)
-      const title = stringValue(pull.title)
-      if (number && title) {
-        mapped = {
-          type: 'review',
-          action: 'Reviewed pull request',
-          title: `#${number} ${title}`,
-          url: stringValue(review.html_url) ?? stringValue(pull.html_url),
-          isPrivate: false,
-        }
-      }
+      const detail = pullRequestDetail(pull, repo, titles)
+      const label = REVIEW_ACTIONS[action ?? '']
+      if (detail && label) mapped = { type: 'review', action: label, ...detail, url: stringValue(review.html_url) ?? detail.url, isPrivate: false }
     } else if (type === 'IssuesEvent') {
       const issue = recordValue(payload.issue)
       const number = numberValue(issue.number)
@@ -378,7 +401,7 @@ export function buildActivity(
   }
 
   const graphEvents = graphQlEvents(collection, publicRepos)
-  const recentDetail = restEvents(recentEvents, publicRepos).filter((event) =>
+  const recentDetail = restEvents(recentEvents, publicRepos, pullRequestTitles(collection)).filter((event) =>
     event.type !== 'commit' && Date.parse(event.occurredAt) >= Date.parse(from) && Date.parse(event.occurredAt) <= Date.parse(to),
   )
   // A review URL identifies an individual review. Opening and closing the same
@@ -534,11 +557,15 @@ export function getFixtureActivity(fallback: ActivityData): ActivityData {
   }
 }
 
+export function activityLogin(): string {
+  return process.env.GITHUB_LOGIN?.trim() || 'aandrx'
+}
+
 export async function getActivityData(
   fallback: ActivityData,
-  options?: { throwOnError?: boolean },
+  options?: { throwOnError?: boolean; login?: string },
 ): Promise<ActivityData> {
-  const login = process.env.GITHUB_LOGIN?.trim() || 'aandrx'
+  const login = options?.login ?? activityLogin()
   const token = process.env.GITHUB_TOKEN?.trim()
   const fixture = getFixtureActivity(fallback)
 

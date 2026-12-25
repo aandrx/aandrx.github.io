@@ -2,9 +2,12 @@
 export async function notifyContact(id: string) {
   const url = process.env.CONTACT_NOTIFICATION_URL
   if (!url) return
+  if (!URL.canParse(url) || new URL(url).protocol !== 'https:') {
+    console.warn('Contact notification skipped. CONTACT_NOTIFICATION_URL must be an https URL.')
+    return
+  }
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      if (new URL(url).protocol !== 'https:') break
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': id },
