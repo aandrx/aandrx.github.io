@@ -112,7 +112,7 @@ try {
               await page.setViewport({ width: tabletWidth, height: 768 })
               const fits = await page.$eval('.photo-home img', image => {
                 const box = image.getBoundingClientRect()
-                return box.width > 0 && box.right <= innerWidth && Math.abs(box.width / box.height - 1024 / 836) < 0.01
+                return box.width > 0 && box.right <= innerWidth && Math.abs(box.width / box.height - 1920 / 1371) < 0.01
               })
               assert.ok(fits, `full photograph fits at ${tabletWidth}px`)
             }

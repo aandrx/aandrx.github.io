@@ -1,0 +1,33 @@
+/* Horizontal counterpart to dynamic-columns.css. The viewport budget leaves
+   room for the sidebar (280px) and right padding (40px), or for the page
+   padding on phones: horizontal gallery containers are wider than the screen,
+   so rows inside them would otherwise never wrap. */
+.dynamic-rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  width: calc(100vw - 320px);
+}
+
+.dynamic-rows > p {
+  flex: none;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+@media (max-width: 768px) {
+  .dynamic-rows {
+    width: calc(100vw - 40px);
+    row-gap: 16px !important;
+  }
+
+  /* Phones get one full-width paragraph per row, set like the mobile columns. */
+  .dynamic-rows > p {
+    width: 100% !important;
+    max-width: 40rem;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
