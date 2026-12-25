@@ -513,6 +513,10 @@ try {
   await page.waitForSelector('[role="dialog"]')
   const mobileDialog = await page.$eval('[role="dialog"]', (el) => ({ width: el.getBoundingClientRect().width, left: el.getBoundingClientRect().left, bottom: el.getBoundingClientRect().bottom }))
   assert.ok(mobileDialog.width <= 390 && mobileDialog.left >= 0 && mobileDialog.bottom <= 844)
+  const mobileSlides = await page.$eval('.modal-media', (view) => ({
+    view: view.clientWidth, widths: [...view.querySelectorAll('.modal-strip-slide')].map((slide) => slide.getBoundingClientRect().width),
+  }))
+  assert.ok(mobileSlides.widths.every((width) => width > 0 && width <= mobileSlides.view - 15), 'every photo fits inside the phone viewer')
   await page.setViewport({ width: 1280, height: 800 })
   await delay(450)
   assert.equal(await page.$$eval('[role="dialog"]', (elements) => elements.length), 1)

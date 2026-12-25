@@ -447,6 +447,15 @@ body:has(.project-six-layout) {
     max-height: calc(100dvh - 4rem);
   }
 
+  /* Wide photos shrink to the viewer's width so the full frame is visible. */
+  .modal-media {
+    container-type: inline-size;
+  }
+
+  .modal-strip-slide {
+    max-width: calc(100cqw - 16px);
+  }
+
   .modal-details {
     grid-column-gap: 0.375rem;
     padding: 0.5rem;
