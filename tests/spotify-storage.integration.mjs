@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { PrismaClient } from '@prisma/client'
@@ -29,11 +29,13 @@ test('independent instances share encrypted rotated Spotify credentials', async 
   const results = await Promise.all([load(a), load(b)])
   assert.deepEqual(results[0], results[1])
   assert.deepEqual(inputs, [seed])
-  const rows = await b.spotifyCredential.findMany()
-  assert.ok(rows.length)
-  for (const row of rows) {
-    assert.ok(!row.ciphertext.includes(seed))
-    assert.doesNotMatch(row.ciphertext, /replacement-|access-/)
+  // Only this test's record; other rows may be placeholders without a value yet.
+  const id = createHash('sha256').update(JSON.stringify(['test', seed])).digest('hex')
+  const { ciphertext } = await b.spotifyCredential.findUniqueOrThrow({ where: { id } })
+  assert.ok(ciphertext)
+  for (const text of [ciphertext, Buffer.from(ciphertext, 'base64').toString('latin1')]) {
+    assert.ok(!text.includes(seed))
+    assert.doesNotMatch(text, /replacement-|access-/)
   }
   await a.$disconnect()
   await assert.rejects(load(b, undefined, randomBytes(32).toString('hex')))

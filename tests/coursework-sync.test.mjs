@@ -21,8 +21,8 @@ async function fixtureRepo(fullRow) {
     assert.equal(result.status, 0, result.stderr)
   }
   await mkdir(join(dir, 'docs/preview/figures'), { recursive: true })
-  await writeFile(join(dir, 'docs/preview/figures/metrics.json'), '{}\n')
-  await writeFile(join(dir, 'docs/preview/figures/rrt-metrics.json'), '{}\n')
+  await writeFile(join(dir, 'docs/preview/figures/metrics.json'), '{"frames":[],"figures":[]}\n')
+  await writeFile(join(dir, 'docs/preview/figures/rrt-metrics.json'), '{"maps":[],"convergence":[]}\n')
   for (const [name, row] of [['run_short', '886.7,4713.6,0.1077'], ['run_full', fullRow]]) {
     await mkdir(join(dir, 'lab4_release/data', name), { recursive: true })
     await writeFile(join(dir, 'lab4_release/data', name, 'progress.csv'), `${header}\n${row}\n`)
@@ -55,9 +55,10 @@ test('sync script accepts filled Lab 4 measurements past the CSV parser', async 
   const repo = await fixtureRepo('4735.3,4713.6,0.0001')
   try {
     const result = runCheck(repo)
-    // The fixture's empty metrics.json fails later, in snapshot building; the
-    // point is that the CSV parser itself raised nothing.
-    assert.doesNotMatch(result.stderr, /is empty|is not numeric|header has|must have a header/)
+    // The fixture has no convergence data, so a run that got through the CSV parser
+    // stops at exactly this later step and nowhere else.
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /^Missing convergence series for maze1\s*$/)
   } finally {
     await rm(repo, { recursive: true, force: true })
   }

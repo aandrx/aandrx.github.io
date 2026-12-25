@@ -18,7 +18,7 @@ async function expectRedirect(source, destination) {
 }
 
 async function expectStatus(path, status = 200) {
-  const response = await fetch(`${baseURL}${path}`)
+  const response = await fetch(`${baseURL}${path}`, { redirect: 'manual' })
   assert.equal(response.status, status, `${path} returns ${status}`)
 }
 
@@ -103,9 +103,15 @@ try {
     await page.goto(`${baseURL}${path}`, { waitUntil: 'networkidle2' })
     const hrefs = await page.$$eval('a[href]', (links) => links.map((link) => link.getAttribute('href')))
     for (const href of hrefs) {
-      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('http')) continue
+      if (!href || href.startsWith('#')) continue
       const url = new URL(href, `${baseURL}${path}`)
-      if (url.origin === new URL(baseURL).origin) internal.add(url.pathname)
+      if (url.origin !== new URL(baseURL).origin) continue
+      // Plain links may leave out the trailing slash; the site adds it and nothing else.
+      if (/\/$|\.[^/]+$/.test(url.pathname)) internal.add(url.pathname)
+      else {
+        await expectRedirect(url.pathname, `${url.pathname}/`)
+        internal.add(`${url.pathname}/`)
+      }
     }
   }
   for (const path of internal) await expectStatus(path)

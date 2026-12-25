@@ -10,7 +10,7 @@ const browser = await puppeteer.connect({ browserWSEndpoint: process.env.BROWSER
 const context = await browser.createBrowserContext()
 const page = await context.newPage()
 const feedSource = JSON.parse(await readFile(new URL('../src/data/feed-posts.json', import.meta.url), 'utf8'))
-const expectedFeedLabels = feedSource.map(post => `Open ${post.label || post.alt}, ${post.filenames.length} photos`)
+const expectedFeedLabels = feedSource.map(post => `Open ${post.label || post.alt}, ${post.filenames.length} ${post.filenames.length === 1 ? 'photo' : 'photos'}`)
 const errors = []
 const interruptedDecodes = []
 const analysisRequests = []
@@ -212,6 +212,7 @@ async function assertLowestParagraphReachable(route, layoutScrollable) {
 }
 
 async function verifyControlledLongParagraph(route) {
+  assert.equal(new URL(page.url()).pathname, `/photo/works/${route}/`)
   // Inject a single paragraph that cannot fit the short viewport's column
   // budget. This is the deliberate safety case: keep the whole paragraph in
   // one visible column rather than dropping or height-clipping it.
@@ -315,8 +316,8 @@ try {
     if (shortLayouts[route].belowLayout > 0) {
       await assertLowestParagraphReachable(route, shortLayouts[route].layoutScrollable)
     }
+    await verifyControlledLongParagraph(route)
   }
-  for (const route of routes) await verifyControlledLongParagraph(route)
   const shortSummary = routes.map((route) => {
     const { oversized, belowLayout } = shortLayouts[route]
     return `${route}: ${oversized.length} naturally oversized, ${belowLayout} below the layout bottom`
@@ -338,7 +339,7 @@ try {
     scrollWidth: document.scrollingElement.scrollWidth,
     clientWidth: document.scrollingElement.clientWidth,
   }))
-  assert.ok(pageScroll.scrollWidth > pageScroll.clientWidth, 'project page has no horizontal overflow')
+  assert.ok(pageScroll.scrollWidth > pageScroll.clientWidth, 'project page scrolls horizontally')
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.mouse.move(700, 400)
   await page.mouse.wheel({ deltaY: 500 })
@@ -525,6 +526,7 @@ try {
     assert.equal(await page.$$eval('.portfolio-photo', (photos) => photos.length), count, route)
   }
   console.log('PASS: all six published galleries preserve their image selections')
+  assert.deepEqual(imageFailures, [], 'no photograph returned an HTTP error')
   assert.deepEqual(errors, [])
   console.log('PASS: no application runtime errors')
   if (interruptedDecodes.length) console.log(`INFO: ${interruptedDecodes.length} native decode interruptions during the abort/navigation stress test`)

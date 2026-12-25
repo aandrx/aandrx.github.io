@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import sharp from 'sharp'
+import ts from 'typescript'
 
 // The coursework pages render straight from src/data/coursework.json, so the
 // failure mode worth catching is content drift: a figure pointing at a file that
@@ -310,6 +311,9 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
   const waypointLimitTotal = rrt.table.rows.reduce((sum, row) => sum + Number(row[5]), 0)
   assert.equal(rrt.table.foot[5], String(waypointLimitTotal))
 
+  // Released grader limits, tied to their maze so two rows cannot trade values.
+  assert.deepEqual(Object.fromEntries(rrt.table.rows.map((row) => [row[0], row[5]])), { maze1: '5', maze2: '9', maze3: '6' })
+
   const mapFigures = rrt.figures[0]
   for (const [index, maze] of ['maze1', 'maze2', 'maze3'].entries()) {
     assert.ok(mapFigures.items[index].label.includes(`${maps[maze].nodes} nodes`), `${maze} label shows its node count`)
@@ -406,10 +410,8 @@ test('repeated coursework claims match their exact metric', () => {
 
   const claims = [
     // Lab 1: metadata and stat labels.
-    { slug: lab1.slug, field: 'metaDescription', expected: fixed(hard.custom.mean_pq, 3) },
-    { slug: lab1.slug, field: 'metaDescription', expected: fixed(hard.baseline.mean_pq, 3) },
-    { slug: lab1.slug, field: 'stats[2].label', expected: fixed(hard.custom.mean_pq, 4) },
-    { slug: lab1.slug, field: 'stats[2].label', expected: fixed(hard.baseline.mean_pq, 4) },
+    { slug: lab1.slug, field: 'metaDescription', expected: `${fixed(hard.custom.mean_pq, 3)} on the hard split against ${fixed(hard.baseline.mean_pq, 3)} for the staff baseline` },
+    { slug: lab1.slug, field: 'stats[2].label', expected: `${fixed(hard.custom.mean_pq, 4)} against ${fixed(hard.baseline.mean_pq, 4)}` },
 
     // Lab 1: lede, captions and staff-provided frame counts.
     { slug: lab1.slug, field: 'lede[1]', expected: `${Word(frames.hard)} frames each in an easy and a hard split` },
@@ -654,8 +656,12 @@ test('coursework files avoid en and em dashes', async () => {
 // /coursework/ URLs redirect there. Both depend on the slugs in the JSON.
 test('coursework slugs do not collide with project slugs', async () => {
   const projectData = await readFile(join(projectRoot, 'src/lib/project-data.ts'), 'utf8')
-  const projectSlugs = new Set([...projectData.matchAll(/slug: '([^']+)'/g)].map((match) => match[1]))
-  assert.ok(projectSlugs.size >= 10, 'project slugs were read from project-data.ts')
+  const js = ts.transpileModule(projectData, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
+  const { PROJECTS, MORE_PROJECTS } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))
+  const catalog = [...PROJECTS, ...MORE_PROJECTS].map((project) => project.slug)
+  const projectSlugs = new Set(catalog)
+  assert.ok(catalog.length > 0)
+  assert.equal(projectSlugs.size, catalog.length, 'project slugs are unique')
   for (const entry of source.entries) {
     assert.ok(!projectSlugs.has(entry.slug), `${entry.slug} is not also a project slug`)
   }

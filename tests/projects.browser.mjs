@@ -207,6 +207,8 @@ try {
     preview.iconClasses.some((className) => /map-preview-icon--(pull-request|review|issue|commit)/.test(className)),
     'preview uses a type-specific icon class',
   )
+  assert.equal(preview.actions.length, preview.rows, 'every row has an action')
+  assert.equal(preview.repos.length, preview.rows, 'every row has a repository')
   assert.ok(preview.actions.every((action) => action.length > 0), 'preview shows an action for every event')
   assert.ok(preview.repos.every((repo) => repo.length > 0), 'preview names every event repository')
   assert.ok(preview.titles.some((title) => title.length > 0), 'preview shows at least one event title')
@@ -286,8 +288,10 @@ try {
   assert.notEqual(movedDate, focusedDate, 'arrow keys move the inspected day')
   const dayDelta = (new Date(movedDate) - new Date(focusedDate)) / 86_400_000
   assert.equal(Math.round(dayDelta), -7, 'left arrow moves one calendar week, not one vertical cell')
-  const liveStatus = await page.$eval('.map-status', (node) => node.textContent)
-  assert.match(liveStatus ?? '', /\d{4}.*\d+ contributions?/, 'keyboard selection is announced in a live region')
+  const liveStatus = await page.$eval('.map-status', (node) => ({ text: node.textContent, live: node.getAttribute('aria-live') }))
+  assert.equal(liveStatus.live, 'polite', 'the day status is a live region')
+  assert.match(liveStatus.text, /: \d+ contributions?/, 'keyboard selection announces the contribution count')
+  assert.equal(new Date(liveStatus.text.split(':')[0]).getTime(), new Date(movedDate).getTime(), 'the announcement names the selected day')
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.querySelector('.map-preview'), { timeout: 5000 })
   assert.equal(await page.$('.map-preview'), null, 'escape closes the keyboard preview')
@@ -551,7 +555,7 @@ try {
     if (!frame || !group) return null
     return Math.round(group.getBoundingClientRect().top - frame.getBoundingClientRect().bottom)
   })
-  assert.ok(mapGap !== null && mapGap <= 72, `map leaves a bounded gap before the project groups (${mapGap}px)`)
+  assert.ok(mapGap !== null && mapGap >= 0 && mapGap <= 72, `map leaves a bounded gap before the project groups (${mapGap}px)`)
 
   const reducedCss = await page.evaluate(() => {
     const chunks = []

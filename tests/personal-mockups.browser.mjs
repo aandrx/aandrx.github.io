@@ -46,7 +46,8 @@ try {
   })
   const hasReducedMotionRule = (css, selector, declaration) => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return new RegExp(`${escaped}[\\s\\S]{0,800}?${declaration}`).test(css)
+    // The selector must end where it is written and own the block that holds the declaration.
+    return new RegExp(`${escaped}\\s*(?:,[^{}]*)?\\{[^{}]*?${declaration}`).test(css)
   }
 
   await page.goto(`${baseURL}/mockups/`, { waitUntil: 'networkidle2' })
@@ -611,26 +612,17 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), 'works page exposes its full vertical content')
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await page.waitForFunction(() => window.scrollY > 0)
-  await page.evaluate(async () => {
-    for (const item of document.querySelectorAll('.project-item')) {
-      item.scrollIntoView({ block: 'center' })
-      await new Promise((resolve) => {
-        const deadline = Date.now() + 15000
-        const check = () => {
-          const image = item.querySelector('.portfolio-photo img')
-          if (image) {
-            if (image.complete && image.naturalWidth > 0) return resolve()
-            image.addEventListener('load', resolve, { once: true })
-            image.addEventListener('error', resolve, { once: true })
-            return
-          }
-          if (Date.now() > deadline) return resolve()
-          setTimeout(check, 50)
-        }
-        check()
-      })
-    }
-  })
+  for (const [index, card] of cards.entries()) {
+    await page.evaluate((i) => document.querySelectorAll('.project-item')[i].scrollIntoView({ block: 'center' }), index)
+    // Settle on either outcome, so a broken cover is reported instead of waited on.
+    const state = await page.waitForFunction((i) => {
+      const photo = document.querySelectorAll('.project-item')[i].querySelector('.portfolio-photo')
+      const image = photo?.querySelector('img')
+      if (image?.complete && image.naturalWidth > 0) return 'loaded'
+      return photo?.classList.contains('photo-failed') ? 'failed' : false
+    }, { timeout: 15000 }, index).then((handle) => handle.jsonValue()).catch(() => 'stalled')
+    assert.equal(state, 'loaded', `works image ${card.imageKey}`)
+  }
   const loadedImages = await page.$$eval('.project-item', (items) => items.map((item) => {
     const image = item.querySelector('.portfolio-photo img')
     return {

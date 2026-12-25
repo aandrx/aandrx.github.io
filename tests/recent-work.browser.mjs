@@ -89,10 +89,11 @@ try {
     width: document.documentElement.scrollWidth,
     viewport: window.innerWidth,
     map: document.querySelector('.map-weeks')?.getBoundingClientRect().width,
+    focus: document.querySelector('.focus-section')?.getBoundingClientRect().width,
     timeline: document.querySelector('.activity-section')?.getBoundingClientRect().width,
   }))
   assert.ok(mobile.width <= mobile.viewport + 1, 'lab does not overflow horizontally at 390px')
-  assert.ok(mobile.map > 0 && mobile.timeline > 0, 'all three views remain measurable at 390px')
+  assert.ok(mobile.map > 0 && mobile.focus > 0 && mobile.timeline > 0, 'all three views remain measurable at 390px')
 
   assert.deepEqual(errors, [], 'lab has no runtime errors')
   console.log('PASS: recent work lab shows map, focus graph, timeline, surfaces, API shape and mobile layout')

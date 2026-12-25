@@ -10,6 +10,9 @@ const eslint = new ESLint({ cwd: root })
 
 async function restrictedMessages(code, filePath = routePath) {
   const [result] = await eslint.lintText(code, { filePath })
+  // An ignored file or a sample that does not parse would otherwise look allowed.
+  assert.equal(await eslint.isPathIgnored(filePath), false, `${filePath} is linted`)
+  assert.deepEqual(result?.messages.filter((message) => message.fatal), [], 'the sample parses')
   return result.messages.filter((message) => message.ruleId === 'no-restricted-syntax')
 }
 
