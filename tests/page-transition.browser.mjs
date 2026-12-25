@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { readReducedMotionCss } from './reduced-motion.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
 const executablePath = process.env.FIREFOX_PATH ?? computeExecutablePath({
@@ -20,12 +21,9 @@ page.on('pageerror', error => errors.push(error.message))
 const transitionState = () => page.evaluate(() => {
   const wrapper = document.querySelector('.page-transition')
   return wrapper ? {
-    path: location.pathname,
-    hash: location.hash,
     classes: wrapper.className,
     animation: getComputedStyle(wrapper).animationName,
     opacity: getComputedStyle(wrapper).opacity,
-    scrollY: window.scrollY,
   } : null
 })
 
@@ -127,21 +125,7 @@ try {
   await page.waitForFunction(() => location.pathname === '/', { timeout: 10000 })
   await page.waitForFunction(() => Math.abs(window.scrollY - 300) < 30, { timeout: 4000 })
 
-  const reducedCss = await page.evaluate(() => {
-    const chunks = []
-    const walk = (rules) => {
-      for (const rule of rules) {
-        if (rule.cssRules) {
-          if (rule.conditionText?.includes('prefers-reduced-motion')) chunks.push(rule.cssText)
-          else walk(rule.cssRules)
-        }
-      }
-    }
-    for (const sheet of document.styleSheets) {
-      try { walk(sheet.cssRules) } catch { /* cross-origin stylesheets are not app styles */ }
-    }
-    return chunks.join('\n')
-  })
+  const reducedCss = await readReducedMotionCss(page)
   assert.match(reducedCss, /\.page-transition[^{}]*\{[^}]*animation:\s*none/, 'reduced motion disables the page fade')
 
   assert.deepEqual(errors, [], 'navigation has no runtime errors')

@@ -160,7 +160,9 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
       animation.request()
       ndc.set(pointer.x, pointer.y)
       raycaster.setFromCamera(ndc, camera)
-      canvas.style.cursor = raycaster.intersectObjects(photos, true).length ? 'pointer' : 'default'
+      const hit = raycaster.intersectObjects(photos, true)[0]
+      canvas.style.cursor = hit ? 'pointer' : 'default'
+      return hit
     }
 
     const clearPointer = () => {
@@ -226,10 +228,7 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
         suppressClick = false
         return
       }
-      setPointer(event)
-      raycaster.setFromCamera(ndc, camera)
-      const hit = raycaster.intersectObjects(photos, true)[0]
-      let node: THREE.Object3D | null = hit?.object ?? null
+      let node: THREE.Object3D | null = setPointer(event)?.object ?? null
       while (node && node.userData.index === undefined) node = node.parent
       if (node) onSelectRef.current(Number(node.userData.index))
     }

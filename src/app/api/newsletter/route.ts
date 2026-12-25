@@ -7,10 +7,9 @@ export async function POST(request: NextRequest) {
   try {
     const { email, name, preferences } = await readForm(request, newsletterSchema, 'newsletter')
     const db = getPrismaClient()
-    const findExisting = () => db.$queryRaw<Array<{ id: string }>>`
+    const existing = await db.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM "NewsletterSubscription" WHERE lower(email) = lower(${email}) ORDER BY id LIMIT 2
     `
-    const existing = await findExisting()
     const id = existing[0]?.id
     if (request.headers.has('authorization')) {
       const token = ownerToken(request)

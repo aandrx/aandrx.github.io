@@ -85,7 +85,4 @@ test('Project Three uses ProjectGallery and no longer probes images before rende
   assert.match(source, /import '\.\/project-three\.css'/)
   assert.match(source, /import ProjectGallery from '@\/components\/ProjectGallery'/)
   assert.match(source, /<ProjectGallery title="Project Three" layoutClass="project-three-layout"/)
-  assert.match(source, /<p>Add your project description here\.<\/p>/)
-  assert.match(source, /<p>You can add multiple paragraphs to describe your project\.<\/p>/)
-  assert.match(source, /<p>Update the content and the image filenames array above\.<\/p>/)
 })

@@ -29,11 +29,10 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
   const wheelDirection = useRef(0)
   const wheelSettling = useRef(false)
   const wheelingRef = useRef(false)
+  // Slide geometry changes on resize, not on every pointer movement or load.
   const measuredTargets = useRef<number[]>([])
   const assets = post.images.map(getPortfolioAsset)
 
-  // Slide geometry changes on resize, not on every pointer movement or load.
-  const targets = useCallback(() => measuredTargets.current, [])
   const maxOffset = useCallback(() => Math.max(0, (trackRef.current?.scrollWidth ?? 0) - (viewportRef.current?.clientWidth ?? 0)), [])
   const update = useCallback((offset: number, index: number) => {
     const next = { offset: Math.max(0, Math.min(maxOffset(), offset)), index }
@@ -41,13 +40,13 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
     setPosition(next)
   }, [maxOffset])
   const jumpTo = useCallback((index: number) => {
-    const points = targets()
+    const points = measuredTargets.current
     const target = Math.min(points.length - 1, Math.max(0, index))
     if (target >= 0) update(points[target], target)
-  }, [targets, update])
+  }, [update])
   const moveBy = useCallback((direction: number) => jumpTo(positionRef.current.index + direction), [jumpTo])
   const nearestIndex = useCallback((offset: number) => {
-    const points = targets()
+    const points = measuredTargets.current
     const max = maxOffset()
     if (offset >= max && max > 0) return Math.max(0, points.length - 1)
     let best = 0
@@ -55,13 +54,13 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
       if (Math.abs(point - offset) < Math.abs(points[best] - offset)) best = index
     })
     return best
-  }, [targets, maxOffset])
+  }, [maxOffset])
   const nearest = useCallback((offset: number) => {
     jumpTo(nearestIndex(offset))
   }, [nearestIndex, jumpTo])
 
   const wheelSnapIndex = useCallback((offset: number) => {
-    const points = targets()
+    const points = measuredTargets.current
     if (!points.length) return 0
     const startIndex = Math.max(0, Math.min(points.length - 1, wheelStartIndex.current))
     const start = points[startIndex]
@@ -76,7 +75,7 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
       if (gap > 0 && offset < start - gap * 0.25) return Math.min(nearest, previousIndex)
     }
     return nearest
-  }, [nearestIndex, targets])
+  }, [nearestIndex])
 
   const paintTrack = useCallback((offset: number) => {
     const track = trackRef.current
@@ -112,13 +111,13 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
     paintTrack(wheelCurrent.current)
     const index = nearestIndex(wheelCurrent.current)
     if (index !== positionRef.current.index) {
-      const points = targets()
+      const points = measuredTargets.current
       update(points[index] ?? 0, index)
     }
     if (wheelSettling.current && Math.abs(target - wheelCurrent.current) < 0.4) {
       wheelCurrent.current = target
       paintTrack(target)
-      const points = targets()
+      const points = measuredTargets.current
       const settledIndex = wheelSnapIndex(target)
       update(points[settledIndex] ?? 0, settledIndex)
       wheelSettling.current = false
@@ -129,11 +128,11 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
     if (Math.abs(target - wheelCurrent.current) >= 0.4) {
       wheelFrame.current = requestAnimationFrame(stepWheel)
     }
-  }, [nearestIndex, paintTrack, targets, update, wheelSnapIndex])
+  }, [nearestIndex, paintTrack, update, wheelSnapIndex])
 
   const settleWheel = useCallback(() => {
     if (!wheelingRef.current) return
-    const points = targets()
+    const points = measuredTargets.current
     const index = wheelSnapIndex(wheelTarget.current)
     wheelTarget.current = Math.max(0, Math.min(maxOffset(), points[index] ?? wheelCurrent.current))
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -148,7 +147,7 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
     }
     wheelSettling.current = true
     if (!wheelFrame.current) wheelFrame.current = requestAnimationFrame(stepWheel)
-  }, [maxOffset, paintTrack, stepWheel, targets, update, wheelSnapIndex])
+  }, [maxOffset, paintTrack, stepWheel, update, wheelSnapIndex])
 
   const cancelWheel = useCallback(() => {
     if (wheelIdle.current) {
@@ -160,11 +159,11 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
     wheelSettling.current = false
     if (!wheelingRef.current) return
     wheelingRef.current = false
-    const points = targets()
+    const points = measuredTargets.current
     const index = nearestIndex(wheelCurrent.current)
     update(points[index] ?? 0, index)
     setWheeling(false)
-  }, [nearestIndex, targets, update])
+  }, [nearestIndex, update])
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
@@ -299,7 +298,7 @@ export default function FeedCarousel({ post, onClose }: { post: FeedPost; onClos
     if (rect?.width) nearest(Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)) * maxOffset())
   }
   const scrubEnd = () => { scrub.current = false; setScrubbing(false) }
-  const points = targets()
+  const points = measuredTargets.current
 
   return (
     <div className="modal-overlay" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>

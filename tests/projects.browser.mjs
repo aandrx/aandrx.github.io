@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { readReducedMotionCss } from './reduced-motion.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
 const remoteEndpoint = process.env.SITE_URL && process.env.BROWSER_WS_ENDPOINT ? process.env.BROWSER_WS_ENDPOINT : null
@@ -243,7 +244,6 @@ try {
       .map((cell) => {
         const rect = cell.getBoundingClientRect()
         return {
-          date: cell.dataset.date,
           rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right },
         }
       })
@@ -441,7 +441,12 @@ try {
 
   for (const width of [1440, 390]) {
     await page.setViewport({ width, height: width === 390 ? 844 : 1000 })
-    for (const slug of ['lab1-instance-segmentation', 'lab2-particle-filter', 'rrt-path-planning', 'lab4-behaviour-cloning']) {
+    for (const [slug, nextHref, nextPrefix] of [
+      ['lab1-instance-segmentation', '/projects/lab2-particle-filter/', 'Next:'],
+      ['lab2-particle-filter', '/projects/rrt-path-planning/', 'Next:'],
+      ['rrt-path-planning', '/projects/lab4-behaviour-cloning/', 'Next:'],
+      ['lab4-behaviour-cloning', '/projects/', 'Projects'],
+    ]) {
       const courseworkResponse = await page.goto(`${baseURL}/projects/${slug}/`, { waitUntil: 'networkidle2', timeout: 60000 })
       assert.ok([200, 304].includes(courseworkResponse.status()), `/projects/${slug}/ renders at ${width}px`)
       const coursework = await page.evaluate(() => {
@@ -451,6 +456,8 @@ try {
           learning: document.querySelector('.coursework-learning')?.textContent ?? '',
           staffItems: list?.tagName === 'UL' ? [...list.querySelectorAll('li')].length : 0,
           courseworkLinks: document.querySelectorAll('a[href^="/coursework"]').length,
+          nextHref: document.querySelector('.feed-article-foot a:last-child')?.getAttribute('href'),
+          nextText: document.querySelector('.feed-article-foot a:last-child')?.textContent ?? '',
           scrollWidth: document.documentElement.scrollWidth,
           viewportWidth: window.innerWidth,
         }
@@ -459,22 +466,9 @@ try {
       assert.ok(coursework.staffItems > 0, `${slug} lists what the course provided at ${width}px`)
       assert.equal(coursework.courseworkLinks, 0, `${slug} does not link to /coursework at ${width}px`)
       assert.ok(coursework.scrollWidth <= coursework.viewportWidth + 1, `${slug} does not overflow horizontally at ${width}px`)
+      assert.equal(coursework.nextHref, nextHref, `${slug} continues to ${nextHref}`)
+      assert.ok(coursework.nextText.includes(nextPrefix), `${slug} footer continues with ${nextPrefix}`)
     }
-  }
-  await page.setViewport({ width: 1440, height: 1000 })
-  for (const [slug, href, prefix] of [
-    ['lab1-instance-segmentation', '/projects/lab2-particle-filter/', 'Next:'],
-    ['lab2-particle-filter', '/projects/rrt-path-planning/', 'Next:'],
-    ['rrt-path-planning', '/projects/lab4-behaviour-cloning/', 'Next:'],
-    ['lab4-behaviour-cloning', '/projects/', 'Projects'],
-  ]) {
-    await page.goto(`${baseURL}/projects/${slug}/`, { waitUntil: 'networkidle2', timeout: 60000 })
-    const next = await page.$eval('.feed-article-foot a:last-child', (link) => ({
-      href: link.getAttribute('href'),
-      text: link.textContent ?? '',
-    }))
-    assert.equal(next.href, href, `${slug} continues to ${href}`)
-    assert.ok(next.text.includes(prefix), `${slug} footer continues with ${prefix}`)
   }
   await page.setViewport({ width: 900, height: 900 })
 
@@ -557,25 +551,7 @@ try {
   })
   assert.ok(mapGap !== null && mapGap >= 0 && mapGap <= 72, `map leaves a bounded gap before the project groups (${mapGap}px)`)
 
-  const reducedCss = await page.evaluate(() => {
-    const chunks = []
-    const walk = (rules) => {
-      for (const rule of rules) {
-        if (rule.cssRules) {
-          if (rule.conditionText?.includes('prefers-reduced-motion')) chunks.push(rule.cssText)
-          else walk(rule.cssRules)
-        }
-      }
-    }
-    for (const sheet of document.styleSheets) {
-      try {
-        walk(sheet.cssRules)
-      } catch {
-        // Cross-origin stylesheets are not part of the app bundle.
-      }
-    }
-    return chunks.join('\n')
-  })
+  const reducedCss = await readReducedMotionCss(page)
   assert.match(reducedCss, /\.map-preview-slot[^{}]*\{[^}]*transition:\s*none/, 'row transitions are disabled under reduced motion')
 
   assert.deepEqual(errors, [], 'projects index has no runtime errors')

@@ -20,9 +20,7 @@ const recoveryLinks = [{ id: 0, title: 'All works', href: '/photo/works' }, ...f
 // dropdown stays open on its pages without depending on an exact match.
 const isCsaPath = (p: string | null): boolean =>
   !!p &&
-  (p === '/photo/works/lantern-fest-2026' ||
-    p === '/photo/works/starry-night-2025' ||
-    p.startsWith('/photo/works/lantern-fest-') ||
+  (p.startsWith('/photo/works/lantern-fest-') ||
     p.startsWith('/photo/works/starry-night-'))
 
 export default function Navigation({ recovery = false }: { recovery?: boolean }) {
@@ -39,11 +37,9 @@ export default function Navigation({ recovery = false }: { recovery?: boolean })
     return pathname === '/photo/works' || pathname?.startsWith('/photo/works/') || false
   })
   const [nightfindExpanded, setNightfindExpanded] = useState(() => {
-    // Initialize state based on current path to avoid animation on load
     return pathname?.startsWith('/photo/works/nightfind-') || false
   })
   const [csaExpanded, setCsaExpanded] = useState(() => {
-    // Initialize state based on current path to avoid animation on load
     return isCsaPath(pathname) || false
   })
   const [hasUserInteracted, setHasUserInteracted] = useState(false)
@@ -136,7 +132,6 @@ export default function Navigation({ recovery = false }: { recovery?: boolean })
               type="button"
               onClick={handleNightfindClick}
               className={pathname?.startsWith('/photo/works/nightfind-') ? 'active' : ''}
-              style={{ textAlign: 'left' }}
               aria-expanded={worksExpanded && nightfindExpanded}
               aria-controls="nightfind-submenu"
               tabIndex={worksExpanded ? undefined : -1}
@@ -180,7 +175,6 @@ export default function Navigation({ recovery = false }: { recovery?: boolean })
               type="button"
               onClick={handleCsaClick}
               className={csaActive ? 'active' : ''}
-              style={{ textAlign: 'left' }}
               aria-expanded={worksExpanded && csaExpanded}
               aria-controls="csa-submenu"
               tabIndex={worksExpanded ? undefined : -1}

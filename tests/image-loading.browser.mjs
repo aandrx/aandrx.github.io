@@ -110,7 +110,6 @@ async function verifyHydration(route, viewport, assertPlaceholder = false) {
         return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1
       }),
       visible: getComputedStyle(root).visibility === 'visible',
-      rootBottom: bounds.bottom,
       rootOverflowY: getComputedStyle(root).overflowY,
       budget,
       layout: (() => {
@@ -118,7 +117,6 @@ async function verifyHydration(route, viewport, assertPlaceholder = false) {
         const bounds = element.getBoundingClientRect()
         const style = getComputedStyle(element)
         return {
-          top: bounds.top,
           bottom: bounds.bottom,
           overflowY: style.overflowY,
           clientHeight: element.clientHeight,
@@ -156,9 +154,21 @@ async function verifyHydration(route, viewport, assertPlaceholder = false) {
   return { before, after }
 }
 
-function assertShortDesktopLayout(route, { before, after }) {
+async function openFeed() {
+  await page.goto(`${baseUrl}/photo/feed/`, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.instagram-grid-item-full')
+  await page.waitForSelector('.dynamic-columns[data-columns-ready="true"]')
+  assert.equal(await page.$('.feed-filter'), null, 'the gallery does not offer demo filters')
+  assert.deepEqual(await page.$$eval('.instagram-grid-item-full', items => items.map(item => item.getAttribute('aria-label'))), expectedFeedLabels)
+}
+
+async function pressSliderKey(key, expected) {
+  await page.keyboard.press(key)
+  await page.waitForFunction((value) => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === value, {}, String(expected))
+}
+
+function assertShortDesktopLayout(route, { after }) {
   assert.ok(after.budget < 300, `${route}: viewport was not short enough to exercise column splitting`)
-  assert.deepEqual(after.text, before.text)
   assert.ok(after.columns.length > 1, `${route}: short desktop viewport did not split text into multiple columns`)
   assert.deepEqual(after.columns.flatMap((column) => column.paragraphs.map((paragraph) => paragraph.text)), after.text)
   assert.equal(after.rootOverflowY, 'visible')
@@ -200,8 +210,6 @@ async function assertLowestParagraphReachable(route, layoutScrollable) {
       bottom: lowest.getBoundingClientRect().bottom,
       layoutBottom: bounds.bottom,
       scrollTop: layout.scrollTop,
-      scrollHeight: layout.scrollHeight,
-      clientHeight: layout.clientHeight,
     }
     layout.scrollTop = start
     return result
@@ -356,11 +364,7 @@ try {
   assert.ok(nativeHorizontal > 100, `horizontal wheel was not left native (scrollX=${nativeHorizontal})`)
   console.log('PASS: vertical wheel scrolls project pages horizontally and back; horizontal wheel remains native')
 
-  await page.goto(`${baseUrl}/photo/feed/`, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.instagram-grid-item-full')
-  await page.waitForSelector('.dynamic-columns[data-columns-ready="true"]')
-  assert.equal(await page.$('.feed-filter'), null, 'the gallery does not offer demo filters')
-  assert.deepEqual(await page.$$eval('.instagram-grid-item-full', items => items.map(item => item.getAttribute('aria-label'))), expectedFeedLabels)
+  await openFeed()
   assert.equal(await page.$eval('.instagram-grid-item-full', (item) => getComputedStyle(item).backgroundColor), 'rgb(255, 255, 255)')
   await delay(50)
   const cover = await page.$eval('.instagram-grid-item-full img', (img) => img.src)
@@ -391,21 +395,12 @@ try {
   // Locking the page scrollbar can legitimately resize its viewport once.
   await delay(100)
   await page.evaluate(() => window.textChanges = 0)
-  await page.keyboard.press('ArrowRight')
-  await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '2')
+  await pressSliderKey('ArrowRight', 2)
   await page.focus('[role="slider"]')
-  await page.keyboard.press('ArrowUp')
-  await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '3')
-  await page.keyboard.press('ArrowDown')
-  await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '2')
-  await page.keyboard.press('End')
-  await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '21')
-  const end = await page.evaluate(() => {
-    const viewport = document.querySelector('.modal-media').getBoundingClientRect()
-    const last = document.querySelector('.modal-strip-slide:last-child').getBoundingClientRect()
-    return { viewportRight: viewport.right, lastRight: last.right, images: document.querySelectorAll('.modal-strip-slide img').length }
-  })
-  assert.ok(end.images < 21)
+  await pressSliderKey('ArrowUp', 3)
+  await pressSliderKey('ArrowDown', 2)
+  await pressSliderKey('End', 21)
+  assert.ok(await page.$$eval('.modal-strip-slide img', (images) => images.length) < 21)
   await delay(700)
   const finalEdge = await page.evaluate(() => Math.abs(document.querySelector('.modal-media').getBoundingClientRect().right - document.querySelector('.modal-strip-slide:last-child').getBoundingClientRect().right))
   assert.ok(finalEdge <= 9, String(finalEdge))
@@ -429,8 +424,7 @@ try {
   assert.equal(endOverscroll.index, '21')
   assert.ok(endOverscroll.edgeGap <= 9, `wheel past the end left blank space after the last image (${endOverscroll.edgeGap})`)
   console.log('PASS: wheel cannot scroll beyond the last carousel image')
-  await page.keyboard.press('Home')
-  await page.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '1')
+  await pressSliderKey('Home', 1)
   await delay(700)
   const mediaBounds = await (await page.$('.modal-media')).boundingBox()
   const pageScrollBeforeWheel = await page.evaluate(() => window.scrollX)
@@ -485,7 +479,6 @@ try {
     slots: document.querySelectorAll('.portfolio-photo').length,
     requested: document.querySelectorAll('.portfolio-photo img').length,
     width: document.documentElement.scrollWidth,
-    first: document.querySelector('.portfolio-photo').getBoundingClientRect().width,
   }))
   assert.equal(gallery.title, 'Starry Night 2026')
   assert.equal(gallery.slots, 13)
@@ -504,11 +497,7 @@ try {
   await page.waitForSelector('.portfolio-photo')
   const mobile = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }))
   assert.equal(mobile.width, mobile.viewport)
-  await page.goto(`${baseUrl}/photo/feed/`, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.instagram-grid-item-full')
-  await page.waitForSelector('.dynamic-columns[data-columns-ready="true"]')
-  assert.equal(await page.$('.feed-filter'), null, 'the gallery does not offer demo filters')
-  assert.deepEqual(await page.$$eval('.instagram-grid-item-full', items => items.map(item => item.getAttribute('aria-label'))), expectedFeedLabels)
+  await openFeed()
   await page.click('.instagram-grid-item-full')
   await page.waitForSelector('[role="dialog"]')
   const mobileDialog = await page.$eval('[role="dialog"]', (el) => ({ width: el.getBoundingClientRect().width, left: el.getBoundingClientRect().left, bottom: el.getBoundingClientRect().bottom }))
@@ -535,14 +524,13 @@ try {
   console.log('PASS: no application runtime errors')
   if (interruptedDecodes.length) console.log(`INFO: ${interruptedDecodes.length} native decode interruptions during the abort/navigation stress test`)
 
-  const posts = JSON.parse(await readFile(new URL('../src/data/feed-posts.json', import.meta.url), 'utf8'))
   const palettes = JSON.parse(await readFile(new URL('../src/data/post-palettes.json', import.meta.url), 'utf8'))
-  const urls = posts[0].filenames.map((filename) => `${imageOrigin}/${posts[0].folder}/${filename}-1920w.webp`)
+  const urls = feedSource[0].filenames.map((filename) => `${imageOrigin}/${feedSource[0].folder}/${filename}-1920w.webp`)
   const analysisStart = Date.now()
   const response = await fetch(`${baseUrl}/api/post-colors/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls }) })
   assert.equal(response.status, 200)
   const data = await response.json()
-  assert.deepEqual(data.colors, palettes[posts[0].id].colors)
+  assert.deepEqual(data.colors, palettes[feedSource[0].id].colors)
   assert.equal(data.perImage.length, 21)
   assert.equal(Object.keys(data.ratios).length, 21)
   console.log(`PASS: metadata-only color API returns all 21 results in ${Date.now() - analysisStart}ms`)

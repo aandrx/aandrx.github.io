@@ -56,7 +56,7 @@ body {
 }
 
 /* Default behavior for other pages (excluding project-five and project-six) */
-body:not(:has(.horizontal-page-container)):not(:has(.project-five-layout)):not(:has(.project-six-layout)) {
+body:not(:has(.project-five-layout)):not(:has(.project-six-layout)) {
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -113,57 +113,6 @@ a:hover {
   flex: 1;
   margin-left: 230px; /* Account for sidebar width */
   padding: calc(6.4rem + var(--site-top-gap)) 4rem 2rem 3.3rem; /* Match sidebar padding for consistency */
-  opacity: 0;
-  animation: fadeIn 1s ease-in-out forwards;
-}
-
-/* ====================================================================
-   ABOUT & CONTACT PAGE SPECIFIC STYLES
-   ==================================================================== */
-/* About page - full width layout */
-.about-page .main-content {
-  padding-top: calc(40px + var(--site-top-gap)); /* Custom top padding for about page */
-  padding-right: 2rem; /* Reduced right padding for more width */
-  width: calc(100vw - 230px - 3.3rem - 2rem);
-  max-width: none;
-  height: auto;
-  min-height: calc(100vh - 55px);
-}
-
-/* About page home-header margin */
-.about-page .home-header {
-  margin-bottom: 40px; /* Custom bottom margin for about page header */
-}
-
-/* Contact page - reduced top padding */
-.contact-page .main-content {
-  padding-top: calc(40px + var(--site-top-gap)); /* Custom top padding for contact page */
-}
-
-/* Contact page text styling */
-.contact-page .page-content {
-  font-family: helvetica, arial, sans-serif;
-  font-size: 8pt;
-  line-height: 16pt;
-  color: #000000;
-  padding-bottom: 16pt;
-}
-
-/* Ensure about and contact pages don't have horizontal scroll */
-.about-page .layout,
-.contact-page .layout {
-  overflow-x: hidden;
-}
-
-
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 /* ====================================================================
@@ -173,7 +122,6 @@ a:hover {
   display: block;
   font-size: 9.5pt;
   font-weight: 300;
-  line-height: 16pt;
   margin-bottom: 1px;
   cursor: pointer;
   transition: none;
@@ -197,14 +145,12 @@ a:hover {
   margin-left: 8px;
   margin-top: 0;
   overflow: hidden;
-  transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
 }
 
 .works-submenu a {
   display: block;
   font-size: 9.5pt;
   font-weight: 300;
-  line-height: 16pt;
   margin-bottom: 0;
   color: var(--wp--preset--color--black, #000);
   text-decoration: none;
@@ -236,7 +182,6 @@ a:hover {
   font: inherit;
   font-size: 9.5pt;
   font-weight: 300;
-  line-height: 16pt;
   font-family: Arial, sans-serif;
   color: var(--wp--preset--color--black, #000);
   cursor: pointer;
@@ -247,7 +192,6 @@ a:hover {
    ==================================================================== */
 .project-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1rem;
   margin-top: 2rem;
 }
@@ -352,28 +296,10 @@ a:hover {
   font-family: Arial, sans-serif;
 }
 
-.home-image-container {
-  max-width: none;
-  width: 100%;
-  margin-bottom: 4rem;
-}
-
-.home-image {
-  width: 100%;
-  height: auto;
-  max-width: 800px;
-  display: block;
-}
-
 /* ====================================================================
-   LAYOUT COMPONENTS
+   INSTAGRAM GRID SYSTEMS
    ==================================================================== */
-
-/* ====================================================================
-   INSTAGRAM GRID SYSTEMS (for horizontal-page-container only)
-   ==================================================================== */
-.instagram-post,
-.instagram-square {
+.instagram-post {
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
@@ -430,127 +356,6 @@ a:hover {
 }
 
 /* ====================================================================
-   HORIZONTAL SCROLLING LAYOUTS
-   ==================================================================== */
-.horizontal-page-container {
-  display: flex;
-  min-height: 100vh;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-/* Create a wrapper for horizontal layout content */
-.horizontal-content-wrapper {
-  display: flex;
-  margin-left: 40px; /* Much smaller margin to bring content closer to sidebar */
-  min-height: 100vh;
-}
-
-/* Sidebar that scrolls with content - make entire sidebar scroll */
-.horizontal-sidebar {
-  width: 230px;
-  min-width: 230px;
-  flex-shrink: 0;
-  height: 100vh;
-  padding: calc(6.4rem + var(--site-top-gap)) 4rem 2rem 3.3rem;
-  box-sizing: border-box;
-}
-
-/* Override the normal sidebar positioning when inside horizontal layout */
-.horizontal-sidebar .sidebar {
-  position: static !important;
-  width: 100% !important;
-  height: auto !important;
-  padding: 0 !important;
-  overflow-y: visible !important;
-}
-
-
-
-/* Thinner text column */
-.horizontal-text-column {
-  width: 280px;
-  min-width: 280px;
-  max-width: 280px;
-  padding: calc(6.4rem + var(--site-top-gap)) 2rem 2rem 0.5rem; /* Minimal left padding */
-  flex-shrink: 0;
-  box-sizing: border-box;
-}
-
-/* Header positioning to match other pages */
-.horizontal-text-column .home-header {
-  margin-bottom: 4rem;
-}
-
-.horizontal-text-column .home-name {
-  font-size: 9.5pt;
-  font-weight: 300;
-  letter-spacing: 0;
-  margin: 0 0 1rem 0;
-  color: #000;
-  font-family: Arial, sans-serif;
-  line-height: 1.4;
-}
-
-/* Text styling for horizontal text column */
-.horizontal-text-column .page-content {
-  color: #000;
-  font-family: Arial, sans-serif;
-  font-size: 9.5pt;
-  line-height: 1.4;
-  font-weight: 300;
-}
-
-/* Enhanced paragraph styling */
-.horizontal-text-column .page-content p {
-  margin: 0 0 1rem 0;
-  line-height: 1.4;
-}
-
-.horizontal-text-column .page-content p:last-child {
-  margin-bottom: 0;
-}
-
-/* Grid container with proper square proportions */
-.horizontal-grid-container {
-  display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  grid-auto-flow: column;
-  gap: 2px;
-  min-height: 100vh;
-  padding: calc(6.4rem + 10px) 4rem calc(6.4rem + 10px) 4rem; /* Equal top and bottom margins with extra 10px */
-  margin-top: 5px; /* Additional top margin for grid area */
-  margin-bottom: 5px; /* Additional bottom margin for grid area */
-  align-content: center;
-}
-
-/* Individual square posts */
-.instagram-square {
-  position: relative;
-  width: calc((100vh - 12.8rem - 20px - 4px) / 3); /* Square based on available height minus equal top/bottom margins plus 20px total */
-  height: calc((100vh - 12.8rem - 20px - 4px) / 3);
-  overflow: hidden;
-  cursor: pointer;
-  background: #f5f5f5;
-}
-
-/* Hide default scrollbars for the horizontal layout */
-.horizontal-page-container::-webkit-scrollbar {
-  display: none;
-}
-
-.horizontal-page-container {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-/* Ensure body scrolls horizontally for this page */
-body:has(.horizontal-page-container) {
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-/* ====================================================================
    MODAL SYSTEM
    ==================================================================== */
 .modal-overlay {
@@ -600,53 +405,9 @@ body:has(.horizontal-page-container) {
   background: rgba(0, 0, 0, 0.9);
 }
 
-.modal-image-container {
-  position: relative;
-  max-width: 600px;
-  max-height: 600px;
-}
-
-.modal-image {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.modal-info {
-  padding: 1.5rem;
-  text-align: center;
-}
-
-.modal-info h3 {
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-}
-
-.modal-info p {
-  color: #666;
-  font-size: 0.9rem;
-}
-
 /* ====================================================================
    RESPONSIVE DESIGN
    ==================================================================== */
-@media (max-width: 1024px) {
-  .horizontal-content-wrapper { margin-left: 200px; }
-  .horizontal-sidebar { width: 190px; }
-  .horizontal-text-column { 
-    width: 250px; 
-    min-width: 250px; 
-    max-width: 250px; 
-    padding: 2rem 1.5rem; 
-  }
-  .horizontal-grid-container { padding: 2rem 1rem; }
-  .instagram-square {
-    width: calc((100vh - 4rem - 4px) / 3);
-    height: calc((100vh - 4rem - 4px) / 3);
-  }
-}
-
 @media (max-width: 768px) {
   .sidebar {
     width: 100%;
@@ -672,24 +433,6 @@ body:has(.horizontal-page-container) {
     max-width: 100%;
     padding: calc(1.5rem + var(--site-top-gap)) 1rem 2rem;
   }
-  .horizontal-sidebar { width: 170px; }
-  .horizontal-content-wrapper { 
-    margin-left: 180px; 
-    flex-direction: column; 
-  }
-  .horizontal-text-column { 
-    width: 100%; 
-    min-width: 100%; 
-    padding: 1rem; 
-  }
-  .horizontal-grid-container { 
-    padding: 1rem; 
-    gap: 1px; 
-  }
-  .instagram-square {
-    width: calc((100vh - 2rem - 2px) / 3);
-    height: calc((100vh - 2rem - 2px) / 3);
-  }
 }
 
 @media (max-width: 480px) {
@@ -706,13 +449,6 @@ body:has(.horizontal-page-container) {
     top: 0.5rem; 
     right: 0.5rem; 
   }
-  .modal-image-container { 
-    max-width: 100%; 
-    max-height: 400px; 
-  }
-  .modal-info { padding: 1rem; }
-  .modal-info h3 { font-size: 1rem; }
-  .modal-info p { font-size: 0.8rem; }
 }
 
 #container {
@@ -739,7 +475,6 @@ body:has(.horizontal-page-container) {
   overflow-wrap: break-word;
 }
 
-/* Project Six specific container - calculated for Instagram grid layout */
 /* Container content constraints */
 #container * {
   max-width: 100%;
@@ -762,7 +497,6 @@ body:has(.horizontal-page-container) {
    PROJECT-SPECIFIC STYLES
    ==================================================================== */
 
-/* Post container - regular block layout for content and images */
 .post {
   position: static; /* Normal document flow like reference */
   /* Post fills the container's content area (inside padding) */
@@ -776,7 +510,6 @@ body:has(.horizontal-page-container) {
   display: block; /* Regular block layout */
 }
 
-/* Post content constraints */
 .post * {
   box-sizing: border-box;
   word-wrap: break-word;
@@ -811,15 +544,6 @@ body:has(.horizontal-page-container) {
   color: #000;
   font-family: Arial, sans-serif;
 }
-
-/* Future-proof extended section - empty but ready for content */
-.post .info .extended-section {
-  width: 100%; /* Inherit full width from parent info div */
-  box-sizing: border-box; /* Consistent box model */
-  /* Ready for future expansion - currently empty */
-}
-
-
 
 /* Content area: dynamic width float system */
 .post .content {
@@ -906,48 +630,11 @@ body:has(.horizontal-page-container) {
   hyphens: auto;
 }
 
-/* Split class for paragraphs that span across columns */
-.post .content .first.column.ie p.split,
-.post .content .column.ie p.split {
-  /* Split paragraphs - styling remains the same as regular paragraphs */
-  /* The split is handled by content distribution, not CSS */
-  margin-bottom: 0.75rem;
-}
-
 /* Clear floats after content columns */
 .post .content::after {
   content: "";
   display: table;
   clear: both;
-}
-
-/* Images column container (sibling to .content) */
-/* Images panel floats to the left AFTER the text column block, appearing to the right */
-/* Images sit in right grid area, align top, horizontal row */
-/* Primary images container: occupies right column across both grid rows */
-.post .images-container {
-  grid-area: images;
-  grid-row: 1 / span 2; /* span info + content rows */
-  height: 100%;
-  max-height: 100%;
-  overflow-x: auto; /* horizontal scroll if many images */
-  overflow-y: hidden;
-  box-sizing: border-box;
-  /* Allow floating elements to flow naturally, no flex layout */
-}
-
-.post .images-container .imageElement.ie, .post .images-container .imageElement {
-  float: left;
-  margin-right: 40px;
-  margin-top: 0;
-  width: 573.244px; /* Match reference width */
-  clear: none;
-}
-
-.post .images-container img {
-  max-height: 100%;
-  width: 100%;
-  object-fit: cover;
 }
 
 /* Direct imageElement children should float horizontally */
@@ -986,8 +673,6 @@ body:has(.horizontal-page-container) {
 .post .content .column.ie {
   margin-right: 40px !important;
 }
-
-
 
 /* Image elements styling - float horizontally like reference */
 .imageElement.ie {
@@ -1044,27 +729,6 @@ body:has(.horizontal-page-container) {
   clear: both;
 }
 
-/* Project Six Instagram Grid - horizontal flow fitting content height */
-.project-six-grid-container {
-  display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: 248px;
-  gap: 2px;
-  height: 750px; /* Increased height but still within 850px post div */
-  float: left;
-  margin-right: 40px;
-  margin-top: 0;
-  margin-bottom: 0;
-  overflow-x: visible;
-}
-
-/* Project Six specific grid styling */
-.project-six-grid-item {
-  width: 248px;
-  height: 248px;
-}
-
 /* Instagram Grid that spans full post height */
 .instagram-grid-full-height {
   position: absolute; /* Use absolute positioning to avoid float clearing issues */
@@ -1100,12 +764,10 @@ body:has(.horizontal-page-container) {
   background: none;
   border: none;
   border-radius: 0;
-  /* Fill full grid cell for full clickable area */
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
-  /* Ensure the image fills the square properly */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1182,7 +844,6 @@ body:has(.horizontal-page-container) {
   }
 
   .instagram-post,
-  .instagram-square,
   .instagram-image,
   .instagram-post-overlay,
   .instagram-grid-item-full,
@@ -1191,13 +852,11 @@ body:has(.horizontal-page-container) {
   }
 
   .instagram-post:hover,
-  .instagram-square:hover,
   .instagram-grid-item-full:hover {
     transform: none;
   }
 
   .instagram-post:hover .instagram-image,
-  .instagram-square:hover .instagram-image,
   .instagram-grid-item-full:hover .instagram-grid-image {
     transform: none;
   }

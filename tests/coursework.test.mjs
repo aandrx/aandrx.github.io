@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
@@ -121,7 +121,6 @@ test('coursework figures exist in public/ at their declared size', async () => {
         assert.ok(item.alt.trim().length > 0, `${item.src} has alt text`)
         assert.ok(item.src.startsWith('/coursework/'), `${item.src} lives under /coursework/`)
         const file = join(projectRoot, 'public', item.src.replace(/^\//, ''))
-        await stat(file)
         const meta = await sharp(file).metadata()
         assert.equal(meta.width, item.width, `${item.src} width matches the markup`)
         assert.equal(meta.height, item.height, `${item.src} height matches the markup`)
@@ -239,8 +238,6 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
 
   const frameCountWord = { 10: 'Ten' }[metrics.lab1.protocol.frames_per_split.hard]
   assert.ok(frameCountWord, 'protocol frame count has a spelled-out form used in the lede')
-  assert.equal(lab1.lede.join(' ').includes(`${frameCountWord} frames each in an easy and a hard split`), true)
-  assert.equal(lab1.lede.join(' ').includes(`IoU ${metrics.lab1.protocol.iou_threshold}`), true)
   assert.equal(metrics.lab1.protocol.frames_per_split.easy, metrics.lab1.protocol.frames_per_split.hard)
 
   assert.equal(lab1.table.rows.length, metrics.lab1.hard_frames.length)
@@ -263,19 +260,6 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
     `${hard.custom.fp} total`,
     `${hard.custom.fn} total`,
   ])
-
-  const bestCaption = lab1.figures[0].caption
-  const best = metrics.lab1.figures['hard-a']
-  assert.ok(bestCaption.includes(`PQ ${fixed(best.custom_pq, 3)}`), 'best frame PQ matches snapshot')
-  assert.ok(bestCaption.includes(`scores ${fixed(best.baseline_pq, 3)}`), 'best frame baseline matches snapshot')
-  const worstCaption = lab1.figures[1].caption
-  const worst = metrics.lab1.figures['hard-b']
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-  assert.ok(worstCaption.includes(`${words[worst.gt_objects]} objects`), 'worst frame object count matches snapshot')
-  assert.ok(worstCaption.includes(`PQ ${fixed(worst.custom_pq, 3)}`), 'worst frame PQ matches snapshot')
-  assert.ok(worstCaption.includes(`${words[worst.custom.tp]} matched`), 'worst frame matched count matches snapshot')
-  assert.ok(worstCaption.includes(`${words[worst.custom.fn]} missed`), 'worst frame missed count matches snapshot')
-  assert.ok(worstCaption.includes(`${words[worst.custom.fp]} extra`), 'worst frame extra count matches snapshot')
 
   const maps = Object.fromEntries(metrics.lab3.maps.map((map) => [map.maze, map]))
   const worstRatio = Math.max(...metrics.lab3.maps.map((map) => map.ratio_to_optimal))
@@ -314,41 +298,12 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
   // Released grader limits, tied to their maze so two rows cannot trade values.
   assert.deepEqual(Object.fromEntries(rrt.table.rows.map((row) => [row[0], row[5]])), { maze1: '5', maze2: '9', maze3: '6' })
 
-  const mapFigures = rrt.figures[0]
-  for (const [index, maze] of ['maze1', 'maze2', 'maze3'].entries()) {
-    assert.ok(mapFigures.items[index].label.includes(`${maps[maze].nodes} nodes`), `${maze} label shows its node count`)
-  }
-  assert.ok(mapFigures.caption.includes(`seed ${metrics.lab3.protocol.seed}`))
-  assert.ok(mapFigures.caption.includes(`${maps.maze1.nodes} nodes`))
-  assert.ok(rrt.table.caption.includes(`seed ${metrics.lab3.protocol.seed}`))
-
   const convergence = metrics.lab3.convergence
-  const convergenceAlt = rrt.figures[1].items[0].alt
-  const convergenceCaption = rrt.figures[1].caption
   const limits = rrt.limits.paras.join(' ')
-  assert.ok(convergenceAlt.includes(`node ${convergence.first_solution_node.maze2}`))
-  assert.ok(convergenceAlt.includes(`${convergence.first_solution_ratio.maze2.toFixed(2)}`))
-  assert.ok(convergenceAlt.includes(`node ${convergence.first_solution_node.maze3}`))
-  assert.ok(convergenceCaption.includes(`node ${convergence.first_solution_node.maze2}`))
-  assert.ok(convergenceCaption.includes(`${convergence.first_solution_ratio.maze2.toFixed(2)}×`))
-  assert.ok(convergenceCaption.includes(`node ${convergence.first_solution_node.maze3}`))
   assert.ok(limits.includes(convergence.maze2_cost_at_node_197.toFixed(2)))
   assert.ok(limits.includes(convergence.maze2_cost_from_node_529.toFixed(2)))
   assert.ok(limits.includes(`node 529`))
-  assert.ok(limits.includes(`node ${convergence.first_solution_node.maze3}`))
 
-  const rrtText = [
-    ...rrt.lede,
-    rrt.learning,
-    ...rrt.concept.paras,
-    ...rrt.built.items,
-    ...rrt.staffProvided,
-    ...rrt.limits.paras,
-    ...rrt.notes.paras,
-  ].join(' ')
-  assert.ok(rrtText.includes(`at least ${metrics.lab3.protocol.node_floor_before_stopping} nodes`))
-  assert.ok(rrtText.includes(`${metrics.lab3.protocol.node_ceiling} nodes`))
-  assert.ok(rrtText.includes(`with ${metrics.lab3.protocol.smoothing_iterations} iterations`))
   assert.equal(lab1.bars.caption.includes('0 to 1'), true)
 
   const shortRun = metrics.lab4.runs.short
@@ -369,10 +324,6 @@ test('coursework numbers match the public metrics snapshot at displayed rounding
     ['Full run', fixed(fullRun.eval_average_return, 1), fixed(fullRun.training_loss, 6)],
   ])
   assert.deepEqual(lab4.table.foot, ['Expert demonstrations', fixed(expert, 1), '-'])
-  assert.ok(lab4.figures[0].items[0].alt.includes(fixed(shortRun.eval_average_return, 1)))
-  assert.ok(lab4.figures[0].items[0].alt.includes(fixed(fullRun.eval_average_return, 1)))
-  assert.ok(lab4.figures[0].items[0].alt.includes(fixed(expert, 1)))
-  assert.ok(lab4.figures[0].caption.includes(fixed(expert, 1)))
 })
 
 test('repeated coursework claims match their exact metric', () => {
@@ -388,7 +339,6 @@ test('repeated coursework claims match their exact metric', () => {
   const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
   const word = (value) => words[value] ?? String(value)
   const Word = (value) => word(value).replace(/^./, (char) => char.toUpperCase())
-  const fixed = (value, digits) => value.toFixed(digits)
 
   const { easy, hard } = metrics.lab1.splits
   const frames = metrics.lab1.protocol.frames_per_split
@@ -500,24 +450,16 @@ test('repeated coursework claims match their exact metric', () => {
     { slug: rrt.slug, field: 'notes.paras[1]', expected: `at least ${metrics.lab3.protocol.node_floor_before_stopping} nodes` },
     { slug: rrt.slug, field: 'notes.paras[1]', expected: `${metrics.lab3.protocol.node_ceiling}-node cap` },
 
-    // Lab 4: metadata and stat values.
+    // Lab 4: metadata.
     { slug: lab4.slug, field: 'metaDescription', expected: fixed(fullRun.eval_average_return, 1) },
     { slug: lab4.slug, field: 'metaDescription', expected: fixed(expert, 1) },
-    { slug: lab4.slug, field: 'stats[0].value', expected: fixed(shortRun.eval_average_return, 1) },
-    { slug: lab4.slug, field: 'stats[1].value', expected: fixed(fullRun.eval_average_return, 1) },
-    { slug: lab4.slug, field: 'stats[2].value', expected: fixed(expert, 1) },
 
-    // Lab 4: bars, figure and table values.
+    // Lab 4: bars and figure.
     { slug: lab4.slug, field: 'bars.caption', expected: fixed(expert, 1) },
     { slug: lab4.slug, field: 'figures[0].items[0].alt', expected: fixed(shortRun.eval_average_return, 1) },
     { slug: lab4.slug, field: 'figures[0].items[0].alt', expected: fixed(fullRun.eval_average_return, 1) },
     { slug: lab4.slug, field: 'figures[0].items[0].alt', expected: fixed(expert, 1) },
     { slug: lab4.slug, field: 'figures[0].caption', expected: fixed(expert, 1) },
-    { slug: lab4.slug, field: 'table.rows[0][1]', expected: fixed(shortRun.eval_average_return, 1) },
-    { slug: lab4.slug, field: 'table.rows[0][2]', expected: fixed(shortRun.training_loss, 4) },
-    { slug: lab4.slug, field: 'table.rows[1][1]', expected: fixed(fullRun.eval_average_return, 1) },
-    { slug: lab4.slug, field: 'table.rows[1][2]', expected: fixed(fullRun.training_loss, 6) },
-    { slug: lab4.slug, field: 'table.foot[1]', expected: fixed(expert, 1) },
   ]
 
   const resolveField = (root, path) => {

@@ -53,7 +53,7 @@ export default function ActivityLab() {
               <span>Updated {new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' }).format(new Date(data.generatedAt))}</span>
             </div>
 
-            <ContributionMap calendar={data.calendar} events={data.mapEvents ?? data.events} />
+            <ContributionMap calendar={data.calendar} />
 
             <div className="lab-lower">
               <FocusGraph

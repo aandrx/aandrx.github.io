@@ -16,7 +16,7 @@ const output = ts.transpileModule(source, {
 }).outputText
 const modulePath = path.join(tempDirectory, 'github-activity.mjs')
 writeFileSync(modulePath, output)
-const { buildActivity, getFixtureActivity } = await import(pathToFileURL(modulePath).href)
+const { buildActivity, getActivityData, getFixtureActivity } = await import(pathToFileURL(modulePath).href)
 
 after(() => rmSync(tempDirectory, { recursive: true, force: true }))
 
@@ -76,15 +76,10 @@ const collection = {
   issueContributionsByRepository: [],
 }
 
+const sampleActivity = () => buildActivity('aandrx', collection, '2026-11-04T12:00:00Z', '2026-08-07T00:00:00Z', '2026-11-04T12:00:00Z', 'live')
+
 test('private contributions are counted but never named or linked', () => {
-  const data = buildActivity(
-    'aandrx',
-    collection,
-    '2026-11-04T12:00:00Z',
-    '2026-08-07T00:00:00Z',
-    '2026-11-04T12:00:00Z',
-    'live',
-  )
+  const data = sampleActivity()
 
   const privateActivity = data.repositories.find((repo) => repo.isPrivate)
   assert.ok(privateActivity, 'private contributions are represented')
@@ -102,14 +97,7 @@ test('private contributions are counted but never named or linked', () => {
 })
 
 test('public repositories remain named and linked', () => {
-  const data = buildActivity(
-    'aandrx',
-    collection,
-    '2026-11-04T12:00:00Z',
-    '2026-08-07T00:00:00Z',
-    '2026-11-04T12:00:00Z',
-    'live',
-  )
+  const data = sampleActivity()
 
   const publicActivity = data.repositories.find((repo) => repo.name === 'aandrx/public')
   assert.ok(publicActivity)
@@ -177,7 +165,6 @@ test('pull request and review events keep their actions without a title in the e
 })
 
 test('activity follows GitHub page cursors for totals and month buckets', async (t) => {
-  const { getActivityData } = await import(pathToFileURL(modulePath).href)
   const previous = process.env.GITHUB_TOKEN
   process.env.GITHUB_TOKEN = 'fixture'
   t.after(() => { if (previous === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previous })

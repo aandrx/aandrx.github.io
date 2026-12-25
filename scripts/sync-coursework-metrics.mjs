@@ -48,12 +48,7 @@ function requireRepo() {
 }
 
 function readCommittedJson(commit, relativePath) {
-  let text
-  try {
-    text = git(['show', `${commit}:${relativePath}`])
-  } catch {
-    fail(`missing ${relativePath} in ${repo} at ${commit}`)
-  }
+  const text = readCommittedText(commit, relativePath)
   try {
     return JSON.parse(text)
   } catch {

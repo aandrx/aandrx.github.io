@@ -261,7 +261,6 @@ export default function ContributionMap({ calendar, events, title = 'Contributio
 
         {bare ? null : (
           <div className="map-months" aria-hidden="true" style={{ '--weeks': columns.length } as CSSProperties}>
-            <span className="map-months-spacer" />
             {monthLabels.map((label, index) => (
               <span className="map-month" key={`${label}-${index}`}>{label}</span>
             ))}

@@ -5,11 +5,9 @@ import { useEffect, useState } from 'react'
 type Track = {
   title: string
   artist: string
-  album: string
   albumArt: string | null
   url: string | null
   isPlaying: boolean
-  playedAt: string | null
 }
 
 type Payload = { configured: boolean; track: Track | null; unavailable?: boolean }

@@ -86,7 +86,6 @@ body:has(.project-six-layout) {
 
 /* Instagram Grid Styles - sits in the horizontal row after the text columns
    (in flow, inline-grid) so the container grows to include it, like Wingspan. */
-.instagram-grid,
 .instagram-grid-full-height {
   display: inline-grid;
   grid-template-rows: repeat(3, var(--ig-cell));
@@ -99,7 +98,6 @@ body:has(.project-six-layout) {
   position: static;
 }
 
-.project-six-grid-item,
 .instagram-grid-item-full {
   padding: 0;
   border: 0;
@@ -116,7 +114,6 @@ body:has(.project-six-layout) {
   justify-content: center;
 }
 
-.project-six-grid-image,
 .instagram-grid-image {
   width: 100% !important;
   height: 100% !important;
@@ -129,7 +126,6 @@ body:has(.project-six-layout) {
   max-height: 100% !important;
 }
 
-.project-six-grid-item:hover .project-six-grid-image,
 .instagram-grid-item-full:hover .instagram-grid-image {
   opacity: 0.8;
 }
@@ -149,7 +145,6 @@ body:has(.project-six-layout) {
   pointer-events: none;
 }
 
-.project-six-grid-item:hover .instagram-post-overlay,
 .instagram-grid-item-full:hover .instagram-post-overlay {
   opacity: 1;
   background: rgba(0, 0, 0, 0.3);
@@ -178,17 +173,7 @@ body:has(.project-six-layout) {
   pointer-events: none;
 }
 
-/* Modal gallery controls for multi-image (carousel) posts */
-
-/* Feed modal: static 4:3 frame, sliding image track, and a static
-   thin description panel that never resizes when switching images. */
-
-/* The 4:3 frame is sized height-aware, not just width-aware. 90vw caps very
-   wide screens; the (100dvh - 13rem) term caps short screens and RESERVES
-   9rem (144px) of vertical space for the description bar below the media, so
-   the heading + text + image counter always fit inside the viewport and are
-   never pushed past max-height where the media (flex-shrink:0, aspect-ratio
-   4/3) would clip them out of view. */
+/* The (100dvh - 13rem) term keeps room for the description bar on short screens. */
 .modal-overlay .modal-content {
   width: min(90vw, round(calc((100dvh - 13rem) * 4 / 3), 1px));
   max-width: 90vw;
@@ -218,9 +203,6 @@ body:has(.project-six-layout) {
   user-select: none;
   cursor: grab;
   touch-action: pan-y;
-  /* Fade the slides in once dimensions are measured, so the opening frame does
-     not appear mis-aligned and then "jump" when slide widths settle. */
-  transition: opacity 0.3s ease;
 }
 
 .modal-media:active {
@@ -276,17 +258,6 @@ body:has(.project-six-layout) {
   user-select: text;
 }
 
-.modal-single {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: #fff;
-}
-
-.modal-single-image {
-  object-fit: contain !important;
-  background: #fff;
-}
 .modal-strip-single { width: 100%; }
 .modal-strip-single .modal-strip-slide { width: 100%; }
 
@@ -532,7 +503,6 @@ body:has(.project-six-layout) {
   }
 
   /* Mobile Instagram grid - stack vertically with responsive grid */
-  .instagram-grid,
   .instagram-grid-full-height {
     position: static !important;
     width: 100% !important;
@@ -548,7 +518,6 @@ body:has(.project-six-layout) {
   }
 
   /* Mobile grid items - responsive squares */
-  .project-six-grid-item,
   .instagram-grid-item-full {
     width: 100% !important;
     height: 0 !important;
@@ -557,7 +526,6 @@ body:has(.project-six-layout) {
   }
 
   /* Mobile grid images - absolute positioning for square aspect ratio */
-  .project-six-grid-image,
   .instagram-grid-image {
     position: absolute !important;
     top: 0 !important;

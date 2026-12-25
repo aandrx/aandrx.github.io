@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { readReducedMotionCss } from './reduced-motion.mjs'
 
 // Connect to a shared disposable Firefox when the production gate supplies it.
 // Standalone runs still launch their own browser from MOCKUP_BASE_URL.
@@ -26,28 +27,32 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   await page.setCacheEnabled(false)
 
-  const readReducedMotionCss = () => page.evaluate(() => {
-    const chunks = []
-    const walk = (rules) => {
-      for (const rule of rules) {
-        if (!rule.cssRules) continue
-        if (rule.conditionText?.includes('prefers-reduced-motion')) chunks.push(rule.cssText)
-        else walk(rule.cssRules)
-      }
-    }
-    for (const sheet of document.styleSheets) {
-      try {
-        walk(sheet.cssRules)
-      } catch {
-        // Cross-origin stylesheets are not part of the app bundle.
-      }
-    }
-    return chunks.join('\n')
-  })
   const hasReducedMotionRule = (css, selector, declaration) => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     // The selector must end where it is written and own the block that holds the declaration.
     return new RegExp(`${escaped}\\s*(?:,[^{}]*)?\\{[^{}]*?${declaration}`).test(css)
+  }
+
+  const assertRowHover = async (selector, label) => {
+    await page.hover(selector)
+    await page.waitForFunction((row) => getComputedStyle(document.querySelector(row), '::before').opacity === '1', {}, selector)
+    const paddingLeft = await page.$eval(selector, (link) => getComputedStyle(link).paddingLeft)
+    assert.ok(Math.abs(parseFloat(paddingLeft) - 18) < 0.2, `${label} indent on hover`)
+    await page.mouse.move(0, 0)
+  }
+  const assertActiveLink = async (selector, href, label) => {
+    const state = await page.evaluate((links, target) => {
+      const link = [...document.querySelectorAll(links)].find((element) => (element.getAttribute('href') ?? '').replace(/\/+$/, '') === target)
+      if (!link) return null
+      const style = getComputedStyle(link)
+      return {
+        active: link.classList.contains('active'),
+        decoration: style.textDecorationLine,
+        color: style.textDecorationColor,
+        ariaCurrent: link.getAttribute('aria-current'),
+      }
+    }, selector, href)
+    assert.deepEqual(state, { active: true, decoration: 'underline', color: 'rgb(119, 119, 119)', ariaCurrent: 'page' }, `${label} is marked as the current page despite trailingSlash`)
   }
 
   await page.goto(`${baseURL}/mockups/`, { waitUntil: 'networkidle2' })
@@ -88,7 +93,6 @@ try {
       title: link.querySelector('strong')?.textContent,
       date: link.querySelector('time, .museum-row-date')?.textContent,
       dateTime: link.querySelector('time')?.getAttribute('datetime'),
-      dateTag: link.querySelector('time, .museum-row-date')?.tagName,
       linkTitle: link.getAttribute('title'),
     })),
     feedArrows: document.querySelectorAll('.museum-row-arrow').length,
@@ -121,18 +125,7 @@ try {
   assert.equal(museum.feedArrows, 0, 'feed rows do not use link icons')
   assert.equal(museum.feedHeadingHref, '/feed/', 'the feed section heading opens the feed page')
 
-  await page.hover('#feed-list .museum-row-link')
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('#feed-list .museum-row-link'), '::before').opacity === '1')
-  const museumFeedHover = await page.evaluate(() => {
-    const link = document.querySelector('#feed-list .museum-row-link')
-    return {
-      paddingLeft: getComputedStyle(link).paddingLeft,
-      markerOpacity: getComputedStyle(link, '::before').opacity,
-    }
-  })
-  assert.ok(Math.abs(parseFloat(museumFeedHover.paddingLeft) - 18) < 0.2, 'main feed rows indent on hover')
-  assert.equal(museumFeedHover.markerOpacity, '1', 'main feed rows show a square marker on hover')
-  await page.mouse.move(0, 0)
+  await assertRowHover('#feed-list .museum-row-link', 'main feed rows')
 
   const feedMoreGap = await page.evaluate(() => {
     const last = document.querySelector('#feed-list .museum-row:last-child')?.getBoundingClientRect()
@@ -369,7 +362,7 @@ try {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
     console.log('PASS: museum reduced-motion transitions disabled via emulation')
   } else {
-    const reducedCss = await readReducedMotionCss()
+    const reducedCss = await readReducedMotionCss(page)
     for (const selector of ['.museum-canvas', '.museum-org-tag', '.museum-row time', '.museum-section-title', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
       assert.ok(hasReducedMotionRule(reducedCss, selector, 'transition:\\s*none'), `${selector} transition is disabled by reduced-motion CSS`)
     }
@@ -387,7 +380,6 @@ try {
       rows: [...document.querySelectorAll('.feed-row-link')].map((link) => ({
         title: link.querySelector('span')?.textContent,
         date: link.querySelector('time')?.textContent,
-        href: link.getAttribute('href'),
         target: link.getAttribute('target'),
         linkTitle: link.getAttribute('title'),
       })),
@@ -417,18 +409,7 @@ try {
   assert.equal(feedIndex.nameSize, '36px', 'feed index keeps the home masthead name scale')
   assert.equal(feedIndex.pills, 3, 'feed index keeps the three home masthead buttons')
 
-  await page.hover('.feed-row-link')
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.feed-row-link'), '::before').opacity === '1')
-  const feedHover = await page.evaluate(() => {
-    const link = document.querySelector('.feed-row-link')
-    return {
-      paddingLeft: getComputedStyle(link).paddingLeft,
-      markerOpacity: getComputedStyle(link, '::before').opacity,
-    }
-  })
-  assert.ok(Math.abs(parseFloat(feedHover.paddingLeft) - 18) < 0.2, 'feed index rows indent on hover')
-  assert.equal(feedHover.markerOpacity, '1', 'feed index rows show a square marker on hover')
-  await page.mouse.move(0, 0)
+  await assertRowHover('.feed-row-link', 'feed index rows')
 
   for (const width of [390, 700]) {
     await page.setViewport({ width, height: width === 390 ? 844 : 900 })
@@ -522,46 +503,13 @@ try {
   }
   console.log('PASS: about page fits throughout the intermediate breakpoint range')
 
-  const aboutActive = await page.evaluate(() => {
-    const link = [...document.querySelectorAll('.sidebar a.nav-item')].find(
-      (element) => (element.getAttribute('href') ?? '').replace(/\/+$/, '') === '/photo/about',
-    )
-    if (!link) return null
-    const style = getComputedStyle(link)
-    return {
-      active: link.classList.contains('active'),
-      decoration: style.textDecorationLine,
-      color: style.textDecorationColor,
-      ariaCurrent: link.getAttribute('aria-current'),
-    }
-  })
-  assert.equal(aboutActive.active, true, 'about nav item is active despite trailingSlash')
-  assert.equal(aboutActive.decoration, 'underline', 'about active state is visible')
-  assert.equal(aboutActive.ariaCurrent, 'page', 'about nav item exposes aria-current=page')
-  assert.equal(aboutActive.color, 'rgb(119, 119, 119)', 'about active underline is visibly #777')
+  await assertActiveLink('.sidebar a.nav-item', '/photo/about', 'about nav item')
 
   await page.setViewport({ width: 390, height: 844 })
   await page.goto(`${baseURL}/photo/works/wingspan/`, { waitUntil: 'networkidle2' })
   await page.waitForSelector('.sidebar')
 
-  const worksChildren = await page.evaluate(() => {
-    const findLink = (selector) => [...document.querySelectorAll(selector)].find(
-      (element) => (element.getAttribute('href') ?? '').replace(/\/+$/, '') === '/photo/works/wingspan',
-    )
-    const wingspan = findLink('#works-submenu a')
-    if (!wingspan) return null
-    const style = getComputedStyle(wingspan)
-    return {
-      active: wingspan.classList.contains('active'),
-      decoration: style.textDecorationLine,
-      color: style.textDecorationColor,
-      ariaCurrent: wingspan.getAttribute('aria-current'),
-    }
-  })
-  assert.equal(worksChildren.active, true, 'wingspan works child is active despite trailingSlash')
-  assert.equal(worksChildren.decoration, 'underline', 'wingspan active state is visible')
-  assert.equal(worksChildren.ariaCurrent, 'page', 'wingspan link exposes aria-current=page')
-  assert.equal(worksChildren.color, 'rgb(119, 119, 119)', 'wingspan active underline is visibly #777')
+  await assertActiveLink('#works-submenu a', '/photo/works/wingspan', 'wingspan submenu link')
 
   await page.goto(`${baseURL}/photo/works/`, { waitUntil: 'networkidle2' })
   await page.waitForSelector('.main-content')
@@ -717,7 +665,7 @@ try {
     console.log('PASS: shared reduced-motion submenu, thumbnail, and feed article behavior verified via emulation')
   } else {
     await page.goto(`${baseURL}/feed/on-small-tools/`, { waitUntil: 'networkidle2' })
-    const reducedCss = await readReducedMotionCss()
+    const reducedCss = await readReducedMotionCss(page)
     assert.ok(hasReducedMotionRule(reducedCss, '#works-submenu', 'transition:\\s*none\\s*!important'), 'works submenu transition is disabled by reduced-motion CSS')
     assert.ok(hasReducedMotionRule(reducedCss, '#nightfind-submenu', 'transition:\\s*none\\s*!important'), 'nested works submenu transition is disabled by reduced-motion CSS')
     assert.ok(hasReducedMotionRule(reducedCss, '.page-transition', 'opacity:\\s*1'), 'page transition stays visible under reduced motion')

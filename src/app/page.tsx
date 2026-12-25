@@ -86,7 +86,6 @@ type ExperienceItem = {
   note: string
   mode: string
   location: string
-  tag?: string
   orgUrl?: string
   orgPreview?: string
 }
@@ -160,7 +159,6 @@ const ORGANIZATIONS: ExperienceItem[] = [
     location: 'Atlanta, GA',
     note: 'Undergraduate research through the Georgia Tech VIP program.',
     mode: 'On-site',
-    tag: 'Org',
   },
   {
     company: 'WebDev @ GT',
@@ -171,7 +169,6 @@ const ORGANIZATIONS: ExperienceItem[] = [
     location: 'Atlanta, GA',
     note: 'Full-stack development for BuzzBoard.',
     mode: 'Hybrid',
-    tag: 'Org',
   },
   {
     company: 'Bits of Good',
@@ -182,7 +179,6 @@ const ORGANIZATIONS: ExperienceItem[] = [
     location: 'Atlanta, GA',
     note: 'Web development training within the Bits of Good program.',
     mode: 'Hybrid',
-    tag: 'Org',
   },
   {
     company: 'Georgia Tech Chinese Student Association',
@@ -193,7 +189,6 @@ const ORGANIZATIONS: ExperienceItem[] = [
     location: 'Atlanta, GA',
     note: 'Events and promotional content.',
     mode: 'On-site',
-    tag: 'Org',
   },
   {
     company: 'Technology Student Association',
@@ -204,7 +199,6 @@ const ORGANIZATIONS: ExperienceItem[] = [
     location: 'Richland, WA',
     note: 'Chapter leadership and competition events.',
     mode: 'On-site',
-    tag: 'Org',
   },
 ]
 
@@ -384,9 +378,8 @@ export default function MuseumMockupPage() {
     update()
     window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('resize', update)
-    const onPageShow = () => restore()
-    window.addEventListener('pageshow', onPageShow)
-    window.addEventListener('load', onPageShow)
+    window.addEventListener('pageshow', restore)
+    window.addEventListener('load', restore)
     const observer = new ResizeObserver(update)
     observer.observe(document.body)
     const firstFrame = requestAnimationFrame(() => {
@@ -400,8 +393,8 @@ export default function MuseumMockupPage() {
     return () => {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
-      window.removeEventListener('pageshow', onPageShow)
-      window.removeEventListener('load', onPageShow)
+      window.removeEventListener('pageshow', restore)
+      window.removeEventListener('load', restore)
       observer.disconnect()
       cancelAnimationFrame(firstFrame)
       window.clearInterval(interval)
@@ -677,7 +670,6 @@ export default function MuseumMockupPage() {
       </div>
 
       <div className="museum-under">
-        {/* Temporary layout iteration: Projects/Feed first, Experience/Organizations collapsed below. */}
         <section className="museum-columns" aria-label="Projects and notes">
           <div className="museum-column" id="projects">
             <h2><Link href="/projects/">Projects</Link></h2>

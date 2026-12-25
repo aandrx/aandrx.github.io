@@ -38,14 +38,6 @@ let lastLoadFailed = false
 let rotatedRefreshToken: string | undefined
 let rejectedAccessToken: string | undefined
 
-function credentials() {
-  return {
-    clientId: process.env.SPOTIFY_CLIENT_ID,
-    clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
-    refreshToken: process.env.SPOTIFY_REFRESH_TOKEN,
-  }
-}
-
 function toTrack(item: SpotifyItem, isPlaying: boolean, playedAt: string | null): SpotifyTrack | null {
   if (!item.name) return null
   return {
@@ -148,16 +140,8 @@ async function loadTrack(clientId: string, clientSecret: string, refreshToken: s
     }
 
     const recent = await spotify('/me/player/recently-played?limit=1', token)
-    if (recent.ok) {
-      const payload = (await recent.json()) as SpotifyPayload
-      const entry = payload.items?.[0]
-      const track = entry?.track ? toTrack(entry.track, false, entry.played_at ?? null) : null
-      if (track) {
-        lastTrack = track
-        return
-      }
-    }
-    lastTrack = null
+    const entry = ((await recent.json()) as SpotifyPayload).items?.[0]
+    lastTrack = entry?.track ? toTrack(entry.track, false, entry.played_at ?? null) : null
   } catch {
     lastLoadFailed = true
     if (lastTrack) lastTrack = { ...lastTrack, isPlaying: false }
@@ -165,7 +149,7 @@ async function loadTrack(clientId: string, clientSecret: string, refreshToken: s
 }
 
 export async function GET() {
-  const { clientId, clientSecret, refreshToken } = credentials()
+  const { SPOTIFY_CLIENT_ID: clientId, SPOTIFY_CLIENT_SECRET: clientSecret, SPOTIFY_REFRESH_TOKEN: refreshToken } = process.env
   if (!clientId || !clientSecret || !refreshToken) {
     return NextResponse.json({ configured: false, track: null }, { headers: { 'Cache-Control': 'no-store' } })
   }
