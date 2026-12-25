@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createWallAnimation } from './wall-animation'
+import { wallImage, wallSizes } from '@/lib/wall-images'
 import * as THREE from 'three'
 
 export type MuseumItem = {
@@ -76,6 +77,7 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
     const materials: THREE.MeshBasicMaterial[] = []
     const requested = new Set<number>()
     const loader = new THREE.TextureLoader()
+    const retries = new Map<number, number>()
     photosGroup.position.x = -(selectedRef.current - centerIndex) * SPACING
     scene.add(photosGroup)
 
@@ -95,10 +97,13 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
       photosGroup.add(photo)
     })
 
-    function loadTexture(index: number) {
+    function loadTexture(index: number, attempt = 0) {
       if (!items[index] || requested.has(index)) return
       requested.add(index)
-      loader.load(items[index].image, (texture) => {
+      const original = items[index].image
+      const size = wallSizes.find(({ media }) => window.matchMedia(media).matches)
+      const src = size && attempt < 2 ? wallImage(original, size.width) : original
+      loader.load(src, (texture) => {
         if (disposed) {
           texture.dispose()
           return
@@ -111,6 +116,17 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
         material.needsUpdate = true
         if (index === selectedRef.current) loadNeighbors(index)
         animation.request()
+      }, undefined, () => {
+        if (disposed) return
+        if (attempt === 2) {
+          requested.delete(index)
+          return
+        }
+        retries.set(index, window.setTimeout(() => {
+          retries.delete(index)
+          requested.delete(index)
+          if (!disposed && Math.abs(index - selectedRef.current) <= 1) loadTexture(index, attempt + 1)
+        }, 500 * (attempt + 1)))
       })
     }
 
@@ -313,6 +329,7 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
 
     return () => {
       disposed = true
+      retries.forEach((timer) => window.clearTimeout(timer))
       refreshRef.current = undefined
       animation.setVisible(false)
       visibility.disconnect()
@@ -344,13 +361,19 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
   }, [items])
 
   useEffect(() => { refreshRef.current?.() }, [selected, reduced])
-  return <>
-    <canvas aria-hidden={availability !== 'available'} ref={canvasRef} className="museum-canvas" role="group" tabIndex={availability === 'available' ? 0 : -1} data-presentation="photos-only" data-fit="contain" data-count={items.length} aria-label="Photographs on a gallery wall. Use the left and right arrow keys to move between photographs." style={{ display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' }} />
-    {availability === 'unavailable' && (
-      <div className="museum-gallery-controls">
-        <button type="button" aria-label="Previous photograph" disabled={selected === 0} onClick={() => onSelect(selected - 1)}>←</button>
-        <button type="button" aria-label="Next photograph" disabled={selected === items.length - 1} onClick={() => onSelect(selected + 1)}>→</button>
-      </div>
-    )}
-  </>
+  return (
+    <canvas
+      ref={canvasRef}
+      className="museum-canvas"
+      data-availability={availability}
+      aria-hidden={availability !== 'available'}
+      role="group"
+      tabIndex={availability === 'available' ? 0 : -1}
+      data-presentation="photos-only"
+      data-fit="contain"
+      data-count={items.length}
+      aria-label="Photographs on a gallery wall. Use the left and right arrow keys to move between photographs."
+      style={{ display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' }}
+    />
+  )
 }

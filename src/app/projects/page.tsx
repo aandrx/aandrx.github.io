@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { COURSEWORK, COURSEWORK_PAGE } from '@/lib/coursework-data'
@@ -38,17 +39,57 @@ function ProjectRow({ project }: { project: ProjectRowItem }) {
   )
 }
 
-export default async function ProjectsIndexPage() {
-  const activity = await getCachedActivityData()
+type ActivityProps = { data: ReturnType<typeof getCachedActivityData> }
+
+async function ProjectMap({ data }: ActivityProps) {
+  const activity = await data
+  return (
+    <div className="activity-lab projects-activity-shell">
+      <ContributionMap calendar={activity.calendar} events={activity.mapEvents ?? activity.events} showIndex={false} showHeading={false} bare />
+      {activity.source === 'fixture' && (
+        <p className="projects-snapshot">GitHub snapshot · <time dateTime={activity.generatedAt}>
+          {new Date(activity.generatedAt).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })}
+        </time></p>
+      )}
+    </div>
+  )
+}
+
+async function ProjectActivity({ data }: ActivityProps) {
+  const activity = await data
+  return (
+    <details className="projects-activity">
+      <summary className="projects-activity-summary">
+        <span className="projects-activity-summary-main">More recent activity</span>
+        <span className="projects-activity-summary-note">Focus and timeline</span>
+      </summary>
+      <div className="activity-lab projects-activity-shell">
+        <div className="lab-lower">
+          <FocusGraph
+            repositories={activity.repositories}
+            months={activity.calendar.months}
+            totals={activity.totals}
+            to={activity.to}
+            showIndex={false}
+          />
+          <ActivityTimeline events={activity.events} showIndex={false} />
+        </div>
+      </div>
+    </details>
+  )
+}
+
+export default function ProjectsIndexPage() {
+  const activity = getCachedActivityData()
 
   return (
     <main className="feed-page feed-index">
       <ProjectsTop />
       <div className="feed-index-inner">
         <h1 id="main-content" tabIndex={-1} className="feed-index-title">Projects</h1>
-        <div className="activity-lab projects-activity-shell">
-          <ContributionMap calendar={activity.calendar} events={activity.events} showIndex={false} showHeading={false} bare />
-        </div>
+        <Suspense fallback={<div className="projects-map-loading" aria-hidden="true" />}>
+          <ProjectMap data={activity} />
+        </Suspense>
         {PROJECT_GROUPS.map((group) => (
           <section key={group.title} aria-labelledby={`projects-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
             <h2 className="feed-year" id={`projects-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{group.title}</h2>
@@ -66,24 +107,9 @@ export default async function ProjectsIndexPage() {
             {COURSEWORK.map((entry) => <ProjectRow key={entry.slug} project={entry} />)}
           </ul>
         </section>
-        <details className="projects-activity">
-          <summary className="projects-activity-summary">
-            <span className="projects-activity-summary-main">More recent activity</span>
-            <span className="projects-activity-summary-note">Focus and timeline</span>
-          </summary>
-          <div className="activity-lab projects-activity-shell">
-            <div className="lab-lower">
-              <FocusGraph
-                repositories={activity.repositories}
-                months={activity.calendar.months}
-                totals={activity.totals}
-                to={activity.to}
-                showIndex={false}
-              />
-              <ActivityTimeline events={activity.events} showIndex={false} />
-            </div>
-          </div>
-        </details>
+        <Suspense fallback={null}>
+          <ProjectActivity data={activity} />
+        </Suspense>
         <div className="feed-index-foot">
           <a href="https://github.com/aandrx" target="_blank" rel="noreferrer" aria-label="aandrx on GitHub (opens in a new tab)">aandrx on GitHub</a>
         </div>

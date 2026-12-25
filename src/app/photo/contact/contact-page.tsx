@@ -23,6 +23,7 @@ function validate(draft: typeof emptyDraft) {
 
 export default function ContactPage() {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
   const [formData, setFormData] = useState(emptyDraft)
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
@@ -61,6 +62,7 @@ export default function ContactPage() {
       }
       setFormData(emptyDraft)
       setStatus('success')
+      if (dialogRef.current?.open) closeRef.current?.focus()
     } catch {
       setErrorMessage('Connection interrupted. Your draft is still here. Please try again.')
       setStatus('error')
@@ -78,12 +80,12 @@ export default function ContactPage() {
           </div>
 
           <div className="content">
-            <p><strong>Tel</strong> <a href="tel:+15094056458">+1 509 405 6458</a></p>
+            <p><strong>Tel:</strong> <a href="tel:+15094056458">+15094056458</a></p>
             <p>
-              <strong>Email</strong> <a href="mailto:andrxwliu@gmail.com">andrxwliu@gmail.com</a>
+              <strong>Email:</strong> <a href="mailto:andrxwliu@gmail.com">andrxwliu@gmail.com</a>
               {' / '}<a href="mailto:aliu458@gatech.edu">aliu458@gatech.edu</a>
             </p>
-            <p><strong>GitHub</strong> <a href="https://github.com/aandrx">aandrx</a></p>
+            <p><strong>GitHub:</strong> <a href="https://github.com/aandrx">aandrx</a></p>
 
             <div style={{ marginTop: '40px' }}>
               <button
@@ -98,14 +100,15 @@ export default function ContactPage() {
             </div>
 
             <dialog ref={dialogRef} className="contact-dialog" aria-labelledby="contact-title">
-              <h2 id="contact-title">Contact form</h2>
-              <button className="contact-close" type="button" aria-label="Close contact form"
+              <h2 id="contact-title">Contact Form</h2>
+              <button ref={closeRef} className="contact-close" type="button" aria-label="Close contact form"
                 onClick={() => dialogRef.current?.close()}>×</button>
-              <form aria-busy={status === 'loading'} onSubmit={handleSubmit} noValidate hidden={status === 'success'}>
-                <fieldset disabled={status === 'loading'}>
+              <form aria-busy={status === 'loading'} onSubmit={handleSubmit} noValidate>
+                <fieldset disabled={status === 'loading' || status === 'success'}>
                   {fields.map((field) => {
                     const id = `contact-${field}`
                     const control = {
+                      placeholder: field === 'subject' ? 'Subject (optional)' : labels[field],
                       id, name: field, value: formData[field], required: field !== 'subject',
                       'aria-invalid': Boolean(errors[field]),
                       'aria-describedby': errors[field] ? id + '-error' : undefined,
@@ -116,24 +119,23 @@ export default function ContactPage() {
                     }
                     return (
                       <div className="contact-field" key={field}>
-                        <label htmlFor={id}>
+                        <label className="sr-only" htmlFor={id}>
                           {labels[field]}{field === 'subject' ? ' (optional)' : ''}
                           {field === 'message' && ' (10 to 8,000 characters)'}
                         </label>
                         {field === 'message'
-                          ? <textarea {...control} rows={5} />
+                          ? <textarea {...control} rows={6} />
                           : <input {...control} type={field === 'email' ? 'email' : 'text'}
                               autoComplete={field === 'subject' ? undefined : field} />}
                         {errors[field] && <span id={id + '-error'}>{errors[field]}</span>}
                       </div>
                     )
                   })}
-                  <button className="contact-send" type="submit">{status === 'loading' ? 'Sending…' : 'Send message'}</button>
+                  <button className="contact-send" type="submit">{status === 'loading' ? 'Sending...' : 'Send Message'}</button>
                 </fieldset>
               </form>
               <div role="alert">{errorMessage}</div>
-              <div role="status">{status === 'success' ? "Message sent successfully! I'll get back to you soon." : ''}</div>
-              {status === 'success' && <button type="button" className="contact-send" autoFocus onClick={() => dialogRef.current?.close()}>Done</button>}
+              <div role="status">{status === 'success' ? "Message sent successfully! Thank you for getting in touch." : ''}</div>
             </dialog>
           </div>
         </div>

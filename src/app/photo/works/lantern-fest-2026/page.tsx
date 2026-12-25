@@ -1,3 +1,4 @@
+import { collectionMetadata } from '@/lib/photo-collections'
 import './lantern-fest-2026.css'
 import ProjectGallery from '@/components/ProjectGallery'
 
@@ -5,7 +6,7 @@ const folder = 'lantern-fest-2026-03-15'
 const imageFilenames = ['DSCF8346-Edit', 'DSCF8336-Edit', 'DSCF8326-Edit', 'DSCF8330-Edit', 'DSCF8328-Edit']
 const images = imageFilenames.map((filename) => ({ src: `${folder}/${filename}`, alt: `Lantern Fest 2026 ${filename}` }))
 
-export const metadata = { title: 'Lantern Fest 2026' }
+export const metadata = collectionMetadata('lantern-fest-2026')
 
 export default function LanternFest2026Page() {
   return (

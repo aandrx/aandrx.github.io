@@ -2,7 +2,7 @@ import './about.css'
 import Navigation from '@/components/Navigation'
 import Image from 'next/image'
 
-export const metadata = { title: 'About' }
+export const metadata = { title: 'About', description: 'Andrew Liu on photographing late walks, travel and student gatherings at Georgia Tech in Atlanta.' }
 
 export default function AboutPage() {
   return (
@@ -33,11 +33,11 @@ export default function AboutPage() {
             </figure>
 
             <p>
-              <strong>Andrew Liu</strong>, born in 2006 in Richland, Washington, is an independent photographer currently based in Atlanta. In 2024, Andrew participated in <em>Multi-Exposure: New Narrative in Photography</em> and <em>Redefine: Contemporary Portrait Photography</em>, and his photobook <em>New Comer</em> was published by Imageless Publishing. In the same year, he held a solo exhibition of his <em>New Comer</em> series at Place M in Tokyo. In 2023, he was honored with the Leica Oskar Barnack Newcomer Award and exhibited his work in the <em>Light and Shadows</em> exhibition as part of the Leica Oskar Barnack Award series.
+              I’m <strong>Andrew Liu</strong>, a Computational Media student at Georgia Tech in Atlanta. I write software and make photographs. I started <em>Nightfind</em> on the walk back to my dorm after late classes. I’d stop under a light, steady the camera, and try another exposure.
             </p>
 
             <p>
-              In 2024, Andrew participated in <em>Them</em>, a segment of the <em>Local Action</em> exhibitions at the Jimei·Arles International Photography Festival. That same year, his work was shortlisted for the Young Portfolio collection award by the Kiyosato Museum of Art in Japan. In 2021, he was shortlisted for the BarTur Photography Award.
+              I photograph events for Georgia Tech’s Chinese Student Association. At <em>Starry Night</em> I like to watch the crowd as much as the stage. On trips, I keep the camera close for the long waits by airport windows. Those photographs became <em>Wingspan</em>.
             </p>
           </div>
         </div>

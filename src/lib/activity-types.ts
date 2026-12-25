@@ -68,5 +68,6 @@ export type ActivityData = {
     weeks: ContributionWeek[]
   }
   repositories: RepositoryActivity[]
+  mapEvents?: ActivityEvent[]
   events: ActivityEvent[]
 }

@@ -4,8 +4,8 @@ export const metadata = { title: 'Page not found · Andrew Liu' }
 
 export default function NotFound() {
   return (
-    <div className="layout photo-index">
-      <Navigation />
+    <div className="layout photo-index not-found">
+      <Navigation recovery />
       <main className="main-content">
         <div className="content-area">
           <div className="text-content">

@@ -359,3 +359,11 @@
   .projects-row-title, .projects-row-summary { white-space: normal; }
   .projects-row-summary { text-align: left; font-size: 14px; line-height: 20px; }
 }
+
+.projects-map-loading { min-height: 210px; }
+.projects-snapshot {
+  margin: -32px 0 24px;
+  text-align: center;
+  color: #666;
+  font: 400 13px/20px "Helvetica Neue", Helvetica, Arial, sans-serif;
+}

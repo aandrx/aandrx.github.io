@@ -55,17 +55,26 @@ export default function SpotifyStatus() {
   useEffect(() => {
     let active = true
 
+    let inFlight = false
+    const controller = new AbortController()
+    const markIdle = () => setTrack((old) => old?.isPlaying ? { ...old, isPlaying: false } : old)
     const load = async () => {
+      if (inFlight || document.hidden) return
+      inFlight = true
       try {
-        const response = await fetch('/api/spotify', { cache: 'no-store' })
-        if (!response.ok) return
+        const response = await fetch('/api/spotify', {
+          cache: 'no-store',
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+        })
+        if (!response.ok) throw new Error('Playback unavailable')
         const data = (await response.json()) as Payload
         if (!active) return
         setConfigured(data.configured)
-        if (data.track) setTrack(data.track)
+        setTrack(data.track)
       } catch {
-        // Keep the last known track on transient failures.
+        if (active) markIdle()
       } finally {
+        inFlight = false
         if (active) setLoaded(true)
       }
     }
@@ -73,12 +82,14 @@ export default function SpotifyStatus() {
     void load()
     const timer = window.setInterval(load, 30_000)
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void load()
+      if (document.hidden) markIdle()
+      else void load()
     }
     window.addEventListener('focus', onVisible)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       active = false
+      controller.abort()
       window.clearInterval(timer)
       window.removeEventListener('focus', onVisible)
       document.removeEventListener('visibilitychange', onVisible)

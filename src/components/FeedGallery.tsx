@@ -15,8 +15,8 @@ export default function FeedGallery() {
       <div className="instagram-grid-full-height">
         {feedPosts.map((post, index) => (
           <button key={post.id} type="button" className="instagram-grid-item-full" onClick={() => setSelectedId(post.id)}
-            aria-label={`Open ${post.alt}, ${post.images.length} ${post.images.length === 1 ? 'photo' : 'photos'}`} aria-haspopup="dialog">
-            <span className="instagram-post-overlay"><span className="overlay-content"><span className="post-number">{post.alt}</span></span></span>
+            aria-label={`Open ${post.label || post.alt}, ${post.images.length} ${post.images.length === 1 ? 'photo' : 'photos'}`} aria-haspopup="dialog">
+            <span className="instagram-post-overlay"><span className="overlay-content"><span className="post-number">{post.label || post.alt}</span></span></span>
             {post.images.length > 1 && <span className="carousel-indicator" aria-hidden="true">⧉</span>}
             <PortfolioImage src={post.cover} alt={post.alt} mode="thumbnail" className="instagram-grid-image" priority={index === 0} />
           </button>

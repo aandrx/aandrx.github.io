@@ -9,7 +9,7 @@ const fixture = getFixtureActivity(fixtureJson as ActivityData)
 // Only the live-capable call is cached; failures reject instead of caching the fixture.
 const cachedActivity = unstable_cache(
   () => getActivityData(fixture, { throwOnError: true }),
-  ['github-activity'],
+  ['github-activity-with-map'],
   { revalidate: 3600 },
 )
 

@@ -100,7 +100,7 @@ try {
   assert.equal(museum.hintArrow, 22, 'museum scroll hint uses the larger arrow')
   assert.equal(museum.captionTitle, 'Starry Night Trailer', 'museum starts on the added middle photograph')
   assert.equal(museum.captionDate, 'Sep 2026', 'museum default photograph keeps its date')
-  assert.equal(museum.count, '8', 'museum carousel contains all eight photographs')
+  assert.equal(museum.count, '7', 'museum carousel excludes the draft collection')
   assert.deepEqual(museum.nav.map((link) => link.text), ['Work', 'Feed', 'Photo'], 'museum navigation exposes Work, Feed, and Photo')
   assert.equal(museum.nav[0].href, '#projects', 'museum Work links to the projects section')
   assert.equal(museum.nav[0].current, 'page', 'museum marks Work as current')
@@ -145,7 +145,7 @@ try {
   // so the poster alone is not proof of a working fallback. Wait for one of the two settled states.
   const wallState = await page.waitForFunction(() => {
     if (document.querySelector('.museum-stage[data-interactive="true"]')) return 'ready'
-    if (document.querySelector('.museum-gallery-controls')) return 'unavailable'
+    if (document.querySelector('.museum-canvas[data-availability="unavailable"]')) return 'unavailable'
     return false
   }, { timeout: 15000 }).then((handle) => handle.jsonValue()).catch(() => 'stuck')
   assert.notEqual(wallState, 'stuck', 'gallery wall either draws the selected photograph or reports that it is unavailable')
@@ -159,6 +159,12 @@ try {
     }), 'clicking the gallery leaves the canvas unfocused and the wall unoutlined')
   }
   await checkWallClick()
+  const galleryTitle = () => page.$eval('.museum-caption strong', el => el.textContent)
+  const startingTitle = await galleryTitle()
+  await page.click('[aria-label="Next photograph"]')
+  assert.notEqual(await galleryTitle(), startingTitle)
+  await page.click('[aria-label="Previous photograph"]')
+  assert.equal(await galleryTitle(), startingTitle)
   const hasMuseumCanvas = wallState === 'ready'
   if (hasMuseumCanvas) {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))
@@ -569,7 +575,6 @@ try {
   }))
   const expectedWorks = [
     '/photo/works/wingspan',
-    '/photo/works/nightfind-2026',
     '/photo/works/nightfind-2025',
     '/photo/works/nightfind-2024',
     '/photo/works/starry-night-2026',
@@ -578,7 +583,6 @@ try {
   ]
   const expectedKeys = [
     'fuji-gt-2024-11-12-17-3/DSCF3711-Edit-Edit',
-    'nightfind-2024-10-24-30/DSCF9391-Edit',
     'fuji-gt-2025-1-15-31/DSCF9903-Edit',
     'nightfind-2024-09-24-25/DSCF7571-Edit',
     'starrynight-2026-10-15/DSCF3413-Edit',
@@ -586,8 +590,8 @@ try {
     'starrynight-2025-10-16/DSCF5995-Edit',
   ]
   const destinations = cards.map((card) => new URL(card.href, baseURL).pathname.replace(/\/+$/, ''))
-  assert.deepEqual(destinations, expectedWorks, 'works page lists exactly the seven real collections')
-  assert.deepEqual(cards.map((card) => card.imageKey), expectedKeys, 'works page uses the seven registered cover sources')
+  assert.deepEqual(destinations, expectedWorks, 'works page lists exactly the six real collections')
+  assert.deepEqual(cards.map((card) => card.imageKey), expectedKeys, 'works page uses the six registered cover sources')
   for (const card of cards) {
     assert.ok(card.alt.trim().length > 0 && !/^Project /i.test(card.alt), `meaningful alt text for ${card.href}`)
   }
@@ -636,11 +640,13 @@ try {
       height: image?.naturalHeight ?? 0,
     }
   }))
-  assert.equal(loadedImages.length, 7, 'works page renders seven images')
+  assert.equal(loadedImages.length, 6, 'works page renders six images')
   for (const image of loadedImages) {
     const variant = metadata[image.key]?.variants.find((item) => item.size === 720)
     assert.ok(variant, `works image ${image.key} has a registered 720w variant`)
-    assert.equal(image.src, variant.src, `works image ${image.key} uses the registered 720w R2 variant`)
+    const expected = new URL(variant.src)
+    if (process.env.NEXT_PUBLIC_IMAGE_ORIGIN) expected.host = new URL(process.env.NEXT_PUBLIC_IMAGE_ORIGIN).host
+    assert.equal(image.src, expected.href, `works image ${image.key} uses the registered 720w R2 variant`)
     assert.ok(image.width > 0 && image.height > 0, `works image ${image.key} reports nonzero natural dimensions`)
   }
   await page.evaluate(() => window.scrollTo(0, 0))

@@ -68,7 +68,7 @@ test('the rule does not catch non-route code', async () => {
 })
 
 test('Project Three uses ProjectGallery and no longer probes images before rendering', async () => {
-  const source = await readFile(new URL(`../${routePath}`, import.meta.url), 'utf8')
+  const source = await readFile(new URL(`../${routePath.replace('page.tsx', 'draft.tsx')}`, import.meta.url), 'utf8')
 
   assert.doesNotMatch(source, /\bnew\s+Image\s*\(/)
   assert.doesNotMatch(source, /\bnew\s+globalThis\s*\.\s*Image\s*\(/)

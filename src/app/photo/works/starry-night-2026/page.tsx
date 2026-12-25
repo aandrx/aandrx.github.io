@@ -1,3 +1,4 @@
+import { collectionMetadata } from '@/lib/photo-collections'
 import './starry-night-2026.css'
 import ProjectGallery from '@/components/ProjectGallery'
 
@@ -19,7 +20,7 @@ const imageFilenames = [
 ]
 const images = imageFilenames.map((filename) => ({ src: `${folder}/${filename}`, alt: `Starry Night ${filename}` }))
 
-export const metadata = { title: 'Starry Night 2026' }
+export const metadata = collectionMetadata('starry-night-2026')
 
 export default function StarryNight2026Page() {
   return (

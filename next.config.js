@@ -42,6 +42,10 @@ const nextConfig = {
       { source: '/mockups/', destination: '/', permanent: true },
       { source: '/about/', destination: '/photo/about/', permanent: true },
       { source: '/contact/', destination: '/photo/contact/', permanent: true },
+      // Keep old bookmarks usable while unpublished templates stay out of the route tree.
+      ...['project-one', 'project-two', 'project-three', 'project-five', 'nightfind-2026'].map((slug) => ({
+        source: `/photo/works/${slug}/`, destination: '/photo/works/', permanent: false,
+      })),
       { source: '/works/:slug*/', destination: '/photo/works/:slug*/', permanent: true },
       { source: '/works/', destination: '/photo/works/', permanent: true },
       // Coursework used to be its own section. It now lives in /projects/; keep the old URLs working.

@@ -45,9 +45,16 @@ try {
   assert.equal(homeProjects.href, '/projects/', 'home Projects heading links to the projects index')
   assert.equal(homeProjects.text, 'Projects', 'home Projects heading keeps its label')
 
+  assert.equal(await page.$eval('#projects .museum-project-link', link => link.getAttribute('href')), '/projects/voice-plotter/')
+
   const response = await page.goto(`${baseURL}/projects/`, { waitUntil: 'networkidle2', timeout: 60000 })
   assert.equal(response.status(), 200, 'projects index renders')
   await page.waitForSelector('main.feed-page.feed-index')
+
+  if (!process.env.GITHUB_TOKEN) {
+    await page.waitForSelector('.projects-snapshot time')
+    assert.match(await page.$eval('.projects-snapshot time', node => node.dateTime), /^2026-11-04/)
+  }
 
   const state = await page.evaluate(() => {
     const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href')
@@ -515,7 +522,8 @@ try {
     back: document.querySelector('.feed-article-foot a')?.getAttribute('href'),
   }))
   assert.equal(detail.h1, 'sink', 'project detail renders the project title')
-  assert.ok(detail.body.includes('More project notes, demos, and photographs will be added here.'), 'project detail renders the placeholder paragraph')
+  assert.ok(detail.body.some((paragraph) => /compare the versions/.test(paragraph)), 'sink explains its conflict review')
+  assert.ok(detail.body.every((paragraph) => !paragraph.includes('More project notes')), 'project detail excludes generic filler')
   assert.ok(detail.body.some((paragraph) => /stability notes currently recommend keeping the release disabled/i.test(paragraph)), 'sink detail states its safety status')
   assert.ok(detail.repo?.startsWith('https://github.com/'), 'project detail links to the repository')
   assert.equal(detail.repoRel, 'noreferrer', 'repository link is safe')

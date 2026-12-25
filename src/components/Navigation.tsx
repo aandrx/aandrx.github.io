@@ -4,24 +4,15 @@ import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 
-const projects = [
-  { id: 1, title: 'All works', href: '/photo/works' },
-  { id: 3, title: 'Wingspan', href: '/photo/works/wingspan' },
-]
+import collections from '@/data/photo-collections.json'
 
-// Nightfind section - descending (newest on top), matching the CSA order.
-const nightfindProjects = [
-  { id: 3, title: '2026', href: '/photo/works/nightfind-2026' },
-  { id: 2, title: '2025', href: '/photo/works/nightfind-2025' },
-  { id: 1, title: '2024', href: '/photo/works/nightfind-2024' },
-]
-
-// CSA section - descending (newest on top): Starry Night 2026, Lantern Fest 2026, Starry Night 2025.
-const csaProjects = [
-  { id: 3, title: 'Starry Night 2026', href: '/photo/works/starry-night-2026' },
-  { id: 2, title: 'Lantern Fest 2026', href: '/photo/works/lantern-fest-2026' },
-  { id: 1, title: 'Starry Night 2025', href: '/photo/works/starry-night-2025' },
-]
+const links = collections.map(({ slug, title }, index) => ({ id: index + 1, title, href: `/photo/works/${slug}` }))
+const featured = links.filter(({ title }) => title === 'Wingspan')
+const recoveryLinks = [{ id: 0, title: 'All works', href: '/photo/works' }, ...featured]
+const nightfindProjects = links.filter(({ title }) => title.startsWith('Nightfind ')).map((item) => ({
+  ...item, title: item.title.slice('Nightfind '.length),
+}))
+const csaProjects = links.filter(({ title }) => /^(Starry Night|Lantern Fest) /.test(title))
 
 // Lenient path check (mirrors Nightfind's startsWith approach) so the CSA
 // dropdown stays open on its pages without depending on an exact match.
@@ -32,7 +23,9 @@ const isCsaPath = (p: string | null): boolean =>
     p.startsWith('/photo/works/lantern-fest-') ||
     p.startsWith('/photo/works/starry-night-'))
 
-export default function Navigation() {
+export default function Navigation({ recovery = false }: { recovery?: boolean }) {
+  const projects = recovery ? recoveryLinks : featured
+  const rowHeight = recovery ? 44 : 35
   const rawPathname = usePathname()
   // Normalize once so exact matches and startsWith checks work with
   // next.config.js trailingSlash: true (root stays '/').
@@ -87,14 +80,14 @@ export default function Navigation() {
   // so toggling a nested dropdown only animates that dropdown - no double
   // height animation that makes collapsing "buffer" / clip in stages.
   const submenuRowCount = projects.length + 1 + nightfindProjects.length + 1 + csaProjects.length
-  const submenuMaxHeight = `${submenuRowCount * 44}px`
+  const submenuMaxHeight = `${submenuRowCount * rowHeight}px`
 
   const csaActive = isCsaPath(pathname)
 
   return (
     <div className="sidebar">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Link className="portfolio-return" href="/"><span aria-hidden="true">← </span>Portfolio</Link>
+      {recovery && <Link className="portfolio-return" href="/"><span aria-hidden="true">← </span>Portfolio</Link>}
       <nav aria-label="Photography">
         <div>
           <button 
@@ -152,7 +145,7 @@ export default function Navigation() {
               id="nightfind-submenu"
               aria-hidden={!nightfindExpanded || !worksExpanded}
               style={{
-                maxHeight: nightfindExpanded ? `${nightfindProjects.length * 44}px` : '0',
+                maxHeight: nightfindExpanded ? `${nightfindProjects.length * rowHeight}px` : '0',
                 opacity: nightfindExpanded ? 1 : 0,
                 visibility: nightfindExpanded && worksExpanded ? 'visible' : 'hidden',
                 overflow: 'hidden',
@@ -196,7 +189,7 @@ export default function Navigation() {
               id="csa-submenu"
               aria-hidden={!csaExpanded || !worksExpanded}
               style={{
-                maxHeight: csaExpanded ? `${csaProjects.length * 44}px` : '0',
+                maxHeight: csaExpanded ? `${csaProjects.length * rowHeight}px` : '0',
                 opacity: csaExpanded ? 1 : 0,
                 visibility: csaExpanded && worksExpanded ? 'visible' : 'hidden',
                 overflow: 'hidden',
