@@ -78,7 +78,7 @@ esac
 
     const fixture = {
       dir,
-      async runGenerator({ args = [], fail = false } = {}) {
+      async runGenerator({ args = [], nodeArgs = [], fail = false } = {}) {
         const environment = {
           ...process.env,
           PATH: `${binDir}:${process.env.PATH ?? ''}`,
@@ -88,7 +88,7 @@ esac
         }
         const script = join(scriptsDir, 'generate-image-metadata.mjs')
         try {
-          const { stdout, stderr } = await execute(process.execPath, [script, ...args], { cwd: dir, env: environment, maxBuffer: 10_000_000 })
+          const { stdout, stderr } = await execute(process.execPath, [...nodeArgs, script, ...args], { cwd: dir, env: environment, maxBuffer: 10_000_000 })
           return { code: 0, stdout, stderr }
         } catch (error) {
           return { code: error.code ?? 1, stdout: error.stdout ?? '', stderr: error.stderr ?? '' }
@@ -241,6 +241,7 @@ test('download failure leaves published manifests byte-identical', { skip: platf
     }
     const result = await fixture.runGenerator({ fail: true })
     assert.notEqual(result.code, 0)
+    assert.ok((await fixture.downloads()).length > 0, 'the run must reach the download step')
     for (const [name, contents] of Object.entries(sentinels)) {
       assert.equal(await fixture.readRaw(name), contents)
     }
@@ -258,5 +259,67 @@ test('unexpected local cache filesystem errors still fail the run', { skip: plat
     await assert.rejects(fixture.readData('image-metadata.json'), { code: 'ENOENT' })
   } finally {
     await fixture.cleanup()
+  }
+})
+
+for (const registry of ['image-sources.json', 'feed-posts.json']) {
+  test(`a missing ${registry} stops the run and keeps published manifests`, { skip: platformSkip }, async () => {
+    const fixture = await createFixture({ analysis: { 'fixture-set/photo-one': cachedEntry() } })
+    try {
+      const palettes = '{"sentinel":"palettes"}\n'
+      await writeFile(join(fixture.dir, 'src', 'data', 'post-palettes.json'), palettes)
+      const analysis = await fixture.readRaw('image-analysis.json')
+      await rm(join(fixture.dir, 'src', 'data', registry))
+      const result = await fixture.runGenerator()
+      assert.notEqual(result.code, 0)
+      assert.match(result.stderr, new RegExp(`${registry} is missing`))
+      assert.equal(await fixture.readRaw('post-palettes.json'), palettes)
+      assert.equal(await fixture.readRaw('image-analysis.json'), analysis)
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+}
+
+test('a failure while publishing restores the manifests already replaced', { skip: platformSkip }, async () => {
+  const fixture = await createFixture({ analysis: { 'fixture-set/photo-one': cachedEntry() } })
+  try {
+    const data = join(fixture.dir, 'src', 'data')
+    const analysis = await fixture.readRaw('image-analysis.json')
+    // The script lists its outputs in this order, so blocking the last swap
+    // leaves the first file replaced and the second one newly created.
+    const hook = join(fixture.dir, 'fail-last-rename.mjs')
+    await writeFile(hook, `import fs from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
+const rename = fs.rename
+fs.rename = (from, to) => String(to).endsWith('post-palettes.json')
+  ? Promise.reject(new Error('injected rename failure')) : rename(from, to)
+syncBuiltinESMExports()
+`)
+    const result = await fixture.runGenerator({ nodeArgs: ['--import', hook] })
+    assert.notEqual(result.code, 0)
+    assert.match(result.stderr, /injected rename failure/)
+    assert.equal(await fixture.readRaw('image-analysis.json'), analysis)
+    assert.deepEqual((await readdir(data)).sort(), ['feed-posts.json', 'image-analysis.json', 'image-sources.json'])
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
+test('wall images generate in a folder whose path contains spaces', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wall images '))
+  try {
+    const works = join(dir, 'public', 'museum', 'works')
+    await mkdir(works, { recursive: true })
+    await mkdir(join(dir, 'scripts'))
+    await writeFile(join(dir, 'scripts', 'generate-wall-images.mjs'), await readFile(join(projectRoot, 'scripts', 'generate-wall-images.mjs')))
+    await symlink(join(projectRoot, 'node_modules'), join(dir, 'node_modules'), 'dir')
+    await sharp({ create: { width: 1920, height: 1280, channels: 3, background: '#345' } }).webp().toFile(join(works, 'sample.webp'))
+    await execute(process.execPath, [join(dir, 'scripts', 'generate-wall-images.mjs')])
+    for (const width of [720, 1080, 1440]) {
+      assert.equal((await sharp(join(works, String(width), 'sample.webp')).metadata()).width, width)
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
   }
 })

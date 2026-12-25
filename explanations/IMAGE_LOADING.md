@@ -19,7 +19,7 @@ The global Next optimizer remains disabled. These remote assets do not need anot
 
 1. Upload the 720w and 1920w variants to the registered R2 bucket.
 2. Add their folder/filenames to `src/data/image-sources.json`.
-3. Set page selections in their `src/app/works/.../page.tsx` files. Set feed selection, order, independent cover and text in `src/data/feed-posts.json`.
+3. Set page selections in their `src/app/photo/works/.../page.tsx` files. Set feed selection, order, independent cover and text in `src/data/feed-posts.json`.
 4. Run `npm run images:generate` and `npm test` before deploying.
 
 The publishing script needs Node, curl and sharp. It downloads with finite retries, timeouts and size limits and runs four image-analysis jobs at a time. Normal regeneration reuses completed analysis and does not download unchanged registered images again. An incomplete run leaves the published manifests unchanged, with successful analysis retained in an ignored local cache. Cache entries are written through a unique temporary file and renamed into place, and a truncated cache entry is treated as a miss, so an interrupted earlier run cannot block the next one.

@@ -12,8 +12,15 @@ const readJson = async (name, fallback) => {
   try { return JSON.parse(await readFile(dataPath(name), 'utf8')) }
   catch (error) { if (error.code === 'ENOENT') return fallback; throw error }
 }
-const sources = await readJson('image-sources.json', [])
-const posts = await readJson('feed-posts.json', [])
+// The registries are the source of truth. A missing one is an error, never an
+// empty list, or the run would replace published data with nothing.
+async function readRegistry(name) {
+  const registry = await readJson(name)
+  if (!Array.isArray(registry)) throw new Error(`src/data/${name} is missing or is not a list. Nothing was published.`)
+  return registry
+}
+const sources = await readRegistry('image-sources.json')
+const posts = await readRegistry('feed-posts.json')
 const refresh = process.argv.includes('--refresh')
 // Refresh re-analyzes every source, so never parse a stale (or malformed) prior analysis.
 const previous = refresh ? {} : await readJson('image-analysis.json', {})
@@ -115,17 +122,29 @@ for (const post of posts) {
   if (!analysis[`${post.folder}/${post.cover}`]) throw new Error(`Missing cover for post ${post.id}`)
   palettes[post.id] = { keys, colors: palette(combineHistograms(keys.map((key) => analysis[key].histogram))) }
 }
-await mkdir(new URL('src/data/', root), { recursive: true })
-for (const [name, value] of Object.entries({ 'image-analysis.json': analysis, 'image-metadata.json': metadata, 'post-palettes.json': palettes })) {
-  // Generated files are replaced only after the entire registry has succeeded.
+// Publish all three files or none: stage every file first, then swap them in and
+// put the previous versions back if a swap fails partway.
+const outputs = await Promise.all(Object.entries({
+  'image-analysis.json': analysis, 'image-metadata.json': metadata, 'post-palettes.json': palettes,
+}).map(async ([name, value]) => {
   const path = dataPath(name)
-  const temporary = new URL(`${path.href}.${randomUUID()}.tmp`)
-  try {
-    await writeFile(temporary, JSON.stringify(value, null, 2) + '\n')
-    await rename(temporary, path)
-  } catch (error) {
-    await unlink(temporary).catch(() => {})
-    throw error
+  const previousText = await readFile(path).catch((error) => { if (error.code === 'ENOENT') return null; throw error })
+  return { path, value, previousText, temporary: new URL(`${path.href}.${randomUUID()}.tmp`) }
+}))
+const replaced = []
+try {
+  for (const { temporary, value } of outputs) await writeFile(temporary, JSON.stringify(value, null, 2) + '\n')
+  for (const output of outputs) {
+    await rename(output.temporary, output.path)
+    replaced.push(output)
   }
+} catch (error) {
+  for (const { path, previousText } of replaced) {
+    if (previousText === null) await unlink(path)
+    else await writeFile(path, previousText)
+  }
+  throw error
+} finally {
+  await Promise.all(outputs.map(({ temporary }) => unlink(temporary).catch(() => {})))
 }
 console.log(`Generated metadata for ${tasks.length} images and ${posts.length} post palettes. Use --refresh when replacing existing R2 objects.`)
