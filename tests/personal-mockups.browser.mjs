@@ -121,12 +121,6 @@ try {
     }), 'clicking the gallery leaves the canvas unfocused and the wall unoutlined')
   }
   await checkWallClick()
-  const galleryTitle = () => page.$eval('.museum-caption strong', el => el.textContent)
-  const startingTitle = await galleryTitle()
-  await page.click('[aria-label="Next photograph"]')
-  assert.notEqual(await galleryTitle(), startingTitle)
-  await page.click('[aria-label="Previous photograph"]')
-  assert.equal(await galleryTitle(), startingTitle)
   const hasMuseumCanvas = wallState === 'ready'
   if (hasMuseumCanvas) {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))

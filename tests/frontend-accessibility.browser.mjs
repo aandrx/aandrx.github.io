@@ -33,19 +33,7 @@ try {
     const img = document.querySelector('.museum-poster')
     return img.currentSrc.includes('/works/720/') && img.naturalWidth === 720
   })
-  assert.ok(await page.$$eval('.museum-gallery-controls button', buttons => buttons.length === 2 && buttons.every(button => {
-    const box = button.getBoundingClientRect()
-    return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth
-  })))
-  const next = 'button[aria-label="Next photograph"]'
-  await page.waitForSelector(next)
-  const initial = await page.$eval('.museum-poster', image => image.src)
-  await page.focus(next)
-  await page.keyboard.press('Enter')
-  await page.waitForFunction(src => {
-    const image = document.querySelector('.museum-poster')
-    return image.src !== src && image.naturalWidth > 0 && !image.hidden
-  }, {}, initial)
+  assert.equal(await page.$$eval('.museum-stage button', buttons => buttons.length), 0, 'the gallery has no buttons under the photograph')
   await page.setViewport({ width: 1280, height: 900 })
   for (const selector of ['.museum-project-toggle', '#experience h2 button', '#organizations h2 button']) {
     await page.focus(selector)
