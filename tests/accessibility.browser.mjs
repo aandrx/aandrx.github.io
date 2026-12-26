@@ -104,6 +104,7 @@ try {
             assert.deepEqual(await menu(), { button: false, expanded: 'false', links: 'visible' }, `${route} lists its links on wide screens`)
           } else {
             assert.deepEqual(await menu(), { button: true, expanded: 'false', links: 'hidden' }, `${route} starts with the phone menu closed`)
+            assert.equal(await page.$$eval('#photo-menu a, #photo-menu button', nodes => nodes.filter(node => getComputedStyle(node).visibility !== 'hidden').length), 0, `${route} closed phone menu hides every link`)
             await page.click('.menu-toggle')
             await settled('visible')
             await page.keyboard.press('Tab')

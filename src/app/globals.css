@@ -717,6 +717,11 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
   .menu-toggle[aria-expanded='true'] span::before { transform: translateY(12px) rotate(45deg); }
   .menu-toggle[aria-expanded='true'] span::after { transform: translateY(-12px) rotate(-45deg); }
 
+  /* A submenu that was left expanded on the previous page must stay hidden
+     with the rest of the closed menu, so its links leave the tab order. */
+  .layout:not(.not-found) .sidebar .menu-toggle[aria-expanded='false'] + nav :is(a, button) {
+    visibility: hidden;
+  }
   .layout:not(.not-found) .sidebar nav {
     position: fixed;
     inset: 0 0 0 auto;
