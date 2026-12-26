@@ -17,20 +17,28 @@ test('production form routes persist, protect, aggregate and throttle submission
   const ipBytes = randomBytes(3)
   const clientIp = `10.${ipBytes[0]}.${ipBytes[1]}.${ipBytes[2]}`
   const email = `Guest-${eventId}@example.org`
-  const port = '34859'
-  const base = `http://127.0.0.1:${port}/api`
-  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], {
+  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '0'], {
     env: { ...process.env, NODE_ENV: 'production', DATABASE_URL_POOLING: url.href, RSVP_EVENT_IDS: eventId,
       CONTACT_NOTIFICATION_URL: '', SPOTIFY_CLIENT_ID: '', GITHUB_TOKEN: '', VERCEL: '', FORM_TRUSTED_IP_HEADER: 'x-ci-ip' },
-    stdio: 'inherit',
+    stdio: ['ignore', 'pipe', 'inherit'],
   })
   const exited = once(server, 'exit')
   t.after(async () => { server.kill(); await exited })
-  const totals = () => fetch(`${base}/rsvp/?eventId=${eventId}`).then((r) => r.json())
-  for (let i = 0; i < 100; i++) {
-    assert.equal(server.exitCode, null)
-    try { await totals(); break } catch { await delay(100) }
+  let startupOutput = ''
+  server.stdout.on('data', (chunk) => {
+    startupOutput = (startupOutput + chunk).slice(-8192)
+    process.stdout.write(chunk)
+  })
+  for (let i = 0; i < 100 && !startupOutput.includes('Ready in '); i++) {
+    assert.ok(server.exitCode === null && server.signalCode === null, 'production server exited before it was ready')
+    await delay(100)
   }
+  const address = startupOutput.match(/Local:[ \t]+(http:\/\/127\.0\.0\.1:[1-9]\d*)/)?.[1]
+  assert.ok(address && startupOutput.includes('Ready in '), 'production server did not report its loopback address and readiness')
+  const base = `${address}/api`
+  const totals = () => fetch(`${base}/rsvp/?eventId=${eventId}`).then((r) => r.json())
+  assert.equal((await fetch(`${base}/contact/`)).status, 405, 'contact submissions cannot be read publicly')
+  assert.equal((await fetch(`${base}/newsletter/`, { method: 'DELETE' })).status, 405, 'newsletter subscriptions cannot be deleted publicly')
   const post = (form, body, token, ip = clientIp) => fetch(`${base}/${form}/`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ci-ip': ip,
       ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -93,15 +101,23 @@ test('production form routes persist, protect, aggregate and throttle submission
   assert.equal(confirmed.isActive, true)
   assert.equal(confirmed.unsubscribedAt, null)
   assert.deepEqual(confirmed.preferences, ['new_work'])
-  // A burst runs concurrently against the same IP and database.
-  // The limit is 10 per address per clock minute, so use a new address and keep
-  // the burst inside one minute.
-  const secondsLeft = 60 - (Date.now() / 1000) % 60
-  if (secondsLeft < 15) await delay(secondsLeft * 1000 + 100)
-  const burstIp = `10.${[...randomBytes(3)].join('.')}`
-  const replies = await Promise.all(Array.from({ length: 22 }, () => post('contact', contact, undefined, burstIp)))
-  assert.equal(replies.filter((r) => r.status === 201).length, 10)
-  const limited = replies.filter((r) => r.status === 429)
-  assert.equal(limited.length, 12)
-  assert.ok(limited.every((r) => Number(r.headers.get('retry-after')) > 0))
+  async function sendBurst() {
+    const burstIp = `10.${[...randomBytes(3)].join('.')}`
+    const startMinute = Math.floor(Date.now() / 60_000)
+    const replies = await Promise.all(Array.from({ length: 22 }, () => post('contact', contact, undefined, burstIp)))
+    const crossedMinute = Math.floor(Date.now() / 60_000) !== startMinute
+    for (const reply of replies) {
+      assert.ok(reply.status === 201 || reply.status === 429, `unexpected burst response: ${reply.status}`)
+      if (reply.status === 429) assert.ok(Number(reply.headers.get('retry-after')) > 0, 'throttled request has a Retry-After')
+    }
+    return { replies, crossedMinute }
+  }
+
+  // The limit applies within a clock minute. Use a new address to repeat only
+  // if the first burst actually overlapped a minute boundary.
+  let burst = await sendBurst()
+  if (burst.crossedMinute) burst = await sendBurst()
+  assert.equal(burst.crossedMinute, false, 'the retry must complete within one clock minute')
+  assert.equal(burst.replies.filter((r) => r.status === 201).length, 10)
+  assert.equal(burst.replies.filter((r) => r.status === 429).length, 12)
 })

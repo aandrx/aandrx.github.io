@@ -39,17 +39,16 @@ try {
       const page = await context.newPage()
       page.on('pageerror', (error) => errors.push(`${route}: ${error.stack ?? error.message}`))
       try {
-        await page.setCacheEnabled(false)
-        const response = await page.goto(`${baseURL}${route}`, { waitUntil: 'networkidle2', timeout: 60000 })
-        assert.ok([200, 304].includes(response?.status() ?? 0), `${route} returns 200 or 304`)
         await page.setViewport({ width, height })
-        await new Promise((resolve) => setTimeout(resolve, 1400))
-        if (route === '/lab/recent-work/') {
-          await page.waitForFunction(
-            () => document.querySelector('.activity-lab')?.getAttribute('data-source') !== 'loading',
-            { timeout: 20000 },
-          )
-        }
+        const response = await page.goto(`${baseURL}${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+        assert.ok([200, 304].includes(response?.status() ?? 0), `${route} returns 200 or 304`)
+        await page.waitForFunction((isActivityLab) => {
+          // The scroll key marks mounted client effects. Column layout and activity data settle separately.
+          const hydrated = typeof history.state?.__scrollKey === 'string'
+          const pendingColumns = document.querySelector('.dynamic-columns[data-columns-ready="false"]')
+          const activitySource = document.querySelector('.activity-lab')?.dataset.source
+          return hydrated && !pendingColumns && (!isActivityLab || ['live', 'fixture'].includes(activitySource))
+        }, { timeout: 20000 }, route === '/lab/recent-work/')
         const skipHash = route === '/lab/recent-work/' ? null : await page.$eval('.skip-link', link => link.hash)
         const title = await page.title()
         assert.ok(title && !titles.has(title), `${route} needs a distinct page title, got ${title}`)
@@ -98,27 +97,35 @@ try {
             expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'),
             links: getComputedStyle(document.querySelector('#photo-menu')).visibility,
           }))
-          const settled = (visibility) => page.waitForFunction((value) =>
-            getComputedStyle(document.querySelector('#photo-menu')).visibility === value, { timeout: 5000 }, visibility)
+          const waitForMenu = (open) => page.waitForFunction((expectedOpen) => {
+            const nav = document.querySelector('#photo-menu')
+            const toggle = document.querySelector('.menu-toggle')
+            if (!nav || !toggle || toggle.getAttribute('aria-expanded') !== String(expectedOpen)) return false
+            const style = getComputedStyle(nav)
+            // The panel becomes visible before its opening animation unclips it.
+            return expectedOpen ? style.visibility === 'visible' && style.clipPath === 'inset(0px)' : style.visibility === 'hidden'
+          }, { timeout: 5000 }, open)
           if (width === 1440) {
             assert.deepEqual(await menu(), { button: false, expanded: 'false', links: 'visible' }, `${route} lists its links on wide screens`)
           } else {
             assert.deepEqual(await menu(), { button: true, expanded: 'false', links: 'hidden' }, `${route} starts with the phone menu closed`)
             assert.equal(await page.$$eval('#photo-menu a, #photo-menu button', nodes => nodes.filter(node => getComputedStyle(node).visibility !== 'hidden').length), 0, `${route} closed phone menu hides every link`)
             await page.click('.menu-toggle')
-            await settled('visible')
-            await page.keyboard.press('Tab')
-            assert.ok(await page.evaluate(() => document.activeElement.closest('#photo-menu') !== null), `${route} Tab moves from the button into the menu`)
-            await page.keyboard.press('Escape')
-            await settled('hidden')
-            assert.ok(await page.evaluate(() => document.activeElement.matches('.menu-toggle')), `${route} Escape returns focus to the button`)
-            await page.click('.menu-toggle')
-            await settled('visible')
-            await page.mouse.click(20, 700)
-            await settled('hidden')
-            // Leave it open so the audit below covers the menu as well.
-            await page.click('.menu-toggle')
-            await settled('visible')
+            await waitForMenu(true)
+            // Exercise the shared drawer interactions once. Axe still checks the open drawer on every route.
+            if (route === '/photo/') {
+              await page.keyboard.press('Tab')
+              assert.ok(await page.evaluate(() => document.activeElement.closest('#photo-menu') !== null), 'Tab moves from the button into the menu')
+              await page.keyboard.press('Escape')
+              await waitForMenu(false)
+              assert.ok(await page.evaluate(() => document.activeElement.matches('.menu-toggle')), 'Escape returns focus to the button')
+              await page.click('.menu-toggle')
+              await waitForMenu(true)
+              await page.mouse.click(20, 700)
+              await waitForMenu(false)
+              await page.click('.menu-toggle')
+              await waitForMenu(true)
+            }
           }
         }
         await page.addScriptTag({ path: axePath })

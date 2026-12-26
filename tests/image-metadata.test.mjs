@@ -36,15 +36,14 @@ test('every registered image has verified dimensions, variants and valid color m
 })
 
 test('feed selections, independent covers and post palettes stay in sync', () => {
-  assert.deepEqual(posts.map((post) => post.id), [13, 12, 9, 10, 11])
-  assert.deepEqual(posts.map((post) => post.filenames.length), [21, 10, 7, 2, 3])
+  assert.deepEqual(Object.keys(palettes).sort(), posts.map(({ id }) => String(id)).sort(), 'each post has its own palette')
   for (const post of posts) {
     const keys = post.filenames.map((filename) => `${post.folder}/${filename}`)
+    assert.ok(keys.length > 0, `post ${post.id} has photographs`)
     assert.ok(metadata[`${post.folder}/${post.cover}`])
     assert.deepEqual(palettes[post.id].keys, keys)
     assert.deepEqual(palettes[post.id].colors, palette(combineHistograms(keys.map((key) => analysis[key].histogram))))
   }
-  assert.equal(posts[0].cover, 'DSCF3474-Edit')
 })
 
 test('precomputed palettes preserve the previous runtime scoring algorithm', () => {

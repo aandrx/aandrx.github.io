@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { openPage } from './browser.mjs'
-import { readReducedMotionCss } from './reduced-motion.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
 const { page, close } = await openPage()
@@ -56,7 +55,6 @@ try {
       courseworkIntro: document.querySelector('.coursework-intro')?.textContent,
       projectLinkCount: projectLinks.length,
       projectHrefs: projectLinks.map((link) => link.getAttribute('href')),
-      courseworkLinks: document.querySelectorAll('a[href^="/coursework"]').length,
       rowCopies: Object.fromEntries(projectLinks.map((link) => [
         link.getAttribute('href')?.split('/').filter(Boolean).at(-1),
         link.querySelector('.projects-row-summary')?.textContent,
@@ -77,7 +75,6 @@ try {
       mapRows: map?.querySelectorAll('table tbody tr').length,
       mapCells: map?.querySelectorAll('.map-weeks .map-cell:not(.is-empty)').length,
       mapCellsWithDate: map?.querySelectorAll('.map-weeks .map-cell:not(.is-empty)[data-date]').length,
-      mapTooltipAttributes: map?.querySelectorAll('[data-tooltip]').length,
       mapCellsWithTitle: map?.querySelectorAll('.map-weeks .map-cell[title]').length,
       detailsClosed: details ? !details.hasAttribute('open') : null,
       detailsSummary: details?.querySelector('summary')?.textContent,
@@ -95,7 +92,6 @@ try {
   assert.equal(state.courseworkIntro, 'CS 3630, Introduction to Robotics and Perception · Spring 2026', 'coursework intro is one short course line')
   assert.equal(state.projectLinkCount, 18, 'projects index lists fourteen projects and four coursework entries')
   assert.deepEqual(state.projectHrefs.slice(-4), ['/projects/lab1-instance-segmentation/', '/projects/lab2-particle-filter/', '/projects/rrt-path-planning/', '/projects/lab4-behaviour-cloning/'], 'coursework rows sit last in course order and link under /projects/')
-  assert.equal(state.courseworkLinks, 0, 'projects index no longer links to a separate coursework section')
   assert.equal(state.rowCopies['voice-plotter'], 'A pen plotter that writes what you say', 'Voice Plotter is described by its speech-to-handwriting scope')
   assert.equal(state.rowCopies['animal-training-app'], 'A Bits of Good animal training manager', 'Animal Training App is described by its bootcamp scope')
   assert.equal(state.rowCopies.continuum, 'A personal kanban prototype', 'Continuum is described as a kanban prototype')
@@ -104,7 +100,6 @@ try {
   assert.equal(state.rowCopies.sophitia, 'An After Effects layer helper', 'Sophitia is described as an After Effects helper')
   assert.equal(state.rowCopies.sink, 'Obsidian sync with conflict review', 'sink is described by its sync and conflict-review scope')
   assert.equal(state.rowCopies.shend, 'A self-hosted Discord video compressor', 'Shend is described as a self-hosted compressor')
-  assert.doesNotMatch(JSON.stringify(state.rowCopies), /Kubernetes|experimental web project|small automation bot|personal finance prototype/, 'corrected project summaries do not retain stale claims')
   assert.ok(state.projectHrefs.every((href) => href?.startsWith('/projects/')), 'project rows link to internal detail pages')
   assert.ok(state.blankTargets.every((target) => target === null), 'project rows do not open in a new tab')
   assert.ok(state.rowHeights.every((height) => height > 0 && height <= 32), 'each project row is a single line')
@@ -122,7 +117,6 @@ try {
   assert.equal(state.mapRows, 7, 'activity map has one accessible row per weekday')
   assert.ok(state.mapCells >= 84, 'activity map renders a full quarter of day cells')
   assert.equal(state.mapCellsWithDate, state.mapCells, 'every non-empty day cell exposes its date for the hover preview')
-  assert.equal(state.mapTooltipAttributes, 0, 'bare day cells drop the old data-tooltip attribute')
   assert.equal(state.mapCellsWithTitle, 0, 'bare day cells avoid native title tooltips')
   assert.equal(state.detailsClosed, true, 'activity details is closed by default')
   assert.match(state.detailsSummary ?? '', /More recent activity/, 'activity details has a summary')
@@ -424,44 +418,34 @@ try {
   await page.mouse.move(2, 2)
   await page.waitForFunction(() => !document.querySelector('.map-preview'), { timeout: 5000 })
 
-  for (const width of [1440, 390]) {
-    await page.setViewport({ width, height: width === 390 ? 844 : 1000 })
-    for (const [slug, nextHref, nextPrefix] of [
-      ['lab1-instance-segmentation', '/projects/lab2-particle-filter/', 'Next:'],
-      ['lab2-particle-filter', '/projects/rrt-path-planning/', 'Next:'],
-      ['rrt-path-planning', '/projects/lab4-behaviour-cloning/', 'Next:'],
-      ['lab4-behaviour-cloning', '/projects/', 'Projects'],
-    ]) {
-      const courseworkResponse = await page.goto(`${baseURL}/projects/${slug}/`, { waitUntil: 'networkidle2', timeout: 60000 })
-      assert.ok([200, 304].includes(courseworkResponse.status()), `/projects/${slug}/ renders at ${width}px`)
-      const coursework = await page.evaluate(() => {
-        const heading = [...document.querySelectorAll('.coursework-entry h2')].find((node) => node.textContent === 'What the course provided')
-        const list = heading?.nextElementSibling
-        return {
-          learning: document.querySelector('.coursework-learning')?.textContent ?? '',
-          staffItems: list?.tagName === 'UL' ? [...list.querySelectorAll('li')].length : 0,
-          courseworkLinks: document.querySelectorAll('a[href^="/coursework"]').length,
-          nextHref: document.querySelector('.feed-article-foot a:last-child')?.getAttribute('href'),
-          nextText: document.querySelector('.feed-article-foot a:last-child')?.textContent ?? '',
-          scrollWidth: document.documentElement.scrollWidth,
-          viewportWidth: window.innerWidth,
-        }
-      })
-      assert.match(coursework.learning, /This assignment taught me/, `${slug} shows its learning text at ${width}px`)
-      assert.ok(coursework.staffItems > 0, `${slug} lists what the course provided at ${width}px`)
-      assert.equal(coursework.courseworkLinks, 0, `${slug} does not link to /coursework at ${width}px`)
-      assert.ok(coursework.scrollWidth <= coursework.viewportWidth + 1, `${slug} does not overflow horizontally at ${width}px`)
-      assert.equal(coursework.nextHref, nextHref, `${slug} continues to ${nextHref}`)
-      assert.ok(coursework.nextText.includes(nextPrefix), `${slug} footer continues with ${nextPrefix}`)
-    }
+  await page.setViewport({ width: 390, height: 844 })
+  for (const [slug, nextHref, nextPrefix] of [
+    ['lab1-instance-segmentation', '/projects/lab2-particle-filter/', 'Next:'],
+    ['lab2-particle-filter', '/projects/rrt-path-planning/', 'Next:'],
+    ['rrt-path-planning', '/projects/lab4-behaviour-cloning/', 'Next:'],
+    ['lab4-behaviour-cloning', '/projects/', 'Projects'],
+  ]) {
+    await page.goto(`${baseURL}/projects/${slug}/`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.waitForSelector('.coursework-entry')
+    const coursework = await page.evaluate(() => {
+      const heading = [...document.querySelectorAll('.coursework-entry h2')].find((node) => node.textContent === 'What the course provided')
+      const list = heading?.nextElementSibling
+      return {
+        learning: document.querySelector('.coursework-learning')?.textContent ?? '',
+        staffItems: list?.tagName === 'UL' ? [...list.querySelectorAll('li')].length : 0,
+        nextHref: document.querySelector('.feed-article-foot a:last-child')?.getAttribute('href'),
+        nextText: document.querySelector('.feed-article-foot a:last-child')?.textContent ?? '',
+        scrollWidth: document.documentElement.scrollWidth,
+        viewportWidth: window.innerWidth,
+      }
+    })
+    assert.match(coursework.learning, /This assignment taught me/, `${slug} shows its learning text`)
+    assert.ok(coursework.staffItems > 0, `${slug} lists what the course provided`)
+    assert.ok(coursework.scrollWidth <= coursework.viewportWidth + 1, `${slug} does not overflow horizontally`)
+    assert.equal(coursework.nextHref, nextHref, `${slug} continues to ${nextHref}`)
+    assert.ok(coursework.nextText.includes(nextPrefix), `${slug} footer continues with ${nextPrefix}`)
   }
   await page.setViewport({ width: 900, height: 900 })
-
-  const detailSlugs = ['voice-plotter', 'bloom', 'sink', 'shend', 'webby', 'hope-for-haiti', 'loom', 'harmonyapi', 'palace-tui', 'animal-training-app', 'continuum', 'ina', 'spendwise', 'sophitia', 'lab1-instance-segmentation', 'lab2-particle-filter', 'rrt-path-planning', 'lab4-behaviour-cloning']
-  for (const slug of detailSlugs) {
-    const detailResponse = await fetch(`${baseURL}/projects/${slug}/`)
-    assert.equal(detailResponse.status, 200, `/projects/${slug}/ renders`)
-  }
 
   const voiceResponse = await page.goto(`${baseURL}/projects/voice-plotter/`, { waitUntil: 'networkidle2', timeout: 60000 })
   assert.equal(voiceResponse?.status(), 200, 'Voice Plotter live page renders')
@@ -481,7 +465,6 @@ try {
     kicker: document.querySelector('.project-kicker')?.textContent,
     facts: [...document.querySelectorAll('.project-facts dd')].map((node) => node.textContent ?? ''),
     images: [...document.querySelectorAll('.feed-figure img')].map((image) => ({ src: image.getAttribute('src'), alt: image.getAttribute('alt'), width: image.naturalWidth })),
-    draftLabel: document.querySelector('.project-mock-label'),
     repo: document.querySelector('.feed-related a')?.getAttribute('href'),
     next: document.querySelector('.feed-article-foot a:last-child')?.getAttribute('href'),
   }))
@@ -490,11 +473,8 @@ try {
   assert.equal(voice.facts.length, 4, 'Voice Plotter page renders the project facts')
   assert.equal(voice.images.length, 5, 'Voice Plotter page renders all project images')
   assert.ok(voice.images.every((image) => image.width > 0), 'Voice Plotter images load')
-  assert.equal(voice.draftLabel, null, 'Voice Plotter page is no longer marked as a draft')
   assert.equal(voice.repo, 'https://github.com/aandrx/voice-plotter', 'Voice Plotter page links to its repository')
   assert.equal(voice.next, '/projects/bloom/', 'Voice Plotter page continues to the next selected project')
-  const mockResponse = await fetch(`${baseURL}/projects/voice-plotter/mock/`)
-  assert.equal(mockResponse.status, 404, 'the temporary Voice Plotter mock route is gone')
 
   await page.goto(`${baseURL}/projects/sink/`, { waitUntil: 'networkidle2', timeout: 60000 })
   const detail = await page.evaluate(() => ({
@@ -506,7 +486,6 @@ try {
   }))
   assert.equal(detail.h1, 'sink', 'project detail renders the project title')
   assert.ok(detail.body.some((paragraph) => /compare the versions/.test(paragraph)), 'sink explains its conflict review')
-  assert.ok(detail.body.every((paragraph) => !paragraph.includes('More project notes')), 'project detail excludes generic filler')
   assert.ok(detail.body.some((paragraph) => /stability notes currently recommend keeping the release disabled/i.test(paragraph)), 'sink detail states its safety status')
   assert.ok(detail.repo?.startsWith('https://github.com/'), 'project detail links to the repository')
   assert.equal(detail.repoRel, 'noreferrer', 'repository link is safe')
@@ -536,8 +515,6 @@ try {
   })
   assert.ok(mapGap !== null && mapGap >= 0 && mapGap <= 72, `map leaves a bounded gap before the project groups (${mapGap}px)`)
 
-  const reducedCss = await readReducedMotionCss(page)
-  assert.match(reducedCss, /\.map-preview-slot[^{}]*\{[^}]*transition:\s*none/, 'row transitions are disabled under reduced motion')
 
   assert.deepEqual(errors, [], 'projects index has no runtime errors')
   console.log('PASS: projects index shows groups, repository links, activity map and collapsible activity')

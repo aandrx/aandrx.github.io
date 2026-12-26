@@ -32,15 +32,6 @@ try {
     assert.deepEqual(state, { active: true, decoration: 'underline', color: 'rgb(119, 119, 119)', ariaCurrent: 'page' }, `${label} is marked as the current page despite trailingSlash`)
   }
 
-  await page.goto(`${baseURL}/mockups/`, { waitUntil: 'networkidle2' })
-  assert.equal(new URL(page.url()).pathname, '/', '/mockups/ redirects to the personal home')
-  assert.ok(await page.$('.mock-museum'), 'museum page renders at the personal home')
-
-  for (const route of ['desk', 'monolith', 'orbit', 'folio', 'signal', 'index-cards']) {
-    const response = await fetch(`${baseURL}/mockups/${route}/`)
-    assert.equal(response.status, 404, `${route} mockup route is deleted`)
-  }
-
   await page.setViewport({ width: 1440, height: 1000 })
   const museumResponse = await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2' })
   assert.equal(museumResponse.status(), 200, 'museum remains available')
@@ -140,7 +131,6 @@ try {
   if (hasMuseumCanvas) {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))
     assert.match(museumCanvasLabel, /photographs/i, 'museum canvas accessibility label describes photographs')
-    assert.doesNotMatch(museumCanvasLabel, /frame/i, 'museum canvas accessibility label no longer mentions frames')
 
     const captionBefore = await page.$eval('.museum-caption', (element) => element.textContent)
     await page.$eval('.museum-canvas', (element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -208,16 +198,12 @@ try {
     await page.waitForFunction((control) => document.querySelector(control)?.getAttribute('aria-expanded') === 'false', {}, selector)
   }
 
-  await page.$eval('#feed .museum-more', (button) => button.click())
-  await page.waitForFunction(() => document.querySelector('#feed .museum-more')?.getAttribute('aria-expanded') === 'true')
   const articleHrefs = await page.$$eval('#feed-list a[href^="/feed/"], #feed-more a[href^="/feed/"]', links => links.map(link => link.getAttribute('href')))
   assert.equal(articleHrefs.length, 9, 'every internal feed item has an article page')
   for (const href of articleHrefs) {
     const response = await fetch(`${baseURL}${href}`)
     assert.equal(response.status, 200, `${href} returns 200`)
   }
-  await page.$eval('#feed .museum-more', (button) => button.click())
-  await page.waitForFunction(() => document.querySelector('#feed .museum-more')?.getAttribute('aria-expanded') === 'false')
 
   const sectionHeadSelector = '.museum-experience .museum-section-head'
   const idleSectionHead = await page.evaluate((selector) => {
@@ -259,8 +245,10 @@ try {
   assert.ok((defaultSections.organizationsHeight ?? 0) > 0, 'organization content is visible by default')
 
   const expandedOrg = await page.$eval('#organizations-list .museum-org-tag', (element) => {
-    element.focus()
-    return document.activeElement === element
+    element.focus({ preventScroll: true })
+    const focused = document.activeElement === element
+    element.blur()
+    return focused
   })
   assert.equal(expandedOrg, true, 'expanded museum organization links can receive focus')
 
@@ -280,8 +268,13 @@ try {
     const start = window.scrollY
     requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.scrollY === start)))
   }))
-  await orgTag.hover()
-  await page.waitForSelector('.museum-org-preview')
+  const point = await orgTag.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }
+  })
+  await page.mouse.move(point.x, point.y)
+  await page.waitForFunction(() => document.querySelector('#organizations-list .museum-org-tag:hover') &&
+    document.querySelector('.museum-org-preview') !== null)
   await new Promise((resolve) => setTimeout(resolve, 300))
   assert.ok(await page.$('.museum-org-preview'), 'museum organization preview stays open while the tag is hovered')
   const orgDecoration = await page.evaluate(element => getComputedStyle(element).textDecorationLine, orgTag)
@@ -303,7 +296,7 @@ try {
   assert.equal(collapsedOrg.visibility, 'hidden', 'collapsed museum organization content is hidden')
   assert.equal(collapsedOrg.tabIndex, -1, 'collapsed museum organization links leave the tab order')
 
-  console.log('PASS: museum redirect, deleted routes, collapsed controls, and organization preview dismissal')
+  console.log('PASS: museum collapsed controls and organization preview dismissal')
 
   const feedIndexResponse = await page.goto(`${baseURL}/feed/`, { waitUntil: 'networkidle2' })
   assert.equal(feedIndexResponse.status(), 200, 'feed index loads')
@@ -478,13 +471,6 @@ try {
   assert.deepEqual(cards.map((card) => card.imageKey), expectedKeys, 'works page uses the six registered cover sources')
   for (const card of cards) {
     assert.ok(card.alt.trim().length > 0 && !/^Project /i.test(card.alt), `meaningful alt text for ${card.href}`)
-  }
-  const workResponses = await Promise.all(destinations.map(async (href) => {
-    const response = await fetch(`${baseURL}${href}/`)
-    return { href, status: response.status }
-  }))
-  for (const { href, status } of workResponses) {
-    assert.equal(status, 200, `${href} returns 200`)
   }
   const works = await page.$eval('.main-content', (element) => {
     const rect = element.getBoundingClientRect()

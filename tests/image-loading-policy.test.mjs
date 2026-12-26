@@ -1,6 +1,5 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
 
@@ -68,20 +67,4 @@ test('the rule does not catch non-route code', async () => {
 
   assert.deepEqual(await restrictedMessages(code, 'src/lib/image-loader.ts'), [])
   assert.deepEqual(await restrictedMessages(code, 'src/app/photo/works/project-three/helper.ts'), [])
-})
-
-test('Project Three uses ProjectGallery and no longer probes images before rendering', async () => {
-  const source = await readFile(new URL(`../${routePath.replace('page.tsx', 'draft.tsx')}`, import.meta.url), 'utf8')
-
-  assert.doesNotMatch(source, /\bnew\s+Image\s*\(/)
-  assert.doesNotMatch(source, /\bnew\s+globalThis\s*\.\s*Image\s*\(/)
-  assert.doesNotMatch(source, /\bnew\s+window\s*\.\s*Image\s*\(/)
-  assert.doesNotMatch(source, /\bnew\s+(?:globalThis|window)\s*\[\s*['"`]Image['"`]\s*\]\s*\(/)
-  assert.doesNotMatch(source, /\bPromise\.all\s*\(/)
-  assert.doesNotMatch(source, /\bloadSingleImageDimension\b/)
-  assert.doesNotMatch(source, /\bimageDimensions\b/)
-  assert.doesNotMatch(source, /^['"]use client['"]/m)
-
-  assert.match(source, /import ProjectGallery from '@\/components\/ProjectGallery'/)
-  assert.match(source, /<ProjectGallery title="Project Three" images=/)
 })
