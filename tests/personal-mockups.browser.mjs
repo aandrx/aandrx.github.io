@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { launchFirefox, openPage } from './browser.mjs'
+import { cutOff, launchFirefox, openPage } from './browser.mjs'
 
 const baseURL = process.env.SITE_URL ?? process.env.MOCKUP_BASE_URL ?? 'http://127.0.0.1:3000'
 const metadata = JSON.parse(await readFile(new URL('../src/data/image-metadata.json', import.meta.url), 'utf8'))
@@ -345,13 +345,12 @@ try {
     const mobileFeedIndex = await page.evaluate(() => ({
       nameSize: getComputedStyle(document.querySelector('.feed-name')).fontSize,
       pillHeight: getComputedStyle(document.querySelector('.feed-pill')).height,
-      overflow: document.documentElement.scrollWidth - innerWidth,
       topWidth: document.querySelector('.feed-top')?.getBoundingClientRect().width,
     }))
     assert.equal(mobileFeedIndex.nameSize, '21px', `feed index ${width}px name matches the home header`)
     assert.equal(mobileFeedIndex.pillHeight, '32px', `feed index ${width}px pills match the home header`)
     assert.equal(mobileFeedIndex.topWidth, width - (width === 390 ? 40 : 56), `feed index ${width}px header fits the viewport`)
-    assert.ok(mobileFeedIndex.overflow <= 1, `feed index has no horizontal overflow at ${width}px`)
+    assert.deepEqual(await cutOff(page), [], `feed index has no horizontal overflow at ${width}px`)
   }
   await page.setViewport({ width: 1200, height: 800 })
   console.log('PASS: feed index routing page, hover marker, grouped rows, and centered layout')
@@ -406,11 +405,10 @@ try {
       return {
         rectRatio: rect.width / rect.height,
         naturalRatio: image.naturalWidth / image.naturalHeight,
-        overflow: document.documentElement.scrollWidth - innerWidth,
       }
     })
     assert.ok(Math.abs(figure.rectRatio - figure.naturalRatio) < 0.01, `feed article image preserves its full aspect at ${width}px`)
-    assert.ok(figure.overflow <= 1, `feed article has no horizontal overflow at ${width}px`)
+    assert.deepEqual(await cutOff(page), [], `feed article has no horizontal overflow at ${width}px`)
   }
   console.log('PASS: feed article image preserves the full photograph at desktop and mobile')
 
@@ -424,10 +422,10 @@ try {
         container.getBoundingClientRect().right,
         ...[...container.querySelectorAll('*')].map((element) => element.getBoundingClientRect().right),
       )
-      return { right, viewportWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }
+      return { right, viewportWidth: document.documentElement.clientWidth }
     })
     assert.ok(about.right <= about.viewportWidth + 1, `about content fits at ${width}px (right ${about.right})`)
-    assert.ok(about.scrollWidth <= about.viewportWidth + 1, `about page has no horizontal overflow at ${width}px (${about.scrollWidth})`)
+    assert.deepEqual(await cutOff(page), [], `about page has no horizontal overflow at ${width}px`)
   }
   console.log('PASS: about page fits throughout the intermediate breakpoint range')
 

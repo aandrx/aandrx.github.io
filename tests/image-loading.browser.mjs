@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { cutOff, isInterruptedDecode } from './browser.mjs'
 
 // Connect to a disposable Firefox; never launch or stop the developer's server.
 const baseUrl = process.env.SITE_URL ?? 'http://localhost:3000'
@@ -39,10 +40,9 @@ async function deliverImage(request) {
 }
 console.log(`Browser images: ${liveImages ? 'live R2 smoke test' : 'deterministic R2 fixtures'}`)
 page.on('pageerror', (error) => {
-  // Firefox can report canceled native WebP decoding as a page error when this
-  // test aborts an image or navigates away during downloads. Keep it separate
-  // from application exceptions; image failure/recovery is asserted below.
-  if (error.message === 'Image corrupt or truncated.' && !/\.(?:m?js|tsx?):\d/.test(error.stack ?? '')) {
+  // Keep these separate from application exceptions; image failure and recovery
+  // is asserted below.
+  if (isInterruptedDecode(error)) {
     interruptedDecodes.push(error.message)
   } else errors.push(error.stack ?? error.message)
 })
@@ -485,8 +485,7 @@ try {
   await page.setViewport({ width: 390, height: 844 })
   await page.goto(`${baseUrl}/photo/works/starry-night-2026/`, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.portfolio-photo')
-  const mobile = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }))
-  assert.equal(mobile.width, mobile.viewport)
+  assert.deepEqual(await cutOff(page), [], 'photo collection fits the page at 390px')
   await openFeed()
   await page.click('.instagram-grid-item-full')
   await page.waitForSelector('[role="dialog"]')

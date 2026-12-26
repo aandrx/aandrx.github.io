@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { openPage } from './browser.mjs'
+import { cutOff, openPage } from './browser.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
 const { page, close } = await openPage()
@@ -30,8 +30,6 @@ try {
       focusRepos: document.querySelectorAll('.focus-repo').length,
       events: document.querySelectorAll('.activity-event').length,
       days: document.querySelectorAll('.activity-day').length,
-      scrollWidth: document.documentElement.scrollWidth,
-      viewportWidth: window.innerWidth,
       clip: document.querySelector('.activity-map-section .map-total span')?.textContent,
     }
   })
@@ -47,7 +45,7 @@ try {
   assert.ok(state.events >= 3, 'activity timeline renders events')
   assert.ok(state.days >= 2, 'activity timeline groups events by day')
   assert.match(state.clip ?? '', /\d{4}$/, 'map range ends with a year')
-  assert.ok(state.scrollWidth <= state.viewportWidth + 1, 'lab does not overflow horizontally')
+  assert.deepEqual(await cutOff(page), [], 'lab does not overflow horizontally')
 
   const api = await fetch(`${baseURL}/api/github-activity/`).then((result) => result.json())
   assert.ok(['live', 'fixture'].includes(api.source), 'activity API reports its source')
@@ -69,13 +67,11 @@ try {
   await page.setViewport({ width: 390, height: 844 })
   await new Promise((resolve) => setTimeout(resolve, 250))
   const mobile = await page.evaluate(() => ({
-    width: document.documentElement.scrollWidth,
-    viewport: window.innerWidth,
     map: document.querySelector('.map-weeks')?.getBoundingClientRect().width,
     focus: document.querySelector('.focus-section')?.getBoundingClientRect().width,
     timeline: document.querySelector('.activity-section')?.getBoundingClientRect().width,
   }))
-  assert.ok(mobile.width <= mobile.viewport + 1, 'lab does not overflow horizontally at 390px')
+  assert.deepEqual(await cutOff(page), [], 'lab does not overflow horizontally at 390px')
   assert.ok(mobile.map > 0 && mobile.focus > 0 && mobile.timeline > 0, 'all three views remain measurable at 390px')
 
   assert.deepEqual(errors, [], 'lab has no runtime errors')
