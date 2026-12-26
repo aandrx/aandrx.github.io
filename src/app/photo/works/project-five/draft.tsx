@@ -19,7 +19,6 @@ export default function ProjectFivePage() {
           <div className="content">
             <DynamicColumns
               columnWidth={200}
-              columnGap={40}
             >
               <p>I spent little time with my parents throughout my whole growth, less communication, long being alienated, thereby giving rise to a sense of staying in middle of nowhere. Every time when confronted with the built-in family issue, I would intend to shun away instinctively.</p>
               <p>In March 2020, I moved to Hangzhou to get rid of the anxieties as well as for career. There, I got well paid and gained inner peace eventually, but later the routine of job bored me beyond bearing.</p>

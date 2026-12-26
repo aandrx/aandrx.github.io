@@ -26,8 +26,6 @@
    CSS CUSTOM PROPERTIES
    ==================================================================== */
 :root {
-  /* Dynamic container width - updated by DynamicColumns component */
-  --dynamic-container-width: 1200px;
   --site-top-gap: 6px;
 }
 
@@ -425,9 +423,8 @@ a:hover {
   /* Container positioned using padding within layout space - matching reference */
   padding: calc(40px + var(--site-top-gap)) 40px 90px 280px; /* top right bottom left - increased bottom padding by 50px total */
   
-  /* Dynamic container width based on number of columns */
   position: static; /* Normal flow within layout */
-  width: var(--dynamic-container-width, 1200px); /* Dynamic width, fallback to reasonable default */
+  width: 1200px; /* Pages set their own width */
   height: auto; /* Auto height for floating content */
   min-height: 100vh; /* Minimum full viewport height */
   

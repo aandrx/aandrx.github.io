@@ -540,15 +540,10 @@ export function activityLogin(): string {
   return process.env.GITHUB_LOGIN?.trim() || 'aandrx'
 }
 
-export async function getActivityData(
-  fallback: ActivityData,
-  options?: { throwOnError?: boolean; login?: string },
-): Promise<ActivityData> {
-  const login = options?.login ?? activityLogin()
+// Rejects on any failure. The caller decides what to show instead.
+export async function getActivityData(login: string): Promise<ActivityData> {
   const token = process.env.GITHUB_TOKEN?.trim()
-  const fixture = getFixtureActivity(fallback)
-
-  if (!token) return fixture
+  if (!token) throw new Error('GITHUB_TOKEN is not set')
 
   const { from, to } = rangeFromNow()
   try {
@@ -561,7 +556,6 @@ export async function getActivityData(
     return buildActivity(login, collectionResult.value, new Date().toISOString(), from, to, 'live', events)
   } catch (error) {
     console.error('GitHub activity fetch failed', error instanceof Error ? error.message : 'unknown error')
-    if (options?.throwOnError) throw error
-    return fixture
+    throw error
   }
 }

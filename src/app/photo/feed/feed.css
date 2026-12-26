@@ -49,20 +49,6 @@ body:has(.project-six-layout) {
   /* Container positioned using padding within layout space */
   padding: calc(40px + var(--site-top-gap)) 40px 90px 280px;
 
-  /* Calculate total width needed for project-six.
-     The grid's absolute "left" is measured from .post's own box, and .post
-     itself already starts 280px in (container's own padding-left), so the
-     grid's true left offset from the container edge is 2 * (240px + 40px) =
-     560px, not 280px. Total width = that true left offset + N columns +
-     (N-1) gaps + 80px right margin (matches Wingspan/Nightfind, whose last
-     image has its own 40px trailing margin on top of the container's own
-     40px right padding). */
-  --ig-gap: 4px;
-  --ig-columns: 12;
-  --ig-height: calc(calc(100dvh - 130px) - calc(16pt + 1px + 2.75rem));
-  --ig-usable: calc(var(--ig-height) - (2 * var(--ig-gap)));
-  --ig-cell: calc(var(--ig-usable) / 3);
-
   /* Width is content-driven (grows with the text columns + grid) so the feed
      scrolls horizontally and text can columnize, like Wingspan. */
   width: max-content;

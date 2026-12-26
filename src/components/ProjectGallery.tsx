@@ -22,7 +22,7 @@ export default function ProjectGallery({ title, images, children }: {
             <div className="clear" />
           </div>
           <div className="content">
-            <DynamicColumns columnWidth={200} columnGap={40} paragraphs={extractParagraphs(children)} />
+            <DynamicColumns columnWidth={200} paragraphs={extractParagraphs(children)} />
           </div>
           {images.map((image, index) => (
             <Fragment key={image.src}>

@@ -181,7 +181,7 @@ test('activity follows GitHub page cursors for totals and month buckets', async 
         issueContributions: { nodes: Array.from({ length: 100 }, (_, i) => node(i + 1)), pageInfo: { hasNextPage: true, endCursor: 'page-1' } } }
     return Response.json({ data: { user: { contributionsCollection: result } } })
   })
-  const result = await getActivityData({ events: [] }, { throwOnError: true })
+  const result = await getActivityData('aandrx')
   assert.equal(pages, 2)
   const repo = result.repositories.find((r) => r.name === publicRepo.nameWithOwner)
   assert.equal(repo.issues, 101)
@@ -198,7 +198,7 @@ test('map retains public days outside the balanced timeline', () => {
   }
 })
 
-test('cached activity is kept per GitHub login', async (t) => {
+test('cached activity is kept per GitHub login and falls back when GitHub fails', async (t) => {
   const cacheSource = readFileSync(new URL('../src/lib/github-activity-cache.ts', import.meta.url), 'utf8')
     .replace("import { unstable_cache } from 'next/cache'", `const store = new Map()
 const unstable_cache = (load, parts) => (...args) => {
@@ -222,4 +222,9 @@ const unstable_cache = (load, parts) => (...args) => {
     process.env.GITHUB_LOGIN = login
     assert.equal((await getCachedActivityData()).login, login)
   }
+
+  t.mock.method(console, 'error', () => {})
+  t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 500 }))
+  process.env.GITHUB_LOGIN = 'failing'
+  assert.deepEqual((await getCachedActivityData()).events, [], 'a failed request shows the saved activity instead of an error')
 })

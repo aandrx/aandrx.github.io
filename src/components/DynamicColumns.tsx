@@ -8,7 +8,6 @@ interface DynamicColumnsProps {
   children?: React.ReactNode
   paragraphs?: readonly string[]
   columnWidth?: number
-  columnGap?: number
 }
 
 function createMeasurementHTMLFromParagraphs(paragraphs: string[], columnWidth: number): string {
@@ -89,26 +88,10 @@ function distributeParagraphsIntoColumns(
   return newColumns
 }
 
-// Calculate container width based on number of columns
-function calculateContainerWidth(columnCount: number, columnWidth: number, columnGap: number): number {
-  const containerPadding = 80
-  const totalColumnsWidth = columnCount * columnWidth
-  const totalGaps = (columnCount - 1) * columnGap
-  const columnsSpace = totalColumnsWidth + totalGaps
-
-  const imageWidth = 573.244
-  const imageMargin = 40
-  const estimatedImages = 10
-  const imageSpace = estimatedImages * imageWidth + estimatedImages * imageMargin
-
-  return containerPadding + columnsSpace + imageSpace
-}
-
 export default function DynamicColumns({
   children,
   paragraphs: providedParagraphs,
   columnWidth = 200,
-  columnGap = 40,
 }: Readonly<DynamicColumnsProps>) {
   const [layout, setLayout] = useState<{ signature: string; columns: React.ReactNode[] }>({ signature: '', columns: [] })
   // JSX identity is not a layout input.
@@ -129,7 +112,6 @@ export default function DynamicColumns({
       document.body.appendChild(measuringDiv)
       try {
         const next = distributeParagraphsIntoColumns(paragraphs, measuringDiv, columnWidth, maxColumnHeight)
-        document.documentElement.style.setProperty('--dynamic-container-width', `${calculateContainerWidth(next.length, columnWidth, columnGap)}px`)
         setLayout({ signature: paragraphSignature, columns: next })
       } finally { measuringDiv.remove() }
     }
@@ -140,7 +122,7 @@ export default function DynamicColumns({
     columnizeContent()
     window.addEventListener('resize', onResize)
     return () => { cancelAnimationFrame(resizeFrame); window.removeEventListener('resize', onResize) }
-  }, [paragraphSignature, columnWidth, columnGap])
+  }, [paragraphSignature, columnWidth])
 
   // Keep the server-rendered fallback constrained until its paragraphs have
   // been distributed. Only text waits for measurement, never for image loads.
