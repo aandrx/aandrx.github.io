@@ -47,7 +47,7 @@ try {
     await settle()
     assert.equal(await page.$$eval('li.map-preview-slot.is-present', nodes => nodes.length), Math.min(count, 4), 'actual record count controls visible rows')
     const bounds = await handle.evaluate(node => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } })
-    assert.ok(bounds.top >= 7 && bounds.bottom <= 593, 'measured popup fits near the bottom edge')
+    assert.ok(bounds.top >= 6.5 && bounds.bottom <= 593.5, 'measured popup fits near the bottom edge')
   }
   await page.evaluate(() => window.renderPreview(4, '2026-11-20', 590))
   await settle()
@@ -60,7 +60,8 @@ try {
       const rect = document.querySelector('.map-preview').getBoundingClientRect()
       samples.push({ top: rect.top, bottom: rect.bottom })
     }
-    return samples.filter(rect => rect.top < 7 || rect.bottom > innerHeight - 7)
+    // Half a pixel of tolerance for fractional layout during the animation.
+    return samples.filter(rect => rect.top < 6.5 || rect.bottom > innerHeight - 6.5)
   })
   assert.deepEqual(excursion, [], 'popup stays bounded throughout contraction, not only after settling')
   await page.evaluate(() => { for (let i = 1; i < 25; i++) window.renderPreview(i % 5, `2026-11-${String(i).padStart(2, '0')}`) })

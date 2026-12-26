@@ -25,7 +25,7 @@ body:has(.project-six-layout) {
 
 .project-six-layout .post .content {
   white-space: normal;
-  margin-right: 40px;
+  margin-right: 0; /* the text columns already carry the 40px gap */
 }
 
 /* Width is content-driven (grows with the text columns + grid) so the feed
@@ -40,7 +40,7 @@ body:has(.project-six-layout) {
 /* Three rows of square tiles fill the height left below the title. */
 .instagram-grid-full-height {
   --ig-gap: 4px;
-  --ig-height: calc(calc(100vh - 130px) - calc(16pt + 1px + 2.75rem));
+  --ig-height: calc(100vh - 190px); /* same as the gallery photos */
   --ig-usable: calc(var(--ig-height) - (2 * var(--ig-gap))); /* 3 rows need 2 gaps */
   --ig-cell: calc(var(--ig-usable) / 3);
   display: inline-grid;
@@ -454,7 +454,7 @@ body:has(.project-six-layout) {
 
   /* Mobile container - reduce padding */
   .project-six-layout #container {
-    padding: 80px 20px 40px 20px !important; /* Top padding for nav, reduced sides */
+    padding: 120px 30px 40px !important; /* Top padding for nav, reduced sides */
     width: 100vw !important;
     min-width: 100vw !important;
     max-width: 100vw !important;

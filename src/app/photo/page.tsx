@@ -19,7 +19,7 @@ export default function HomePage() {
               <PortfolioImage
                 src={`${IMAGE_ORIGIN}/fuji-dc-2026-5-10/DSCF9023-1920w.webp`}
                 alt="Black and white photograph of people resting at the foot of a tall stone wall"
-                sizes="(max-width: 768px) calc(100vw - 40px), 573px"
+                sizes="(max-width: 768px) calc(100vw - 60px), min(calc(100vw - 320px), calc(max(250px, 100vh - 190px) * 1920 / 1371))"
                 priority
               />
             </div>

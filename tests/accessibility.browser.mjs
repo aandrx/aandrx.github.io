@@ -50,6 +50,7 @@ try {
             { timeout: 20000 },
           )
         }
+        const skipHash = route === '/lab/recent-work/' ? null : await page.$eval('.skip-link', link => link.hash)
         const title = await page.title()
         assert.ok(title && !titles.has(title), `${route} needs a distinct page title, got ${title}`)
         titles.add(title)
@@ -57,6 +58,22 @@ try {
         assert.equal((await page.$$('main h1')).length, 1, `${route} has a primary heading`)
         if (route !== '/lab/recent-work/') {
           assert.ok(await page.$eval('.skip-link', link => document.querySelector(link.hash) !== null), `${route} skip destination`)
+        }
+        if (route.startsWith('/photo/') && width === 1440) {
+          const lines = await page.evaluate(() => {
+            const at = (selector) => {
+              const box = document.querySelector(selector)?.getBoundingClientRect()
+              return box && [Math.round(box.left), Math.round(box.top)]
+            }
+            return { title: at('main h1'), photoTop: at('main img')?.[1] ?? null }
+          })
+          assert.deepEqual(lines.title, [280, 40], `${route} title position`)
+          if (route === '/photo/contact/') assert.equal(lines.photoTop, null, `${route} has no photograph`)
+          else assert.equal(lines.photoTop, 101, `${route} photos start 101px down, got ${lines.photoTop}`)
+        }
+        if (width === 390 && skipHash === '#main-content') {
+          const margin = await page.$eval('#main-content', node => getComputedStyle(node).scrollMarginBlockStart)
+          assert.equal(margin, route.startsWith('/photo/') ? '110px' : '16px', `${route} heading scroll offset on phones`)
         }
         if (route === '/photo/') {
           const sidebar = await page.$eval('.sidebar', node => {
@@ -73,7 +90,36 @@ try {
             labels: ['Works', 'Feed', 'About', 'Contact'], vertical: true, extraLinks: 0, arrow: 'none',
           }, `compact photography navigation at ${width}px`)
           const printWidth = await page.$eval('.photo-home img', image => image.getBoundingClientRect().width)
-          assert.ok(Math.abs(printWidth - (width === 390 ? width - 40 : 573.244)) < 1, 'original photography print width')
+          assert.ok(Math.abs(printWidth - (width === 390 ? width - 60 : (height - 190) * 1920 / 1371)) < 1, 'the home photo fills the window below the title')
+        }
+        if (route.startsWith('/photo/')) {
+          const menu = () => page.evaluate(() => ({
+            button: getComputedStyle(document.querySelector('.menu-toggle')).display !== 'none',
+            expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'),
+            links: getComputedStyle(document.querySelector('#photo-menu')).visibility,
+          }))
+          const settled = (visibility) => page.waitForFunction((value) =>
+            getComputedStyle(document.querySelector('#photo-menu')).visibility === value, { timeout: 5000 }, visibility)
+          if (width === 1440) {
+            assert.deepEqual(await menu(), { button: false, expanded: 'false', links: 'visible' }, `${route} lists its links on wide screens`)
+          } else {
+            assert.deepEqual(await menu(), { button: true, expanded: 'false', links: 'hidden' }, `${route} starts with the phone menu closed`)
+            assert.equal(await page.$$eval('#photo-menu a, #photo-menu button', nodes => nodes.filter(node => getComputedStyle(node).visibility !== 'hidden').length), 0, `${route} closed phone menu hides every link`)
+            await page.click('.menu-toggle')
+            await settled('visible')
+            await page.keyboard.press('Tab')
+            assert.ok(await page.evaluate(() => document.activeElement.closest('#photo-menu') !== null), `${route} Tab moves from the button into the menu`)
+            await page.keyboard.press('Escape')
+            await settled('hidden')
+            assert.ok(await page.evaluate(() => document.activeElement.matches('.menu-toggle')), `${route} Escape returns focus to the button`)
+            await page.click('.menu-toggle')
+            await settled('visible')
+            await page.mouse.click(20, 700)
+            await settled('hidden')
+            // Leave it open so the audit below covers the menu as well.
+            await page.click('.menu-toggle')
+            await settled('visible')
+          }
         }
         await page.addScriptTag({ path: axePath })
         const violations = await page.evaluate(async () => {

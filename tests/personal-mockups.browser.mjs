@@ -526,6 +526,9 @@ try {
   }
   await page.evaluate(() => window.scrollTo(0, 0))
 
+  await page.click('.menu-toggle')
+  // The menu counts as visible from the first frame of its slide, so wait for the slide to end.
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#photo-menu')).clipPath === 'inset(0px)')
   await page.click('button.nav-item')
   await page.waitForFunction(() => document.querySelector('#works-submenu')?.getAttribute('aria-hidden') === 'true')
   const worksLink = await page.evaluate(() => {
