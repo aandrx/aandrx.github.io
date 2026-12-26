@@ -1,18 +1,9 @@
 import assert from 'node:assert/strict'
-import os from 'node:os'
-import path from 'node:path'
-import puppeteer from 'puppeteer-core'
-import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { launchFirefox } from './browser.mjs'
+import { readReducedMotionCss } from './reduced-motion.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
-const executablePath = process.env.FIREFOX_PATH ?? computeExecutablePath({
-  browser: Browser.FIREFOX,
-  buildId: 'stable_154.0.1',
-  cacheDir: path.join(os.homedir(), '.cache/puppeteer'),
-  platform: detectBrowserPlatform(),
-})
-
-const browser = await puppeteer.launch({ browser: 'firefox', executablePath, headless: true })
+const browser = await launchFirefox()
 const page = await browser.newPage()
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
@@ -20,12 +11,9 @@ page.on('pageerror', error => errors.push(error.message))
 const transitionState = () => page.evaluate(() => {
   const wrapper = document.querySelector('.page-transition')
   return wrapper ? {
-    path: location.pathname,
-    hash: location.hash,
     classes: wrapper.className,
     animation: getComputedStyle(wrapper).animationName,
     opacity: getComputedStyle(wrapper).opacity,
-    scrollY: window.scrollY,
   } : null
 })
 
@@ -52,6 +40,11 @@ try {
   await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2', timeout: 60000 })
   await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete, { timeout: 8000 })
   await page.waitForFunction(() => document.documentElement.scrollHeight > innerHeight + 200, { timeout: 8000 })
+  // Runs in the page: the Work section sits at the top of the viewport, not above it.
+  const projectsAtTop = () => {
+    const top = document.querySelector('#projects')?.getBoundingClientRect().top
+    return location.hash === '#projects' && top >= 0 && top <= 100
+  }
   await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
   await page.waitForFunction(() => Math.abs(window.scrollY - 900) < 2, { timeout: 3000 })
   const savedScroll = await page.evaluate(() => window.scrollY)
@@ -64,7 +57,7 @@ try {
   await page.evaluate(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0 })
   await page.waitForFunction(() => window.scrollY < 1, { timeout: 2000 })
   await page.evaluate(() => document.querySelector('.museum-pill[href="#projects"]')?.click())
-  await page.waitForFunction(() => document.querySelector('#projects')?.getBoundingClientRect().top >= 0 && document.querySelector('#projects').getBoundingClientRect().top <= 100, { timeout: 4000 })
+  await page.waitForFunction(projectsAtTop, { timeout: 4000 })
   assert.equal(await page.evaluate(() => location.hash), '#projects', 'Work anchor updates the hash')
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'projects', 'Work anchor moves keyboard focus to the projects section')
   await page.keyboard.press('Tab')
@@ -76,14 +69,14 @@ try {
   await page.waitForFunction(() => location.hash === '' && window.scrollY < 40, { timeout: 4000 })
   await page.goForward()
   await page.waitForFunction(() => location.hash === '#projects', { timeout: 4000 })
-  await page.waitForFunction(() => (document.querySelector('#projects')?.getBoundingClientRect().top ?? Infinity) <= 100, { timeout: 4000 })
+  await page.waitForFunction(projectsAtTop, { timeout: 4000 })
 
   await page.goto(`${baseURL}/`, { waitUntil: 'networkidle2', timeout: 60000 })
   await page.waitForFunction(() => document.querySelector('.museum-poster')?.complete, { timeout: 8000 })
   await page.evaluate(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 300 })
   await page.waitForFunction(() => Math.abs(window.scrollY - 300) < 2, { timeout: 3000 })
   await page.evaluate(() => document.querySelector('.museum-pill[href="#projects"]')?.click())
-  await page.waitForFunction(() => location.hash === '#projects' && (document.querySelector('#projects')?.getBoundingClientRect().top ?? Infinity) <= 100, { timeout: 4000 })
+  await page.waitForFunction(projectsAtTop, { timeout: 4000 })
   await page.evaluate(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 700 })
   await page.waitForFunction(() => Math.abs(window.scrollY - 700) < 2, { timeout: 3000 })
   await page.evaluate(() => document.querySelector('.museum-nav a[href="/feed/"]')?.click())
@@ -122,21 +115,7 @@ try {
   await page.waitForFunction(() => location.pathname === '/', { timeout: 10000 })
   await page.waitForFunction(() => Math.abs(window.scrollY - 300) < 30, { timeout: 4000 })
 
-  const reducedCss = await page.evaluate(() => {
-    const chunks = []
-    const walk = (rules) => {
-      for (const rule of rules) {
-        if (rule.cssRules) {
-          if (rule.conditionText?.includes('prefers-reduced-motion')) chunks.push(rule.cssText)
-          else walk(rule.cssRules)
-        }
-      }
-    }
-    for (const sheet of document.styleSheets) {
-      try { walk(sheet.cssRules) } catch { /* cross-origin stylesheets are not app styles */ }
-    }
-    return chunks.join('\n')
-  })
+  const reducedCss = await readReducedMotionCss(page)
   assert.match(reducedCss, /\.page-transition[^{}]*\{[^}]*animation:\s*none/, 'reduced motion disables the page fade')
 
   assert.deepEqual(errors, [], 'navigation has no runtime errors')

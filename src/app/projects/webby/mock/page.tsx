@@ -21,7 +21,7 @@ const facts = [
 
 export default function WebbyMockPage() {
   return (
-    <main className="feed-page feed-article webby-mock">
+    <main className="feed-page feed-article project-case-study webby-mock">
       <ProjectsTop />
 
       <article className="feed-article-main">

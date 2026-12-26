@@ -9,6 +9,27 @@ const js = ts.transpileModule(source.replace("import { NextResponse } from 'next
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText
 
+test('a first request that fails is reported as unavailable, not as an empty history', async (t) => {
+  const { GET } = await import(`data:text/javascript;base64,${Buffer.from(js + '\n// cold start').toString('base64')}`)
+  for (const [key, value] of Object.entries({ SPOTIFY_CLIENT_ID: 'fixture', SPOTIFY_CLIENT_SECRET: 'fixture', SPOTIFY_REFRESH_TOKEN: 'fixture', SPOTIFY_STORAGE_KEY: undefined })) {
+    const old = process.env[key]
+    if (value === undefined) delete process.env[key]; else process.env[key] = value
+    t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old })
+  }
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const replies = [
+    new Response(null, { status: 503 }),
+    Response.json({ access_token: 'token', expires_in: 3600 }),
+    new Response(null, { status: 204 }),
+    Response.json({ items: [] }),
+  ]
+  t.mock.method(globalThis, 'fetch', async () => replies.shift())
+  assert.deepEqual(await (await GET()).json(), { configured: true, track: null, unavailable: true })
+  now += 31000
+  assert.deepEqual(await (await GET()).json(), { configured: true, track: null })
+})
+
 test('Spotify shares requests, honors backoff, serves recent tracks and stops on expired authorization', async (t) => {
   const { GET } = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`)
   for (const key of ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'SPOTIFY_REFRESH_TOKEN']) {

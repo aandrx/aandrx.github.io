@@ -5,7 +5,6 @@ import ProjectsTop from '../../projects-top'
 import '../../../feed/feed.css'
 import '../../../feed/[slug]/feed-article.css'
 import '../../project-article.css'
-import './bloom-mock.css'
 
 export const metadata: Metadata = {
   title: 'Bloom draft · Andrew Liu',
@@ -21,7 +20,7 @@ const facts = [
 
 export default function BloomMockPage() {
   return (
-    <main className="feed-page feed-article bloom-mock">
+    <main className="feed-page feed-article project-case-study">
       <ProjectsTop />
 
       <article className="feed-article-main">

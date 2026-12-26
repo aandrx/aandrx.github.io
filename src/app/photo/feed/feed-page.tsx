@@ -8,7 +8,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 
 const FeedIntroduction = memo(function FeedIntroduction() {
   return (
-    <DynamicColumns columnWidth={200} columnGap={40}>
+    <DynamicColumns columnWidth={200}>
       <p>Photographs and small series, newest first.</p>
       <p>Open a photograph to see the full frame. In a series, swipe or use the left and right arrow keys to move between photographs.</p>
     </DynamicColumns>

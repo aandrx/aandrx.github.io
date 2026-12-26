@@ -33,18 +33,19 @@ function FeedRow({ entry }: { entry: FeedEntry }) {
 }
 
 export default function FeedIndexPage() {
-  const years = FEED_ENTRIES.reduce<Record<string, FeedEntry[]>>((groups, entry) => {
+  // A Map keeps the newest-first order; object keys that look like years sort ascending.
+  const years = new Map<string, FeedEntry[]>()
+  for (const entry of FEED_ENTRIES) {
     const year = entry.dateTime?.slice(0, 4) ?? entry.date
-    groups[year] = [...(groups[year] ?? []), entry]
-    return groups
-  }, {})
+    years.set(year, [...(years.get(year) ?? []), entry])
+  }
 
   return (
     <main className="feed-page feed-index" data-feed-index>
       <FeedTop />
       <div className="feed-index-inner">
         <h1 id="main-content" tabIndex={-1} className="feed-index-title">Feed</h1>
-        {Object.entries(years).map(([year, entries]) => (
+        {[...years].map(([year, entries]) => (
           <section key={year} aria-labelledby={`feed-year-${year}`}>
             <h2 className="feed-year" id={`feed-year-${year}`}>{year}</h2>
             <ul className="feed-list">

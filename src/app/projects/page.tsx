@@ -69,7 +69,9 @@ async function ProjectActivity({ data }: ActivityProps) {
             repositories={activity.repositories}
             months={activity.calendar.months}
             totals={activity.totals}
+            from={activity.from}
             to={activity.to}
+            source={activity.source}
             showIndex={false}
           />
           <ActivityTimeline events={activity.events} showIndex={false} />

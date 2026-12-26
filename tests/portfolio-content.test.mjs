@@ -29,9 +29,18 @@ test('photo registry matches published pages and has distinct descriptions and c
 
 test('each wall image has all three smaller sizes with the original aspect ratio', async () => {
   const source = await read('src/app/page.tsx')
-  const images = [...source.matchAll(/image: '\/museum\/works\/([^']+\.webp)'/g)]
-  assert.ok(images.length)
-  for (const [, file] of images) {
+  // Read the array itself, so every entry counts however it is written.
+  const { statements } = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TSX)
+  const gallery = statements.filter(ts.isVariableStatement).flatMap((item) => [...item.declarationList.declarations])
+    .find((item) => item.name.getText() === 'GALLERY')?.initializer
+  assert.ok(gallery?.elements.length, 'the wall gallery was found')
+  const images = gallery.elements.map((item) => {
+    const image = item.properties.find((property) => property.name?.getText() === 'image')?.initializer
+    assert.ok(image && ts.isStringLiteralLike(image), `wall item has an image path: ${item.getText()}`)
+    assert.match(image.text, /^\/museum\/works\/[^/]+\.webp$/)
+    return image.text.split('/').at(-1)
+  })
+  for (const file of images) {
     const folder = new URL('../public/museum/works/', import.meta.url)
     const full = await sharp(new URL(file, folder).pathname).metadata()
     for (const width of [720, 1080, 1440]) {

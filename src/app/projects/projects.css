@@ -92,10 +92,8 @@
   outline-color: #000;
 }
 
-/* The visual grid is decorative (aria-hidden), so the hover preview is a
-   pointer-only affordance and adds no tab stops. The hidden table remains the
-   accessible source. The card is portalled to the body and positioned in JS so
-   it stays inside the viewport. */
+/* The card is portalled to the body and positioned in JS so it stays inside the
+   viewport. */
 .map-preview {
   position: fixed;
   z-index: 100;
@@ -314,11 +312,6 @@
   .projects-row-title {
     font-size: 15px;
     line-height: 21px;
-  }
-
-  .projects-row-summary {
-    font-size: 13px;
-    line-height: 19px;
   }
 }
 

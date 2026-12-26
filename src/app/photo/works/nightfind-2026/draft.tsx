@@ -1,4 +1,3 @@
-import './nightfind-2026.css'
 import ProjectGallery from '@/components/ProjectGallery'
 
 // Replace the selected folder and filenames when the new collection is published.
@@ -10,7 +9,7 @@ export const metadata = { title: 'Nightfind 2026' }
 
 export default function Nightfind2026Page() {
   return (
-    <ProjectGallery title="Nightfind 2026" layoutClass="nightfind-2026-layout" images={images}>
+    <ProjectGallery title="Nightfind 2026" images={images}>
       <p>A new chapter of Nightfind focused on slower walks and cleaner lines of light.</p>
       <p>Still searching for the small moments where motion, shadow, and color briefly align.</p>
       <p>Built to expand as new frames are added through the year.</p>

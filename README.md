@@ -19,6 +19,12 @@ to show you the things i have [done](https://www.andrxwliu.me/)
 
 3. visit [http://localhost:3000](http://localhost:3000)
 
+The pages run without any settings. To use the forms or live integrations locally, copy `.env.example` to `.env.local` and fill in what you need. Use a separate Neon branch, not the live database, because submitted forms are saved. The Prisma commands below read `.env` or exported variables, not `.env.local`.
+
+### Forms and data
+
+`/api/contact/`, `/api/rsvp/` and `/api/newsletter/` validate each request and save it through Prisma. The tables are defined in `prisma/schema.prisma`. No route lists submissions. Read them in the Neon SQL editor or with `npx prisma studio`. `ProjectView` is an unused table reserved for analytics.
+
 ---
 
 *ib ziyile*
@@ -52,4 +58,6 @@ New newsletter subscriptions are inactive. New RSVPs wait for confirmation and d
 
 ### Publishing photographs
 
-`src/data/photo-collections.json` drives Works, the photo navigation, sitemap and collection previews. Unpublished templates are kept as `draft.tsx` beside their styles. Their old URLs temporarily redirect to Works. When publishing, replace sample images and text, register the collection, restore its page filename and remove its redirect. The homepage wall is curated separately. Run `npm run images:wall` after updating its WebP originals to rebuild smaller display sizes.
+See `explanations/IMAGE_LOADING.md` for how photos get from the private originals to R2 and into a page.
+
+`src/data/photo-collections.json` drives Works, the photo navigation, sitemap and collection previews. Unpublished templates are kept as `draft.tsx` in their route folders. Their old URLs temporarily redirect to Works. When publishing, replace sample images and text, register the collection, restore its page filename and remove its redirect. The homepage wall is curated separately. Run `npm run images:wall` after updating its WebP originals to rebuild smaller display sizes.

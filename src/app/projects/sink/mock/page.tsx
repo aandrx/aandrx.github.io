@@ -21,7 +21,7 @@ const facts = [
 
 export default function SinkMockPage() {
   return (
-    <main className="feed-page feed-article sink-mock">
+    <main className="feed-page feed-article project-case-study sink-mock">
       <ProjectsTop />
 
       <article className="feed-article-main">

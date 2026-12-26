@@ -31,8 +31,8 @@ test('production form routes persist, protect, aggregate and throttle submission
     assert.equal(server.exitCode, null)
     try { await totals(); break } catch { await delay(100) }
   }
-  const post = (form, body, token) => fetch(`${base}/${form}/`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ci-ip': clientIp,
+  const post = (form, body, token, ip = clientIp) => fetch(`${base}/${form}/`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ci-ip': ip,
       ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: typeof body === 'string' ? body : JSON.stringify(body),
   })
   for (const form of ['contact', 'newsletter', 'rsvp']) {
@@ -94,7 +94,14 @@ test('production form routes persist, protect, aggregate and throttle submission
   assert.equal(confirmed.unsubscribedAt, null)
   assert.deepEqual(confirmed.preferences, ['new_work'])
   // A burst runs concurrently against the same IP and database.
-  const replies = await Promise.all(Array.from({ length: 22 }, () => post('contact', contact)))
-  assert.ok(replies.some((r) => r.status === 429 && Number(r.headers.get('retry-after')) > 0))
-  assert.ok(replies.every((r) => r.status === 201 || r.status === 429))
+  // The limit is 10 per address per clock minute, so use a new address and keep
+  // the burst inside one minute.
+  const secondsLeft = 60 - (Date.now() / 1000) % 60
+  if (secondsLeft < 15) await delay(secondsLeft * 1000 + 100)
+  const burstIp = `10.${[...randomBytes(3)].join('.')}`
+  const replies = await Promise.all(Array.from({ length: 22 }, () => post('contact', contact, undefined, burstIp)))
+  assert.equal(replies.filter((r) => r.status === 201).length, 10)
+  const limited = replies.filter((r) => r.status === 429)
+  assert.equal(limited.length, 12)
+  assert.ok(limited.every((r) => Number(r.headers.get('retry-after')) > 0))
 })

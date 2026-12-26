@@ -10,6 +10,9 @@ const eslint = new ESLint({ cwd: root })
 
 async function restrictedMessages(code, filePath = routePath) {
   const [result] = await eslint.lintText(code, { filePath })
+  // An ignored file or a sample that does not parse would otherwise look allowed.
+  assert.equal(await eslint.isPathIgnored(filePath), false, `${filePath} is linted`)
+  assert.deepEqual(result?.messages.filter((message) => message.fatal), [], 'the sample parses')
   return result.messages.filter((message) => message.ruleId === 'no-restricted-syntax')
 }
 
@@ -43,7 +46,7 @@ test('supported gallery and image JSX is allowed in a route', async () => {
 
     export default function Page() {
       return (
-        <ProjectGallery title="Example" layoutClass="example-layout" images={[]}>
+        <ProjectGallery title="Example" images={[]}>
           <Image src="/example.webp" alt="Example" width={100} height={100} />
           <PortfolioImage src="folder/example" alt="Example" />
         </ProjectGallery>
@@ -79,10 +82,6 @@ test('Project Three uses ProjectGallery and no longer probes images before rende
   assert.doesNotMatch(source, /\bimageDimensions\b/)
   assert.doesNotMatch(source, /^['"]use client['"]/m)
 
-  assert.match(source, /import '\.\/project-three\.css'/)
   assert.match(source, /import ProjectGallery from '@\/components\/ProjectGallery'/)
-  assert.match(source, /<ProjectGallery title="Project Three" layoutClass="project-three-layout"/)
-  assert.match(source, /<p>Add your project description here\.<\/p>/)
-  assert.match(source, /<p>You can add multiple paragraphs to describe your project\.<\/p>/)
-  assert.match(source, /<p>Update the content and the image filenames array above\.<\/p>/)
+  assert.match(source, /<ProjectGallery title="Project Three" images=/)
 })

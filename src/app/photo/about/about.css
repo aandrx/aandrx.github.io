@@ -43,105 +43,28 @@ body:has(.about-container) {
   min-height: calc(100vh - 55px); /* Minimum height to fill viewport */
 }
 
-/* About Page Container */
+/* Everything not set here comes from the shared #container and .post rules. */
 .layout #container.about-container {
-  /* Container positioned using padding within layout space */
-  padding: calc(40px + var(--site-top-gap)) 40px 90px 280px; /* 40px top, 40px right, 90px bottom, 280px left */
-  
-  position: static;
   width: min(1120px, 100%); /* Fluid below the 1120px desktop width */
-  max-width: 1120px; /* Hard coded max width */
-  height: auto;
-  min-height: 100vh;
-  
-  overflow: visible;
-  background: #fff;
-  color: #000;
-  font-family: helvetica, arial, sans-serif;
-  font-size: 8pt;
-  line-height: 16pt;
-  opacity: 1;
-  box-sizing: border-box;
-  list-style: none;
-  margin: 0;
-  
-  word-wrap: break-word;
-  overflow-wrap: break-word;
+  max-width: 1120px;
 }
 
-/* About Page Post Styles */
 .layout .about-container .post {
-  position: static;
   height: auto;
   min-height: auto;
-  width: 100%; /* Full width of container */
-  max-width: 760px; /* Match reference content width */
-  padding: 0;
-  margin: 0;
-  overflow: visible;
-  display: block;
-  box-sizing: border-box;
-  overflow-wrap: break-word;
-  border-width: 0;
-  border-style: solid;
-  border-color: #e5e5e5;
-  font-weight: 300;
-  color: #000;
-  font-family: helvetica, arial, sans-serif;
-  font-size: 8pt;
-  line-height: 16pt;
 }
 
-/* Info section */
-.layout .about-container .post .info {
-  width: 100%;
-  margin-bottom: 0;
-  overflow: visible;
-}
-
-/* Content area for text and image */
 .layout .about-container .post .content {
   width: 100%;
-  margin: 0;
-  padding: 0;
 }
 
-/* WordPress block gallery */
-.layout .about-container .post .content .wp-block-gallery {
-  margin: 0 0 1.5rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.layout .about-container .post .content .wp-block-image {
-  margin: 0;
-  padding: 0;
-}
-
-.layout .about-container .post .content .wp-caption {
-  width: auto !important;
-  margin: 0;
-  padding: 0;
-}
-
-/* About page image */
 .layout .about-container .post .content img.about-image {
   width: 100% !important;
-  height: auto !important;
-  max-width: 760px !important;
-  display: block !important;
-  margin: 0 !important;
-  padding: 0 !important;
 }
 
-/* Paragraphs in about page */
 .layout .about-container .post .content p {
-  padding: 0;
   padding-bottom: 16pt;
-  display: block;
   margin: 0 0 20px;
-  line-height: 16pt;
-  font-size: 8pt;
 }
 
 .layout .about-container .post .content p:last-child {
@@ -152,50 +75,25 @@ body:has(.about-container) {
   font-weight: 500;
 }
 
-.layout .about-container .post .content em {
-  font-style: italic;
-}
-
 /* ====================================================================
    MOBILE RESPONSIVE STYLES
    ==================================================================== */
 @media (max-width: 768px) {
-  /* Mobile container - override fixed width and reduce padding */
   .layout #container.about-container {
-    padding: 80px 20px 40px 20px !important; /* Top padding for nav, minimal sides */
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-width: 100vw !important;
+    padding: 80px 20px 40px; /* Top padding for nav, minimal sides */
+    max-width: 100vw;
+    min-width: 100vw;
   }
 
-  /* Mobile post - full width */
-  .layout .about-container .post {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  /* Mobile content - full width */
-  .layout .about-container .post .content {
-    width: 100% !important;
-  }
-
-  /* Mobile gallery - adjust spacing */
   .layout .about-container .post .content .wp-block-gallery {
     margin: 0 0 20px 0 !important;
   }
 
-  /* Mobile image - full width and responsive */
-  .layout .about-container .post .content img.about-image {
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-  }
-
-  /* Mobile paragraphs - slightly larger for readability */
+  /* Slightly larger for readability */
   .layout .about-container .post .content p {
-    font-size: 9pt !important;
-    line-height: 18pt !important;
-    padding-bottom: 12pt !important;
+    font-size: 9pt;
+    line-height: 18pt;
+    padding-bottom: 12pt;
     margin: 0 0 16px !important;
   }
 }

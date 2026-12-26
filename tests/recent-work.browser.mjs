@@ -1,26 +1,11 @@
 import assert from 'node:assert/strict'
-import os from 'node:os'
-import path from 'node:path'
-import puppeteer from 'puppeteer-core'
-import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { openPage } from './browser.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
-const remoteEndpoint = process.env.SITE_URL && process.env.BROWSER_WS_ENDPOINT ? process.env.BROWSER_WS_ENDPOINT : null
-const executablePath = remoteEndpoint ? null : process.env.FIREFOX_PATH ?? computeExecutablePath({
-  browser: Browser.FIREFOX,
-  buildId: 'stable_154.0.1',
-  cacheDir: path.join(os.homedir(), '.cache/puppeteer'),
-  platform: detectBrowserPlatform(),
-})
-
-const browser = remoteEndpoint
-  ? await puppeteer.connect({ browserWSEndpoint: remoteEndpoint, protocol: 'webDriverBiDi' })
-  : await puppeteer.launch({ browser: 'firefox', executablePath, headless: true })
-const context = remoteEndpoint ? await browser.createBrowserContext() : null
+const { page, close } = await openPage()
 const errors = []
 
 try {
-  const page = context ? await context.newPage() : await browser.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
@@ -39,7 +24,6 @@ try {
       meta: document.querySelector('.lab-meta')?.textContent,
       robots: document.querySelector('meta[name="robots"]')?.getAttribute('content'),
       source: document.querySelector('.activity-lab')?.getAttribute('data-source'),
-      skin: document.querySelector('.activity-lab')?.getAttribute('data-skin'),
       sections: document.querySelectorAll('.lab-section').length,
       mapCells: document.querySelectorAll('.map-weeks .map-cell:not(.is-empty)').length,
       mapRows: map?.querySelectorAll('table tbody tr').length,
@@ -64,7 +48,6 @@ try {
   assert.ok(state.days >= 2, 'activity timeline groups events by day')
   assert.match(state.clip ?? '', /\d{4}$/, 'map range ends with a year')
   assert.ok(state.scrollWidth <= state.viewportWidth + 1, 'lab does not overflow horizontally')
-  assert.equal(state.skin, 'signal', 'lab uses the signal surface')
 
   const api = await fetch(`${baseURL}/api/github-activity/`).then((result) => result.json())
   assert.ok(['live', 'fixture'].includes(api.source), 'activity API reports its source')
@@ -89,15 +72,14 @@ try {
     width: document.documentElement.scrollWidth,
     viewport: window.innerWidth,
     map: document.querySelector('.map-weeks')?.getBoundingClientRect().width,
+    focus: document.querySelector('.focus-section')?.getBoundingClientRect().width,
     timeline: document.querySelector('.activity-section')?.getBoundingClientRect().width,
   }))
   assert.ok(mobile.width <= mobile.viewport + 1, 'lab does not overflow horizontally at 390px')
-  assert.ok(mobile.map > 0 && mobile.timeline > 0, 'all three views remain measurable at 390px')
+  assert.ok(mobile.map > 0 && mobile.focus > 0 && mobile.timeline > 0, 'all three views remain measurable at 390px')
 
   assert.deepEqual(errors, [], 'lab has no runtime errors')
   console.log('PASS: recent work lab shows map, focus graph, timeline, surfaces, API shape and mobile layout')
 } finally {
-  if (context) await context.close()
-  if (remoteEndpoint) await browser.disconnect()
-  else await browser.close()
+  await close()
 }

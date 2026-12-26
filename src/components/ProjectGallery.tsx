@@ -1,19 +1,19 @@
 import { Fragment, ReactNode } from 'react'
 import { extractParagraphs } from '@/lib/column-content'
+import './project-gallery.css'
 import Navigation from '@/components/Navigation'
 import DynamicColumns from '@/components/DynamicColumns'
 import PortfolioImage from '@/components/PortfolioImage'
 
 export interface GalleryPhoto { src: string; alt: string; separator?: boolean }
 
-export default function ProjectGallery({ title, layoutClass, images, children }: {
+export default function ProjectGallery({ title, images, children }: {
   title: string
-  layoutClass: string
   images: GalleryPhoto[]
   children: ReactNode
 }) {
   return (
-    <div className={`layout portfolio-gallery-layout ${layoutClass}`}>
+    <div className="layout portfolio-gallery-layout">
       <Navigation />
       <main id="container" className="ie">
         <div className="post">
@@ -22,7 +22,7 @@ export default function ProjectGallery({ title, layoutClass, images, children }:
             <div className="clear" />
           </div>
           <div className="content">
-            <DynamicColumns columnWidth={200} columnGap={40} paragraphs={extractParagraphs(children)} />
+            <DynamicColumns columnWidth={200} paragraphs={extractParagraphs(children)} />
           </div>
           {images.map((image, index) => (
             <Fragment key={image.src}>

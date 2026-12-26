@@ -10,7 +10,6 @@ export async function POST(request: NextRequest) {
     const validated = await readForm(request, contactFormSchema, 'contact')
     const prisma = getPrismaClient()
 
-    // Create submission in database
     const submission = await prisma.contactSubmission.create({
       data: {
         name: validated.name,

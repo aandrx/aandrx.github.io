@@ -7,7 +7,6 @@ html:has(.activity-lab), body:has(.activity-lab) { overflow-x: hidden !important
   --rule: #e3e3e3;
   --panel: #fafaf8;
   --accent: #1f7a3a;
-  --accent-ink: #fff;
   --weekday-width: 30px;
   --map-gap: 8px;
   --cell: 18px;
@@ -163,10 +162,6 @@ html:has(.activity-lab), body:has(.activity-lab) { overflow-x: hidden !important
   font: 400 10px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
-.map-months-spacer {
-  display: none;
-}
-
 .map-month {
   width: var(--cell);
   overflow: visible;
@@ -210,7 +205,6 @@ html:has(.activity-lab), body:has(.activity-lab) { overflow-x: hidden !important
   box-shadow: inset 0 0 0 1px var(--cell-ring);
 }
 
-.map-cell[data-level="0"] { background: var(--map-0); }
 .map-cell[data-level="1"] { background: var(--map-1); }
 .map-cell[data-level="2"] { background: var(--map-2); }
 .map-cell[data-level="3"] { background: var(--map-3); }
@@ -653,16 +647,6 @@ html:has(.activity-lab), body:has(.activity-lab) { overflow-x: hidden !important
   .focus-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px 12px;
-  }
-
-  .focus-months {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .activity-days {
-    max-height: none;
-    overflow: visible;
-    padding-right: 0;
   }
 
   .map-frame {

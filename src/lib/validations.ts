@@ -10,7 +10,6 @@ export const contactFormSchema = z.object({
   subject: z.string().trim().max(300).optional(),
   message: z.string().trim().min(10).max(8000),
 })
-export type ContactFormData = z.infer<typeof contactFormSchema>
 
 export const rsvpFormSchema = z.object({
   eventId: eventIdSchema,
@@ -22,11 +21,9 @@ export const rsvpFormSchema = z.object({
   dietaryRestrictions: z.string().trim().max(1000).optional(),
   message: z.string().trim().max(4000).optional(),
 })
-export type RSVPFormData = z.infer<typeof rsvpFormSchema>
 
 export const newsletterSchema = z.object({
   email,
   name: z.string().trim().max(160).optional(),
   preferences: z.array(z.string().trim().min(1).max(64)).max(16).optional(),
 })
-export type NewsletterData = z.infer<typeof newsletterSchema>

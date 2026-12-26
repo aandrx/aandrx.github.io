@@ -32,7 +32,6 @@ type GraphQlRepository = {
 
 type GraphQlContributionNodes<T> = {
   contributions: {
-    totalCount: number
     nodes: T[]
   }
 }
@@ -40,11 +39,11 @@ type GraphQlContributionNodes<T> = {
 type CommitContribution = { occurredAt: string; commitCount: number }
 type PullRequestContribution = {
   occurredAt: string
-  pullRequest: { title: string; url: string; number: number; state: string; merged: boolean }
+  pullRequest: { title: string; url: string; number: number }
 }
 type IssueContribution = {
   occurredAt: string
-  issue: { title: string; url: string; number: number; state: string }
+  issue: { title: string; url: string; number: number }
 }
 type ReviewContribution = {
   occurredAt: string
@@ -77,8 +76,6 @@ type RestEvent = {
   repo?: { name?: string }
   payload?: Record<string, unknown>
 }
-
-type RepositoryBucket = RepositoryActivity & { privateKey: boolean }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -133,7 +130,7 @@ function repoDisplay(repo: GraphQlRepository) {
 }
 
 function addRepoContribution(
-  buckets: Map<string, RepositoryBucket>,
+  buckets: Map<string, RepositoryActivity>,
   repo: GraphQlRepository,
   key: 'commits' | 'pullRequests' | 'reviews' | 'issues',
   count: number,
@@ -153,7 +150,6 @@ function addRepoContribution(
       total: 0,
       lastActive: null,
       months: {},
-      privateKey: repo.isPrivate,
     })
   }
   const bucket = buckets.get(mapKey)!
@@ -257,7 +253,45 @@ function selectBalancedEvents(events: ActivityEvent[], limit: number): ActivityE
   return selected
 }
 
-function restEvents(events: RestEvent[], publicRepos: Set<string>): ActivityEvent[] {
+const PULL_REQUEST_ACTIONS: Record<string, string> = {
+  opened: 'Opened pull request',
+  reopened: 'Reopened pull request',
+  closed: 'Closed pull request',
+  merged: 'Merged pull request',
+}
+
+const REVIEW_ACTIONS: Record<string, string> = {
+  created: 'Reviewed pull request',
+  updated: 'Updated review on pull request',
+  dismissed: 'Dismissed review on pull request',
+}
+
+// GitHub's event feed now sends pull requests without a title or page URL. Take
+// the title from the contribution data when it is there; the number always is.
+function pullRequestDetail(pull: Record<string, unknown>, repo: string, titles: Map<string, string>) {
+  const number = numberValue(pull.number)
+  if (!number) return null
+  const title = stringValue(pull.title) ?? titles.get(`${repo}#${number}`)
+  return {
+    title: title ? `#${number} ${title}` : `#${number}`,
+    url: stringValue(pull.html_url) ?? `https://github.com/${repo}/pull/${number}`,
+  }
+}
+
+function pullRequestTitles(collection: ContributionCollection): Map<string, string> {
+  const titles = new Map<string, string>()
+  for (const { repository, contributions } of collection.pullRequestContributionsByRepository) {
+    if (repository.isPrivate) continue
+    for (const { pullRequest } of contributions.nodes) titles.set(`${repository.nameWithOwner}#${pullRequest.number}`, pullRequest.title)
+  }
+  for (const { repository, contributions } of collection.pullRequestReviewContributionsByRepository) {
+    if (repository.isPrivate) continue
+    for (const { pullRequestReview: { pullRequest } } of contributions.nodes) titles.set(`${repository.nameWithOwner}#${pullRequest.number}`, pullRequest.title)
+  }
+  return titles
+}
+
+function restEvents(events: RestEvent[], publicRepos: Set<string>, titles: Map<string, string>): ActivityEvent[] {
   const output: ActivityEvent[] = []
 
   for (const event of events) {
@@ -272,48 +306,18 @@ function restEvents(events: RestEvent[], publicRepos: Set<string>): ActivityEven
     const repoUrl = `https://github.com/${repo}`
     let mapped: Omit<ActivityEvent, 'id' | 'occurredAt' | 'repo' | 'repoUrl'> | null = null
 
-    if (type === 'PushEvent') {
-      const rawSize = numberValue(payload.size)
-      const size = rawSize && rawSize > 0 ? rawSize : Array.isArray(payload.commits) ? payload.commits.length : 0
-      const branch = stringValue(payload.ref)?.replace(/^refs\/heads\//, '')
-      const subject = size > 0
-        ? `${size} commit${size === 1 ? '' : 's'}${branch ? ` to ${branch}` : ''}`
-        : branch ? `to ${branch}` : 'a branch'
-      mapped = {
-        type: 'commit',
-        action: 'Pushed',
-        title: subject,
-        url: repoUrl,
-        ...(size > 0 ? { count: size } : {}),
-        isPrivate: false,
-      }
-    } else if (type === 'PullRequestEvent') {
+    if (type === 'PullRequestEvent') {
       const pull = recordValue(payload.pull_request)
-      const number = numberValue(pull.number)
-      const title = stringValue(pull.title)
-      if (number && title && (action === 'opened' || action === 'closed' || action === 'reopened')) {
-        mapped = {
-          type: 'pull-request',
-          action: action === 'closed' && pull.merged === true ? 'Merged pull request' : action === 'closed' ? 'Closed pull request' : action === 'reopened' ? 'Reopened pull request' : 'Opened pull request',
-          title: `#${number} ${title}`,
-          url: stringValue(pull.html_url),
-          isPrivate: false,
-        }
-      }
+      const detail = pullRequestDetail(pull, repo, titles)
+      // Older events report a merge as "closed" with a merged flag.
+      const label = PULL_REQUEST_ACTIONS[action === 'closed' && pull.merged === true ? 'merged' : action ?? '']
+      if (detail && label) mapped = { type: 'pull-request', action: label, ...detail, isPrivate: false }
     } else if (type === 'PullRequestReviewEvent') {
       const pull = recordValue(payload.pull_request)
       const review = recordValue(payload.review)
-      const number = numberValue(pull.number)
-      const title = stringValue(pull.title)
-      if (number && title) {
-        mapped = {
-          type: 'review',
-          action: 'Reviewed pull request',
-          title: `#${number} ${title}`,
-          url: stringValue(review.html_url) ?? stringValue(pull.html_url),
-          isPrivate: false,
-        }
-      }
+      const detail = pullRequestDetail(pull, repo, titles)
+      const label = REVIEW_ACTIONS[action ?? '']
+      if (detail && label) mapped = { type: 'review', action: label, ...detail, url: stringValue(review.html_url) ?? detail.url, isPrivate: false }
     } else if (type === 'IssuesEvent') {
       const issue = recordValue(payload.issue)
       const number = numberValue(issue.number)
@@ -344,7 +348,7 @@ export function buildActivity(
   source: ActivityData['source'],
   recentEvents: RestEvent[] = [],
 ): ActivityData {
-  const repositories = new Map<string, RepositoryBucket>()
+  const repositories = new Map<string, RepositoryActivity>()
   const publicRepos = new Set<string>()
 
   for (const entry of [
@@ -378,8 +382,8 @@ export function buildActivity(
   }
 
   const graphEvents = graphQlEvents(collection, publicRepos)
-  const recentDetail = restEvents(recentEvents, publicRepos).filter((event) =>
-    event.type !== 'commit' && Date.parse(event.occurredAt) >= Date.parse(from) && Date.parse(event.occurredAt) <= Date.parse(to),
+  const recentDetail = restEvents(recentEvents, publicRepos, pullRequestTitles(collection)).filter((event) =>
+    Date.parse(event.occurredAt) >= Date.parse(from) && Date.parse(event.occurredAt) <= Date.parse(to),
   )
   // A review URL identifies an individual review. Opening and closing the same
   // issue or pull request are distinct actions, even though they share a URL.
@@ -409,8 +413,7 @@ export function buildActivity(
       weeks: normalizeWeeks(collection.contributionCalendar.weeks, to.slice(0, 10)),
     },
     repositories: [...repositories.values()]
-      .sort((a, b) => b.total - a.total || b.commits - a.commits)
-      .map(({ privateKey: _privateKey, ...repository }) => repository),
+      .sort((a, b) => b.total - a.total || b.commits - a.commits),
     mapEvents: events,
     events: selectBalancedEvents(events, EVENT_LIMIT),
   }
@@ -421,8 +424,8 @@ type Page<T> = {
   pageInfo: { hasNextPage: boolean; endCursor: string | null }
 }
 const contributionFields = {
-  pullRequestContributions: 'pullRequest { title url number state merged repository { nameWithOwner url isPrivate } }',
-  issueContributions: 'issue { title url number state repository { nameWithOwner url isPrivate } }',
+  pullRequestContributions: 'pullRequest { title url number repository { nameWithOwner url isPrivate } }',
+  issueContributions: 'issue { title url number repository { nameWithOwner url isPrivate } }',
   pullRequestReviewContributions: 'repository { nameWithOwner url isPrivate } pullRequestReview { url pullRequest { title url number } }',
 }
 
@@ -450,7 +453,7 @@ async function githubGraphQl(login: string, from: string, to: string, token: str
           }
           commitContributionsByRepository(maxRepositories: 100) {
             repository { nameWithOwner url isPrivate }
-            contributions(first: 100) { totalCount nodes { occurredAt commitCount } }
+            contributions(first: 100) { nodes { occurredAt commitCount } }
           }
           ${pageField('pullRequestContributions', false)}
           ${pageField('issueContributions', false)}
@@ -481,9 +484,8 @@ async function githubGraphQl(login: string, from: string, to: string, token: str
     while (true) {
       for (const node of page.nodes) {
         const repo = repositoryOf(node)
-        const group = groups.get(repo.nameWithOwner) ?? { repository: repo, contributions: { nodes: [], totalCount: 0 } }
+        const group = groups.get(repo.nameWithOwner) ?? { repository: repo, contributions: { nodes: [] } }
         group.contributions.nodes.push(node)
-        group.contributions.totalCount++
         groups.set(repo.nameWithOwner, group)
       }
       if (!page.pageInfo.hasNextPage) return [...groups.values()]
@@ -534,15 +536,14 @@ export function getFixtureActivity(fallback: ActivityData): ActivityData {
   }
 }
 
-export async function getActivityData(
-  fallback: ActivityData,
-  options?: { throwOnError?: boolean },
-): Promise<ActivityData> {
-  const login = process.env.GITHUB_LOGIN?.trim() || 'aandrx'
-  const token = process.env.GITHUB_TOKEN?.trim()
-  const fixture = getFixtureActivity(fallback)
+export function activityLogin(): string {
+  return process.env.GITHUB_LOGIN?.trim() || 'aandrx'
+}
 
-  if (!token) return fixture
+// Rejects on any failure. The caller decides what to show instead.
+export async function getActivityData(login: string): Promise<ActivityData> {
+  const token = process.env.GITHUB_TOKEN?.trim()
+  if (!token) throw new Error('GITHUB_TOKEN is not set')
 
   const { from, to } = rangeFromNow()
   try {
@@ -555,7 +556,6 @@ export async function getActivityData(
     return buildActivity(login, collectionResult.value, new Date().toISOString(), from, to, 'live', events)
   } catch (error) {
     console.error('GitHub activity fetch failed', error instanceof Error ? error.message : 'unknown error')
-    if (options?.throwOnError) throw error
-    return fixture
+    throw error
   }
 }

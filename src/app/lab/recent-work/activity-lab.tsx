@@ -27,7 +27,7 @@ export default function ActivityLab() {
   }, [])
 
   return (
-    <main className="activity-lab" data-skin="signal" data-source={data?.source ?? 'loading'}>
+    <main className="activity-lab" data-source={data?.source ?? 'loading'}>
       <div className="activity-lab-inner">
         <header className="lab-head">
           <div className="lab-head-top">
@@ -53,14 +53,16 @@ export default function ActivityLab() {
               <span>Updated {new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' }).format(new Date(data.generatedAt))}</span>
             </div>
 
-            <ContributionMap calendar={data.calendar} events={data.mapEvents ?? data.events} />
+            <ContributionMap calendar={data.calendar} />
 
             <div className="lab-lower">
               <FocusGraph
                 repositories={data.repositories}
                 months={data.calendar.months}
                 totals={data.totals}
+                from={data.from}
                 to={data.to}
+                source={data.source}
               />
               <ActivityTimeline events={data.events} />
             </div>

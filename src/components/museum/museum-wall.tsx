@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createWallAnimation } from './wall-animation'
+import { createWallPhoto } from './wall-photo'
 import { wallImage, wallSizes } from '@/lib/wall-images'
 import * as THREE from 'three'
 
@@ -11,14 +12,6 @@ export type MuseumItem = {
   height: number
   offsetY: number
   aspect: number
-}
-
-export function fitPhotoWithinBounds(boundsWidth: number, boundsHeight: number, aspect: number) {
-  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : boundsWidth / boundsHeight
-  if (boundsWidth / safeAspect <= boundsHeight) {
-    return { width: boundsWidth, height: boundsWidth / safeAspect }
-  }
-  return { width: boundsHeight * safeAspect, height: boundsHeight }
 }
 
 type Props = {
@@ -82,15 +75,9 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
     scene.add(photosGroup)
 
     items.forEach((item, index) => {
-      const photo = new THREE.Group()
+      const { photo, material } = createWallPhoto(item)
       photo.position.set((index - centerIndex) * SPACING, item.offsetY, 0)
       photo.userData.index = index
-
-      const fit = fitPhotoWithinBounds(item.width, item.height, item.aspect)
-      const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false })
-      const art = new THREE.Mesh(new THREE.PlaneGeometry(fit.width, fit.height), material)
-      art.position.z = 0
-      photo.add(art)
 
       materials.push(material)
       photos.push(photo)
@@ -173,7 +160,9 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
       animation.request()
       ndc.set(pointer.x, pointer.y)
       raycaster.setFromCamera(ndc, camera)
-      canvas.style.cursor = raycaster.intersectObjects(photos, true).length ? 'pointer' : 'default'
+      const hit = raycaster.intersectObjects(photos, true)[0]
+      canvas.style.cursor = hit ? 'pointer' : 'default'
+      return hit
     }
 
     const clearPointer = () => {
@@ -239,10 +228,7 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
         suppressClick = false
         return
       }
-      setPointer(event)
-      raycaster.setFromCamera(ndc, camera)
-      const hit = raycaster.intersectObjects(photos, true)[0]
-      let node: THREE.Object3D | null = hit?.object ?? null
+      let node: THREE.Object3D | null = setPointer(event)?.object ?? null
       while (node && node.userData.index === undefined) node = node.parent
       if (node) onSelectRef.current(Number(node.userData.index))
     }
@@ -369,9 +355,6 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
       aria-hidden={availability !== 'available'}
       role="group"
       tabIndex={availability === 'available' ? 0 : -1}
-      data-presentation="photos-only"
-      data-fit="contain"
-      data-count={items.length}
       aria-label="Photographs on a gallery wall. Use the left and right arrow keys to move between photographs."
       style={{ display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' }}
     />

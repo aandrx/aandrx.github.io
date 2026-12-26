@@ -6,7 +6,6 @@ const nextConfig = {
    * Removed static export for Vercel deployment with API routes
    * API routes require serverless functions
    */
-  // output: "export",  // Commented out for Vercel deployment
 
   /**
    * Ensure trailing slashes for consistent URLs.
@@ -28,16 +27,11 @@ const nextConfig = {
    */
   images: {
     unoptimized: true,
-    qualities: [75, 85],
-    formats: ['image/avif', 'image/webp'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
 
   async redirects() {
     return [
       { source: '/mockups/museum/feed/:slug*/', destination: '/feed/:slug*/', permanent: true },
-      { source: '/mockups/museum/feed/', destination: '/feed/', permanent: true },
       { source: '/mockups/museum/', destination: '/', permanent: true },
       { source: '/mockups/', destination: '/', permanent: true },
       { source: '/about/', destination: '/photo/about/', permanent: true },
@@ -47,7 +41,6 @@ const nextConfig = {
         source: `/photo/works/${slug}/`, destination: '/photo/works/', permanent: false,
       })),
       { source: '/works/:slug*/', destination: '/photo/works/:slug*/', permanent: true },
-      { source: '/works/', destination: '/photo/works/', permanent: true },
       // Coursework used to be its own section. It now lives in /projects/; keep the old URLs working.
       { source: '/coursework/', destination: '/projects/', permanent: true },
       ...coursework.entries.map((entry) => ({

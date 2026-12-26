@@ -212,19 +212,16 @@ body:has(.feed-page) {
   .feed-pill {
     height: 32px;
     padding: 0 10px;
-    font-size: 13px;
   }
 }
 
 @media (max-width: 360px) {
   .feed-top {
-    flex-wrap: wrap;
     gap: 10px 16px;
   }
 
   .feed-nav {
     width: 100%;
-    padding-top: 0;
   }
 }
 
@@ -248,11 +245,6 @@ body:has(.feed-page) {
     line-height: 21px;
   }
 
-  .feed-row-link time,
-  .feed-row-date {
-    color: #666;
-  }
-
   .feed-index-foot {
     margin-top: 52px;
   }
@@ -271,5 +263,4 @@ body:has(.feed-page) {
 @media (max-width: 800px) {
   .feed-top, .feed-nav { flex-wrap: wrap; }
   .feed-row-link { padding-block: 10px; overflow-wrap: anywhere; }
-  .feed-index-foot { flex-wrap: wrap; }
 }

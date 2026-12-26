@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { extractParagraphs } from '@/lib/column-content'
 import './dynamic-columns.css'
 
@@ -8,11 +8,8 @@ interface DynamicColumnsProps {
   children?: React.ReactNode
   paragraphs?: readonly string[]
   columnWidth?: number
-  columnGap?: number
-  onRenderComplete?: () => void
 }
 
-// Create measurement HTML from an ordered list of paragraph strings
 function createMeasurementHTMLFromParagraphs(paragraphs: string[], columnWidth: number): string {
   return paragraphs
     .map((p) =>
@@ -44,28 +41,18 @@ function buildSingleColumnFromParagraphs(
     columnParagraphs.push(paragraph)
   }
 
-  // Safety: always place at least one paragraph so we make progress
-  if (columnParagraphs.length === 0 && remainingParagraphs.length > 0) {
-    columnParagraphs.push(remainingParagraphs[0])
-  }
-
   return columnParagraphs
 }
 
-// Create a column React element from an array of paragraph strings
 function createColumnElement(
   paragraphs: string[],
   columnIndex: number,
-  firstColumnRef: React.RefObject<HTMLDivElement>
-): React.ReactNode | null {
-  if (paragraphs.length === 0) return null
-
+): React.ReactNode {
   const columnClassName = columnIndex === 0 ? 'first column ie' : 'column ie'
   return (
     <div
       key={columnIndex}
       className={columnClassName}
-      ref={columnIndex === 0 ? firstColumnRef : undefined}
     >
       {paragraphs.map((p, i) =>
         p.trim() ? <p key={i}>{p}</p> : <p key={i}>&nbsp;</p>
@@ -74,13 +61,11 @@ function createColumnElement(
   )
 }
 
-// Distribute paragraphs across columns
 function distributeParagraphsIntoColumns(
   paragraphs: string[],
   measuringDiv: HTMLElement,
   columnWidth: number,
   maxColumnHeight: number,
-  firstColumnRef: React.RefObject<HTMLDivElement>
 ): React.ReactNode[] {
   const newColumns: React.ReactNode[] = []
   let remainingParagraphs = [...paragraphs]
@@ -94,8 +79,7 @@ function distributeParagraphsIntoColumns(
       maxColumnHeight
     )
 
-    const columnElement = createColumnElement(columnParagraphs, columnIndex, firstColumnRef)
-    if (columnElement) newColumns.push(columnElement)
+    newColumns.push(createColumnElement(columnParagraphs, columnIndex))
 
     remainingParagraphs = remainingParagraphs.slice(columnParagraphs.length)
     columnIndex++
@@ -104,36 +88,15 @@ function distributeParagraphsIntoColumns(
   return newColumns
 }
 
-// Calculate container width based on number of columns
-function calculateContainerWidth(columnCount: number, columnWidth: number, columnGap: number): number {
-  const containerPadding = 80
-  const totalColumnsWidth = columnCount * columnWidth
-  const totalGaps = (columnCount - 1) * columnGap
-  const columnsSpace = totalColumnsWidth + totalGaps
-
-  const imageWidth = 573.244
-  const imageMargin = 40
-  const estimatedImages = 10
-  const imageSpace = estimatedImages * imageWidth + estimatedImages * imageMargin
-
-  return containerPadding + columnsSpace + imageSpace
-}
-
 export default function DynamicColumns({
   children,
   paragraphs: providedParagraphs,
   columnWidth = 200,
-  columnGap = 40,
-  onRenderComplete,
 }: Readonly<DynamicColumnsProps>) {
   const [layout, setLayout] = useState<{ signature: string; columns: React.ReactNode[] }>({ signature: '', columns: [] })
-  const firstColumnRef = useRef<HTMLDivElement>(null)
-  const completionRef = useRef(onRenderComplete)
-  // JSX identity and callback identity are not layout inputs.
+  // JSX identity is not a layout input.
   const paragraphSignature = JSON.stringify(providedParagraphs ?? extractParagraphs(children))
   const ready = layout.signature === paragraphSignature || paragraphSignature === '[]'
-
-  useEffect(() => { completionRef.current = onRenderComplete }, [onRenderComplete])
 
   useEffect(() => {
     const paragraphs: string[] = JSON.parse(paragraphSignature)
@@ -148,8 +111,7 @@ export default function DynamicColumns({
       })
       document.body.appendChild(measuringDiv)
       try {
-        const next = distributeParagraphsIntoColumns(paragraphs, measuringDiv, columnWidth, maxColumnHeight, firstColumnRef)
-        document.documentElement.style.setProperty('--dynamic-container-width', `${calculateContainerWidth(next.length, columnWidth, columnGap)}px`)
+        const next = distributeParagraphsIntoColumns(paragraphs, measuringDiv, columnWidth, maxColumnHeight)
         setLayout({ signature: paragraphSignature, columns: next })
       } finally { measuringDiv.remove() }
     }
@@ -160,13 +122,7 @@ export default function DynamicColumns({
     columnizeContent()
     window.addEventListener('resize', onResize)
     return () => { cancelAnimationFrame(resizeFrame); window.removeEventListener('resize', onResize) }
-  }, [paragraphSignature, columnWidth, columnGap])
-
-  useEffect(() => {
-    if (!ready) return
-    const frame = requestAnimationFrame(() => completionRef.current?.())
-    return () => cancelAnimationFrame(frame)
-  }, [layout, ready])
+  }, [paragraphSignature, columnWidth])
 
   // Keep the server-rendered fallback constrained until its paragraphs have
   // been distributed. Only text waits for measurement, never for image loads.
