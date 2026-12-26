@@ -139,10 +139,16 @@ try {
     replaced.push(output)
   }
 } catch (error) {
+  const unrestored = []
   for (const { path, previousText } of replaced) {
-    if (previousText === null) await unlink(path)
-    else await writeFile(path, previousText)
+    try {
+      if (previousText === null) await unlink(path)
+      else await writeFile(path, previousText)
+    } catch {
+      unrestored.push(path)
+    }
   }
+  if (unrestored.length) console.error(`Could not restore ${unrestored.length} manifest file(s): ${unrestored.join(', ')}`)
   throw error
 } finally {
   await Promise.all(outputs.map(({ temporary }) => unlink(temporary).catch(() => {})))
