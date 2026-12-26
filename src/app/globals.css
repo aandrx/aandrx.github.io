@@ -295,35 +295,6 @@ a:hover {
 }
 
 /* ====================================================================
-   INSTAGRAM GRID SYSTEMS
-   ==================================================================== */
-.instagram-post-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  z-index: 1;
-}
-
-.overlay-content {
-  color: white;
-  text-align: center;
-  font-weight: 500;
-}
-
-.post-number {
-  font-size: 0.9rem;
-  letter-spacing: 0.5px;
-}
-
-/* ====================================================================
    MODAL SYSTEM
    ==================================================================== */
 .modal-overlay {
@@ -404,12 +375,7 @@ a:hover {
 }
 
 @media (max-width: 480px) {
-  .overlay-content { font-size: 0.8rem; }
   .modal-overlay { padding: 1rem; }
-  .modal-content { 
-    max-width: 95vw; 
-    max-height: 95vh; 
-  }
   .modal-close { 
     width: 2rem; 
     height: 2rem; 
@@ -525,75 +491,23 @@ a:hover {
   float: left;
   overflow: visible; /* Don't clip floating columns */
   min-height: 1px;
-  box-sizing: border-box;
-  overflow: visible; /* Allow content to wrap properly within bounds */
   clear: none; /* Don't clear floats - allow images to flow alongside */
 }
 
-/* First column - always present with combined classes */
+/* Text columns made by DynamicColumns. Heights grow if a single paragraph
+   exceeds the viewport-bound height at high zoom. */
+.post .content .column.ie {
+  float: left;
+  width: 200px;
+  margin-right: 40px;
+}
+
 .post .content .first.column.ie {
-  width: 200px; /* Width matching reference */
-  float: left; /* Float left as in reference */
-  margin-right: 40px; /* Right margin as in reference */
-  box-sizing: border-box;
-  overflow: visible; /* Don't clip text - DynamicColumns already decides the split */
-  word-wrap: break-word; /* Force text wrapping */
-  overflow-wrap: break-word; /* Modern word wrapping */
-  max-width: 200px; /* Enforce width constraint */
-  height: auto; /* Grow if a single paragraph exceeds the viewport-bound height at high zoom */
   min-height: calc(100vh - 180pt); /* Normal-case floor so columns align */
 }
 
-/* Second column - only created when text overflows first column */
-.post .content .column.ie {
-  width: 200px; /* Same width as first column */
-  float: left; /* Float left as in reference */
-  margin-right: 40px; /* Right margin as in reference */
-  box-sizing: border-box;
-  overflow: visible; /* Allow content to flow naturally */
-  word-wrap: break-word; /* Force text wrapping */
-  overflow-wrap: break-word; /* Modern word wrapping */
-  max-width: 200px; /* Enforce width constraint */
-  height: auto; /* Auto height for second column */
-}
-
-/* Text elements within columns */
-.post .content .first.column.ie p, 
-.post .content .first.column.ie li, 
-.post .content .first.column.ie h1, 
-.post .content .first.column.ie h2, 
-.post .content .first.column.ie h3,
-.post .content .first.column.ie h4, 
-.post .content .first.column.ie h5, 
-.post .content .first.column.ie h6, 
-.post .content .first.column.ie figure, 
-.post .content .first.column.ie div,
-.post .content .column.ie p, 
-.post .content .column.ie li, 
-.post .content .column.ie h1, 
-.post .content .column.ie h2, 
-.post .content .column.ie h3,
-.post .content .column.ie h4, 
-.post .content .column.ie h5, 
-.post .content .column.ie h6, 
-.post .content .column.ie figure, 
-.post .content .column.ie div {
-  margin: 0 0 0.75rem 0;
-  padding: 0;
-  width: 100%;
-  max-width: 100%; /* Ensure elements don't exceed column width */
-  white-space: normal;
-  word-wrap: break-word; /* Force text wrapping */
-  overflow-wrap: break-word; /* Modern word wrapping */
-  box-sizing: border-box;
-}
-
-/* Paragraph spacing within columns - 16pt bottom margin matching reference */
-.post .content .first.column.ie p, 
-.post .content .column.ie p { 
-  margin-bottom: 16pt; 
-  word-wrap: break-word;
-  overflow-wrap: break-word;
+.post .content .column.ie p {
+  margin-bottom: 16pt;
   hyphens: auto;
 }
 
@@ -612,33 +526,6 @@ a:hover {
   margin-left: 0;
   margin-top: 0;
   margin-bottom: 0;
-}
-
-.post .content .first.column.ie p:first-child {
-  margin-top: 0;
-}
-
-/* Content area styling */
-.post .content {
-  float: left; /* Float content to the left */
-  overflow: visible; /* Don't clip floating columns */
-  min-height: 1px; /* Ensure content area has minimum height */
-}
-
-/* Ensure columns float left within content area */
-.post .content .column {
-  float: left;
-  margin-right: 40px; /* Gap between columns */
-}
-
-.post .content .column:last-child {
-  margin-right: 0; /* No margin on last column */
-}
-
-/* Ensure all column elements have consistent spacing */
-.post .content .first.column.ie,
-.post .content .column.ie {
-  margin-right: 40px !important;
 }
 
 /* Image elements styling - float horizontally like reference */
@@ -696,97 +583,6 @@ a:hover {
   clear: both;
 }
 
-/* Instagram Grid that spans full post height */
-.instagram-grid-full-height {
-  position: absolute; /* Use absolute positioning to avoid float clearing issues */
-  left: calc(240px + 40px); /* Content width + gap; container padding already offsets from sidebar */
-  top: calc(16pt + 1px + 2.75rem); /* Position below info section */
-  display: grid;
-  /* Exact height: post height (100vh - 130px) minus info height */
-  --ig-gap: 4px;
-  --ig-height: calc(calc(100vh - 130px) - calc(16pt + 1px + 2.75rem));
-  --ig-usable: calc(var(--ig-height) - (2 * var(--ig-gap))); /* 3 rows need 2 gaps */
-  --ig-cell: calc(var(--ig-usable) / 3);
-  height: var(--ig-height);
-  grid-template-rows: repeat(3, var(--ig-cell));
-  grid-auto-flow: column;
-  grid-auto-columns: var(--ig-cell);
-  gap: var(--ig-gap);
-  width: max-content; /* content defines width; horizontal overflow shows bottom scrollbar */
-  min-height: 0;
-  box-sizing: border-box;
-  padding: 0; /* No padding - clean Instagram look */
-  background: none; /* No background */
-  overflow-x: hidden; /* No inner scrollbar; use bottom scrollbar */
-  overflow-y: hidden;
-  z-index: 1; /* Ensure it's above other content */
-}
-
-.instagram-grid-item-full {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-  transition: transform 0.1s ease-out;
-  /* Clean Instagram look - no borders, backgrounds, or shadows */
-  background: none;
-  border: none;
-  border-radius: 0;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.instagram-grid-item-full:hover {
-  transform: scale(1.02); /* Subtle hover effect like Instagram */
-  z-index: 5;
-}
-
-.instagram-grid-item-full .instagram-grid-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.instagram-grid-item-full .instagram-post-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.3); /* Lighter overlay like Instagram */
-  opacity: 0;
-  transition: opacity 0.2s ease-in-out;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
-.instagram-grid-item-full:hover .instagram-post-overlay {
-  opacity: 1;
-}
-
-.instagram-grid-item-full .overlay-content {
-  color: white;
-  font-size: 12px;
-  font-weight: normal;
-  text-align: center;
-}
-
-.instagram-grid-item-full .post-number {
-  background: rgba(255, 255, 255, 0.9);
-  color: #000;
-  padding: 4px 8px;
-  border-radius: 3px;
-  font-size: 12px;
-  font-weight: normal;
-}
-
 /* ====================================================================
    REDUCED MOTION
    ==================================================================== */
@@ -808,20 +604,6 @@ a:hover {
   #nightfind-submenu,
   #csa-submenu {
     transition: none !important;
-  }
-
-  .instagram-post-overlay,
-  .instagram-grid-item-full,
-  .instagram-grid-item-full .instagram-post-overlay {
-    transition: none;
-  }
-
-  .instagram-grid-item-full:hover {
-    transform: none;
-  }
-
-  .instagram-grid-item-full:hover .instagram-grid-image {
-    transform: none;
   }
 }
 
@@ -928,7 +710,7 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
     width: 100%;
     max-width: 40rem;
     min-height: 0;
-    margin-right: 0 !important;
+    margin-right: 0;
   }
   .layout #container .dynamic-columns .column.ie p {
     font-size: 14px;

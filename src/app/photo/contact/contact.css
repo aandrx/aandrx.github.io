@@ -14,78 +14,24 @@
   margin: auto;
 }
 
-/* Contact Page Container */
+/* Everything not set here comes from the shared #container and .post rules. */
 .layout #container.contact-container {
-  /* Container positioned using padding within layout space */
-  padding: calc(40px + var(--site-top-gap)) 40px 90px 280px; /* 40px top, 40px right, 90px bottom, 280px left */
-  
   position: relative;
   width: auto; /* Auto width - let content determine size */
-  height: auto;
-  min-height: 100vh;
-  
-  overflow: visible;
-  background: #fff;
-  color: #000;
-  font-family: helvetica, arial, sans-serif;
-  font-size: 8pt;
-  line-height: 16pt;
-  opacity: 1;
-  box-sizing: border-box;
-  list-style: none;
-  margin: 0;
-  
-  word-wrap: break-word;
-  overflow-wrap: break-word;
 }
 
-/* Contact Page Post Styles */
 .layout .post.contact-post {
-  position: static;
   height: auto;
   min-height: auto;
-  width: 100%; /* Full width of container */
-  max-width: 775px; /* Match reference content width */
-  padding: 0;
-  margin: 0;
-  overflow: visible;
-  display: block;
-  box-sizing: border-box;
-  overflow-wrap: break-word;
-  border-width: 0;
-  border-style: solid;
-  border-color: #e5e5e5;
-  font-weight: 300;
-  color: #000;
-  font-family: helvetica, arial, sans-serif;
-  font-size: 8pt;
-  line-height: 16pt;
 }
 
-/* Info section */
-.layout .post.contact-post .info {
-  width: 100%;
-  margin-bottom: 0;
-  overflow: visible;
-}
-
-/* Content area for contact information */
 .layout .post.contact-post .content {
   width: 100%;
-  margin: 0;
-  padding: 0;
 }
 
-/* Paragraphs in contact page */
 .layout .post.contact-post .content p {
-  font-size: 8pt;
-  line-height: 16pt;
   margin: 0 0 20px;
   padding: 0 0 16pt;
-}
-
-.layout .post.contact-post .content p:last-child {
-  margin-bottom: 0;
 }
 
 .layout .post.contact-post .content strong {
@@ -96,23 +42,10 @@
    MOBILE RESPONSIVE STYLES
    ==================================================================== */
 @media (max-width: 768px) {
-  /* Mobile container - override fixed width and reduce padding */
   .layout #container.contact-container {
-    padding: 80px 20px 40px 20px !important; /* Top padding for nav, minimal sides */
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-width: 100vw !important;
-  }
-
-  /* Mobile post - full width */
-  .layout .post.contact-post {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  /* Mobile content - full width */
-  .layout .post.contact-post .content {
-    width: 100% !important;
+    padding: 80px 20px 40px; /* Top padding for nav, minimal sides */
+    max-width: 100vw;
+    min-width: 100vw;
   }
 
   .layout .post.contact-post .content p {
