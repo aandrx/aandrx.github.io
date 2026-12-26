@@ -485,6 +485,7 @@ try {
   await page.setViewport({ width: 390, height: 844 })
   await page.goto(`${baseUrl}/photo/works/starry-night-2026/`, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.portfolio-photo')
+  await page.waitForSelector('.dynamic-columns[data-columns-ready="true"]')
   assert.deepEqual(await cutOff(page), [], 'photo collection fits the page at 390px')
   await openFeed()
   await page.click('.instagram-grid-item-full')

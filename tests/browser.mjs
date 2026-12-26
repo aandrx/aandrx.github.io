@@ -30,7 +30,8 @@ export async function openPage() {
 
 // Elements that stick out past either side of the window. The pages hide sideways
 // overflow, so the document's scrollWidth never grows and cannot detect this.
-// Scrolling areas inside the main content are allowed. The outer page layout also
+// Scrolling areas inside the main content are allowed, and so is text shortened
+// with an ellipsis, whose box keeps its full width. The outer page layout also
 // scrolls, but content that only fits by scrolling the whole page is a failure.
 // Positions ignore how far the page is scrolled. The window width includes the
 // scrollbar, so content hidden only underneath the scrollbar is not reported.
@@ -42,7 +43,8 @@ export const cutOff = (page) => page.evaluate(() => [...document.querySelectorAl
   if (!node.checkVisibility({ visibilityProperty: true }) || node.closest('.sr-only, .visually-hidden')) return false
   const main = node.closest('main')
   for (let parent = node.parentElement; main && parent && parent !== main; parent = parent.parentElement) {
-    if (['auto', 'scroll'].includes(getComputedStyle(parent).overflowX)) return false
+    const { overflowX, textOverflow } = getComputedStyle(parent)
+    if (['auto', 'scroll'].includes(overflowX) || (overflowX === 'hidden' && textOverflow === 'ellipsis')) return false
   }
   return true
 }).map((node) => {
