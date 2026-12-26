@@ -1,14 +1,11 @@
 // Deterministic component cases use the actual TSX, React, and stylesheet.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
 import ts from 'typescript'
-import puppeteer from 'puppeteer-core'
-import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { launchFirefox } from './browser.mjs'
 
 for (const reducedMotion of [false, true]) {
-const browser = await puppeteer.launch({ extraPrefsFirefox: { 'ui.prefersReducedMotion': reducedMotion ? 1 : 0 }, browser: 'firefox', headless: true, executablePath: process.env.FIREFOX_PATH ?? computeExecutablePath({ browser: Browser.FIREFOX, buildId: 'stable_154.0.1', cacheDir: path.join(os.homedir(), '.cache/puppeteer'), platform: detectBrowserPlatform() }) })
+const browser = await launchFirefox({ reducedMotion })
 try {
   const page = await browser.newPage()
   const errors = []

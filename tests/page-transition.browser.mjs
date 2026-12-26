@@ -1,19 +1,9 @@
 import assert from 'node:assert/strict'
-import os from 'node:os'
-import path from 'node:path'
-import puppeteer from 'puppeteer-core'
-import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { launchFirefox } from './browser.mjs'
 import { readReducedMotionCss } from './reduced-motion.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
-const executablePath = process.env.FIREFOX_PATH ?? computeExecutablePath({
-  browser: Browser.FIREFOX,
-  buildId: 'stable_154.0.1',
-  cacheDir: path.join(os.homedir(), '.cache/puppeteer'),
-  platform: detectBrowserPlatform(),
-})
-
-const browser = await puppeteer.launch({ browser: 'firefox', executablePath, headless: true })
+const browser = await launchFirefox()
 const page = await browser.newPage()
 const errors = []
 page.on('pageerror', error => errors.push(error.message))

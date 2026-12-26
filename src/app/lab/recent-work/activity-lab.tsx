@@ -27,7 +27,7 @@ export default function ActivityLab() {
   }, [])
 
   return (
-    <main className="activity-lab" data-skin="signal" data-source={data?.source ?? 'loading'}>
+    <main className="activity-lab" data-source={data?.source ?? 'loading'}>
       <div className="activity-lab-inner">
         <header className="lab-head">
           <div className="lab-head-top">

@@ -355,9 +355,6 @@ export function MuseumWall({ items, selected, onSelect, reduced, onReady }: Prop
       aria-hidden={availability !== 'available'}
       role="group"
       tabIndex={availability === 'available' ? 0 : -1}
-      data-presentation="photos-only"
-      data-fit="contain"
-      data-count={items.length}
       aria-label="Photographs on a gallery wall. Use the left and right arrow keys to move between photographs."
       style={{ display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' }}
     />

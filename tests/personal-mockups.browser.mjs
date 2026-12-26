@@ -1,37 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import os from 'node:os'
-import path from 'node:path'
-import puppeteer from 'puppeteer-core'
-import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
-import { readReducedMotionCss } from './reduced-motion.mjs'
+import { launchFirefox, openPage } from './browser.mjs'
 
-// Connect to a shared disposable Firefox when the production gate supplies it.
-// Standalone runs still launch their own browser from MOCKUP_BASE_URL.
 const baseURL = process.env.SITE_URL ?? process.env.MOCKUP_BASE_URL ?? 'http://127.0.0.1:3000'
-const remoteEndpoint = process.env.SITE_URL && process.env.BROWSER_WS_ENDPOINT ? process.env.BROWSER_WS_ENDPOINT : null
-const executablePath = remoteEndpoint ? null : process.env.FIREFOX_PATH ?? computeExecutablePath({
-  browser: Browser.FIREFOX,
-  buildId: 'stable_154.0.1',
-  cacheDir: path.join(os.homedir(), '.cache/puppeteer'),
-  platform: detectBrowserPlatform(),
-})
 const metadata = JSON.parse(await readFile(new URL('../src/data/image-metadata.json', import.meta.url), 'utf8'))
-const browser = remoteEndpoint
-  ? await puppeteer.connect({ browserWSEndpoint: remoteEndpoint, protocol: 'webDriverBiDi' })
-  : await puppeteer.launch({ browser: 'firefox', executablePath, headless: true })
-const context = remoteEndpoint ? await browser.createBrowserContext() : null
+const { page, close } = await openPage()
 const errors = []
 try {
-  const page = context ? await context.newPage() : await browser.newPage()
   page.on('pageerror', error => errors.push(error.message))
   await page.setCacheEnabled(false)
-
-  const hasReducedMotionRule = (css, selector, declaration) => {
-    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    // The selector must end where it is written and own the block that holds the declaration.
-    return new RegExp(`${escaped}\\s*(?:,[^{}]*)?\\{[^{}]*?${declaration}`).test(css)
-  }
 
   const assertRowHover = async (selector, label) => {
     await page.hover(selector)
@@ -164,12 +141,6 @@ try {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))
     assert.match(museumCanvasLabel, /photographs/i, 'museum canvas accessibility label describes photographs')
     assert.doesNotMatch(museumCanvasLabel, /frame/i, 'museum canvas accessibility label no longer mentions frames')
-    const museumCanvasPresentation = await page.$eval('.museum-canvas', (element) => ({
-      presentation: element.getAttribute('data-presentation'),
-      fit: element.getAttribute('data-fit'),
-    }))
-    assert.equal(museumCanvasPresentation.presentation, 'photos-only', 'museum canvas presents photographs without frames')
-    assert.equal(museumCanvasPresentation.fit, 'contain', 'museum canvas fits the full photo inside the slot bounds')
 
     const captionBefore = await page.$eval('.museum-caption', (element) => element.textContent)
     await page.$eval('.museum-canvas', (element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -332,42 +303,6 @@ try {
   assert.equal(collapsedOrg.visibility, 'hidden', 'collapsed museum organization content is hidden')
   assert.equal(collapsedOrg.tabIndex, -1, 'collapsed museum organization links leave the tab order')
 
-  let reducedMotionEmulated = false
-  try {
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-    reducedMotionEmulated = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  } catch {
-    reducedMotionEmulated = false
-  }
-  if (reducedMotionEmulated) {
-    const museumTransitions = await page.evaluate(() => {
-      const duration = (selector) => {
-        const element = document.querySelector(selector)
-        return element ? getComputedStyle(element).transitionDuration : null
-      }
-      return {
-        ...(document.querySelector('.museum-canvas') ? { canvas: duration('.museum-canvas') } : {}),
-        orgTag: duration('.museum-org-tag'),
-        feedDate: duration('.museum-row time'),
-        sectionHeading: duration('.museum-section-title'),
-        sectionToggle: duration('.museum-section-toggle'),
-        collapse: duration('.museum-collapse'),
-        extra: duration('.museum-extra'),
-        projectDetail: duration('.museum-project-detail-wrap'),
-      }
-    })
-    for (const [name, value] of Object.entries(museumTransitions)) {
-      assert.equal(value, '0s', `museum ${name} transition is disabled under reduced motion`)
-    }
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
-    console.log('PASS: museum reduced-motion transitions disabled via emulation')
-  } else {
-    const reducedCss = await readReducedMotionCss(page)
-    for (const selector of ['.museum-canvas', '.museum-org-tag', '.museum-row time', '.museum-section-title', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
-      assert.ok(hasReducedMotionRule(reducedCss, selector, 'transition:\\s*none'), `${selector} transition is disabled by reduced-motion CSS`)
-    }
-    console.log('PASS: museum reduced-motion declarations verified from stylesheets')
-  }
   console.log('PASS: museum redirect, deleted routes, collapsed controls, and organization preview dismissal')
 
   const feedIndexResponse = await page.goto(`${baseURL}/feed/`, { waitUntil: 'networkidle2' })
@@ -605,85 +540,63 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#works-submenu')).visibility === 'hidden')
   console.log('PASS: works mobile layout and collapsed works submenu')
 
-  let sharedReducedMotion = false
+  const reducedBrowser = await launchFirefox({ reducedMotion: true })
   try {
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-    sharedReducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  } catch {
-    sharedReducedMotion = false
-  }
-  if (sharedReducedMotion) {
-    await page.click('button.nav-item')
-    await page.waitForFunction(() => document.querySelector('#works-submenu')?.getAttribute('aria-hidden') === 'false')
-    const worksTransition = await page.evaluate(() => getComputedStyle(document.querySelector('#works-submenu')).transitionDuration)
-    assert.equal(worksTransition, '0s', 'works submenu transition is disabled under reduced motion')
-
-    await page.click('#works-submenu button[aria-controls="nightfind-submenu"]')
-    await page.waitForFunction(() => document.querySelector('#nightfind-submenu')?.getAttribute('aria-hidden') === 'false')
-    const nestedTransition = await page.evaluate(() => getComputedStyle(document.querySelector('#nightfind-submenu')).transitionDuration)
-    assert.equal(nestedTransition, '0s', 'nested works submenu transition is disabled under reduced motion')
-
-    await page.evaluate(() => {
-      const tile = document.createElement('div')
-      tile.className = 'instagram-post'
-      tile.style.cssText = 'position:fixed;top:0;right:0;width:40px;height:40px;z-index:2147483647;background:#f00'
-      const image = document.createElement('img')
-      image.className = 'instagram-image'
-      image.alt = ''
-      image.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
-      const overlay = document.createElement('div')
-      overlay.className = 'instagram-post-overlay'
-      tile.append(image, overlay)
-      document.body.append(tile)
+    const reducedPage = await reducedBrowser.newPage()
+    reducedPage.on('pageerror', error => errors.push(error.message))
+    await reducedPage.setViewport({ width: 1440, height: 900 })
+    const styleOf = (selector, property, pseudo) => reducedPage.$eval(selector, (element, name, part) => getComputedStyle(element, part)[name], property, pseudo)
+    // Pages fade in from an inline opacity of 0. Reduced motion must override it.
+    const opacityWhenHidden = (selector) => reducedPage.$eval(selector, (element) => {
+      element.style.opacity = '0'
+      return getComputedStyle(element).opacity
     })
-    const thumbnailTransitions = await page.evaluate(() => ({
-      tile: getComputedStyle(document.querySelector('.instagram-post')).transitionDuration,
-      image: getComputedStyle(document.querySelector('.instagram-post .instagram-image')).transitionDuration,
-      overlay: getComputedStyle(document.querySelector('.instagram-post .instagram-post-overlay')).transitionDuration,
-    }))
-    for (const [name, value] of Object.entries(thumbnailTransitions)) {
-      assert.equal(value, '0s', `instagram thumbnail ${name} transition is disabled under reduced motion`)
-    }
-    await page.hover('.instagram-post')
-    const thumbnailTransforms = await page.evaluate(() => ({
-      tile: getComputedStyle(document.querySelector('.instagram-post')).transform,
-      image: getComputedStyle(document.querySelector('.instagram-post .instagram-image')).transform,
-    }))
-    assert.equal(thumbnailTransforms.tile, 'none', 'instagram thumbnail does not scale under reduced motion')
-    assert.equal(thumbnailTransforms.image, 'none', 'instagram thumbnail image does not scale under reduced motion')
-    await page.evaluate(() => document.querySelector('.instagram-post')?.remove())
 
-    await page.goto(`${baseURL}/feed/on-small-tools/`, { waitUntil: 'networkidle2' })
-    const articleMotion = await page.evaluate(() => ({
-      nav: getComputedStyle(document.querySelector('.feed-pill')).transitionDuration,
-      foot: getComputedStyle(document.querySelector('.feed-article-foot a')).transitionDuration,
-      overflow: document.documentElement.scrollWidth - innerWidth,
-    }))
-    assert.equal(articleMotion.nav, '0s', 'feed article nav transitions are disabled under reduced motion')
-    assert.equal(articleMotion.foot, '0s', 'feed article footer transitions are disabled under reduced motion')
-    assert.ok(articleMotion.overflow <= 1, 'feed article has no horizontal overflow')
-    console.log('PASS: shared reduced-motion submenu, thumbnail, and feed article behavior verified via emulation')
-  } else {
-    await page.goto(`${baseURL}/feed/on-small-tools/`, { waitUntil: 'networkidle2' })
-    const reducedCss = await readReducedMotionCss(page)
-    assert.ok(hasReducedMotionRule(reducedCss, '#works-submenu', 'transition:\\s*none\\s*!important'), 'works submenu transition is disabled by reduced-motion CSS')
-    assert.ok(hasReducedMotionRule(reducedCss, '#nightfind-submenu', 'transition:\\s*none\\s*!important'), 'nested works submenu transition is disabled by reduced-motion CSS')
-    assert.ok(hasReducedMotionRule(reducedCss, '.page-transition', 'opacity:\\s*1'), 'page transition stays visible under reduced motion')
-    assert.ok(hasReducedMotionRule(reducedCss, '.main-content', 'opacity:\\s*1\\s*!important'), 'main content stays visible under reduced motion')
-    assert.ok(hasReducedMotionRule(reducedCss, '#container', 'opacity:\\s*1\\s*!important'), 'route containers stay visible under reduced motion')
-    assert.ok(hasReducedMotionRule(reducedCss, '.instagram-post:hover', 'transform:\\s*none'), 'instagram thumbnails do not scale by reduced-motion CSS')
-    assert.ok(hasReducedMotionRule(reducedCss, '.instagram-post:hover .instagram-image', 'transform:\\s*none'), 'instagram thumbnail images do not scale by reduced-motion CSS')
-    assert.ok(hasReducedMotionRule(reducedCss, '.feed-pill', 'transition:\\s*none'), 'feed nav transitions are disabled by reduced-motion CSS')
-    assert.ok(hasReducedMotionRule(reducedCss, '.feed-row-link', 'transition:\\s*none'), 'feed row transitions are disabled by reduced-motion CSS')
-    assert.ok(hasReducedMotionRule(reducedCss, '.feed-row-link::before', 'transition:\\s*none'), 'feed row marker transitions are disabled by reduced-motion CSS')
-    assert.ok(hasReducedMotionRule(reducedCss, '.feed-article-foot a', 'transition:\\s*none'), 'feed article footer transitions are disabled by reduced-motion CSS')
-    console.log('PASS: shared reduced-motion declarations verified from stylesheets')
+    await reducedPage.goto(`${baseURL}/`, { waitUntil: 'networkidle2' })
+    assert.ok(await reducedPage.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), 'Firefox applies the reduced-motion preference')
+    // The canvas is absent where headless Firefox has no WebGL.
+    const canvas = await reducedPage.$('.museum-canvas') ? ['.museum-canvas'] : []
+    for (const selector of [...canvas, '.museum-org-tag', '.museum-row time', '.museum-section-title', '.museum-section-toggle', '.museum-collapse', '.museum-extra', '.museum-project-detail-wrap']) {
+      assert.equal(await styleOf(selector, 'transitionDuration'), '0s', `${selector} transition is disabled under reduced motion`)
+    }
+
+    await reducedPage.goto(`${baseURL}/photo/feed/`, { waitUntil: 'networkidle2' })
+    assert.equal(await styleOf('#container', 'transitionDuration'), '0s', 'route containers do not fade under reduced motion')
+    assert.equal(await opacityWhenHidden('#container'), '1', 'route containers stay visible under reduced motion')
+    await reducedPage.hover('.instagram-grid-item-full')
+    await reducedPage.waitForFunction(() => document.querySelector('.instagram-grid-item-full').matches(':hover'))
+    for (const selector of ['.instagram-grid-item-full', '.instagram-grid-item-full .instagram-grid-image', '.instagram-grid-item-full .instagram-post-overlay']) {
+      assert.equal(await styleOf(selector, 'transitionDuration'), '0s', `${selector} does not transition under reduced motion`)
+    }
+    assert.equal(await styleOf('.instagram-grid-item-full', 'transform'), 'none', 'photo tiles do not scale under reduced motion')
+
+    await reducedPage.click('button.nav-item')
+    await reducedPage.click('#works-submenu button[aria-controls="nightfind-submenu"]')
+    await reducedPage.waitForFunction(() => document.querySelector('#nightfind-submenu')?.getAttribute('aria-hidden') === 'false')
+    for (const selector of ['#works-submenu', '#nightfind-submenu']) {
+      assert.equal(await styleOf(selector, 'transitionDuration'), '0s', `${selector} transition is disabled under reduced motion`)
+    }
+
+    await reducedPage.goto(`${baseURL}/photo/works/`, { waitUntil: 'networkidle2' })
+    assert.equal(await opacityWhenHidden('.main-content'), '1', 'main content stays visible under reduced motion')
+
+    await reducedPage.goto(`${baseURL}/feed/on-small-tools/`, { waitUntil: 'networkidle2' })
+    for (const selector of ['.feed-pill', '.feed-article-foot a']) {
+      assert.equal(await styleOf(selector, 'transitionDuration'), '0s', `${selector} transition is disabled under reduced motion`)
+    }
+    // A first load never fades, so only a client-side navigation proves this.
+    await reducedPage.click('.feed-pill[href="/feed/"]')
+    await reducedPage.waitForSelector('.page-transition:not(.is-initial) .feed-row-link')
+    assert.equal(await styleOf('.page-transition', 'animationName'), 'none', 'navigation does not fade under reduced motion')
+    assert.equal(await styleOf('.feed-row-link', 'transitionDuration'), '0s', 'feed rows do not transition under reduced motion')
+    assert.equal(await styleOf('.feed-row-link', 'transitionDuration', '::before'), '0s', 'feed row markers do not transition under reduced motion')
+    console.log('PASS: home page, menus, photo tiles, page fade and feed respect reduced motion')
+  } finally {
+    await reducedBrowser.close()
   }
 
   assert.deepEqual(errors, [], 'application runtime errors')
   console.log('PASS: personal mockups and focused accessibility regressions')
 } finally {
-  if (context) await context.close()
-  if (remoteEndpoint) await browser.disconnect()
-  else await browser.close()
+  await close()
 }

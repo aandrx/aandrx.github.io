@@ -1,27 +1,12 @@
 import assert from 'node:assert/strict'
-import os from 'node:os'
-import path from 'node:path'
-import puppeteer from 'puppeteer-core'
-import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers'
+import { openPage } from './browser.mjs'
 import { readReducedMotionCss } from './reduced-motion.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
-const remoteEndpoint = process.env.SITE_URL && process.env.BROWSER_WS_ENDPOINT ? process.env.BROWSER_WS_ENDPOINT : null
-const executablePath = remoteEndpoint ? null : process.env.FIREFOX_PATH ?? computeExecutablePath({
-  browser: Browser.FIREFOX,
-  buildId: 'stable_154.0.1',
-  cacheDir: path.join(os.homedir(), '.cache/puppeteer'),
-  platform: detectBrowserPlatform(),
-})
-
-const browser = remoteEndpoint
-  ? await puppeteer.connect({ browserWSEndpoint: remoteEndpoint, protocol: 'webDriverBiDi' })
-  : await puppeteer.launch({ browser: 'firefox', executablePath, headless: true })
-const context = remoteEndpoint ? await browser.createBrowserContext() : null
+const { page, close } = await openPage()
 const errors = []
 
 try {
-  const page = context ? await context.newPage() : await browser.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   // Headless Firefox in CI cannot create a WebGL context, so Three.js logs
   // environment noise while the home page renders. Only that noise is ignored.
@@ -557,7 +542,5 @@ try {
   assert.deepEqual(errors, [], 'projects index has no runtime errors')
   console.log('PASS: projects index shows groups, repository links, activity map and collapsible activity')
 } finally {
-  if (context) await context.close()
-  if (remoteEndpoint) await browser.disconnect()
-  else await browser.close()
+  await close()
 }

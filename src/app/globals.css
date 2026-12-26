@@ -299,32 +299,6 @@ a:hover {
 /* ====================================================================
    INSTAGRAM GRID SYSTEMS
    ==================================================================== */
-.instagram-post {
-  position: relative;
-  aspect-ratio: 1;
-  overflow: hidden;
-  cursor: pointer;
-  background: #f5f5f5;
-  transition: transform 0.2s ease;
-}
-
-.instagram-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.2s ease;
-}
-
-.instagram-post:hover,
-.instagram-square:hover {
-  transform: scale(1.02);
-}
-
-.instagram-post:hover .instagram-image,
-.instagram-square:hover .instagram-image {
-  transform: scale(1.05);
-}
-
 .instagram-post-overlay {
   position: absolute;
   top: 0;
@@ -338,10 +312,6 @@ a:hover {
   opacity: 0;
   transition: opacity 0.2s ease;
   z-index: 1;
-}
-
-.instagram-post:hover .instagram-post-overlay {
-  opacity: 1;
 }
 
 .overlay-content {
@@ -843,20 +813,16 @@ a:hover {
     transition: none !important;
   }
 
-  .instagram-post,
-  .instagram-image,
   .instagram-post-overlay,
   .instagram-grid-item-full,
   .instagram-grid-item-full .instagram-post-overlay {
     transition: none;
   }
 
-  .instagram-post:hover,
   .instagram-grid-item-full:hover {
     transform: none;
   }
 
-  .instagram-post:hover .instagram-image,
   .instagram-grid-item-full:hover .instagram-grid-image {
     transform: none;
   }
