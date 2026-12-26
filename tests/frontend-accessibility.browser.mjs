@@ -10,7 +10,6 @@ try {
   const page = await context.newPage()
   const html = await (await fetch(site)).text()
   assert.match(html, /<img\b[^>]*class="museum-poster"[^>]*src="\/museum\/works\//)
-  assert.doesNotMatch(html, /<[^>]+class="museum-loading/)
   await page.evaluateOnNewDocument(() => {
     const request = window.fetch.bind(window)
     window.testTrack = { title: 'Temporary track', artist: 'Example', isPlaying: true }

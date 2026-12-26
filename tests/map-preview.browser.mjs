@@ -37,8 +37,13 @@ try {
   assert.equal(await icon.evaluate(node => node.isConnected), true, 'existing icon frame persists across dates')
   assert.equal(await handle.evaluate(node => node.isConnected && getComputedStyle(node).opacity === '1'), true, 'shell does not re-enter on selection')
   await page.waitForFunction(() => document.querySelectorAll('li.map-preview-slot.is-present').length === 2)
-  if (reducedMotion) assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'reduced motion disables content and layout animation')
-  else assert.ok(await page.evaluate(() => document.getAnimations().length > 0), 'content change creates native animations')
+  if (reducedMotion) {
+    const rowTransition = await page.$eval('.map-preview-slot.is-present', row => getComputedStyle(row).transitionDuration)
+    assert.equal(rowTransition, '0s', 'reduced motion disables row transitions in the rendered preview')
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'reduced motion disables content and layout animation')
+  } else {
+    assert.ok(await page.evaluate(() => document.getAnimations().length > 0), 'content change creates native animations')
+  }
   await settle()
   const grown = await handle.evaluate(node => node.getBoundingClientRect().height)
   assert.ok(grown > initialHeight + 20, 'container grows for the additional row')
