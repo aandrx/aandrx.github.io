@@ -436,14 +436,14 @@ body:has(.project-six-layout) {
   body:has(.project-six-layout) {
     overflow-x: hidden !important;
     overflow-y: auto !important;
-    width: 100vw;
-    min-width: 100vw;
+    width: 100%;
+    min-width: 100%;
   }
 
   /* Mobile layout - vertical scrolling */
   .project-six-layout {
-    width: 100vw;
-    min-width: 100vw;
+    width: 100%;
+    min-width: 100%;
     height: auto;
     max-height: none;
     min-height: 100dvh;
@@ -455,9 +455,9 @@ body:has(.project-six-layout) {
   /* Mobile container - reduce padding */
   .project-six-layout #container {
     padding: 120px 30px 40px !important; /* Top padding for nav, reduced sides */
-    width: 100vw !important;
-    min-width: 100vw !important;
-    max-width: 100vw !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
   }
 
   /* Mobile post - stack vertically */

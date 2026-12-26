@@ -40,8 +40,8 @@
 
 html,
 body {
-  /* Natural viewport width - no horizontal scrolling at body level */
-  width: 100vw; /* Full viewport width */
+  /* 100vw would include the scrollbar and push the page underneath it. */
+  width: 100%;
   max-width: none; /* Remove viewport constraint */
   overflow-x: hidden; /* Hide horizontal scrolling - layout handles it internally */
   overflow-y: hidden;
@@ -80,7 +80,7 @@ a:hover {
   overflow-x: auto; /* Enable horizontal scrolling at layout level */
   overflow-y: hidden; /* Disable vertical scrolling */
   width: fit-content; /* Width determined by content */
-  min-width: 100vw; /* Ensure minimum full viewport width */
+  min-width: 100%; /* At least the full page width */
   box-sizing: border-box; /* Standard box model */
 }
 

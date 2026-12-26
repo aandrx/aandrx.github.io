@@ -81,8 +81,8 @@ body:has(.about-container) {
 @media (max-width: 768px) {
   .layout #container.about-container {
     padding: 120px 30px 40px; /* Top padding for nav, minimal sides */
-    max-width: 100vw;
-    min-width: 100vw;
+    max-width: 100%;
+    min-width: 100%;
   }
 
   .layout .about-container .post .content .wp-block-gallery {
