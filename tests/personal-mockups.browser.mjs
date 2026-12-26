@@ -66,7 +66,7 @@ try {
     feedArrows: document.querySelectorAll('.museum-row-arrow').length,
     feedHeadingHref: document.querySelector('#feed h2 a')?.getAttribute('href'),
   }))
-  assert.equal(museum.stageWidth, 1440, 'museum gallery remains full width')
+  assert.equal(museum.stageWidth, museum.viewportWidth, 'museum gallery remains full width')
   assert.equal(museum.textWidth, '960px', 'museum lower text column is 960px')
   assert.equal(museum.stageHeight, 820, 'museum stage balances the shorter home spacing')
   assert.equal(museum.hintWidth, museum.viewportWidth, 'museum scroll hint spans the bottom of the page')
@@ -121,12 +121,6 @@ try {
     }), 'clicking the gallery leaves the canvas unfocused and the wall unoutlined')
   }
   await checkWallClick()
-  const galleryTitle = () => page.$eval('.museum-caption strong', el => el.textContent)
-  const startingTitle = await galleryTitle()
-  await page.click('[aria-label="Next photograph"]')
-  assert.notEqual(await galleryTitle(), startingTitle)
-  await page.click('[aria-label="Previous photograph"]')
-  assert.equal(await galleryTitle(), startingTitle)
   const hasMuseumCanvas = wallState === 'ready'
   if (hasMuseumCanvas) {
     const museumCanvasLabel = await page.$eval('.museum-canvas', (element) => element.getAttribute('aria-label'))
@@ -313,7 +307,7 @@ try {
       })),
       navCurrent: document.querySelector('.feed-nav a[aria-current="page"]')?.textContent,
       icons: document.querySelectorAll('.feed-row svg, .feed-row img').length,
-      centered: inner ? Math.abs((inner.left + inner.right) / 2 - innerWidth / 2) <= 1 : false,
+      centered: inner ? Math.abs((inner.left + inner.right) / 2 - document.documentElement.clientWidth / 2) <= 1 : false,
       headerBorder: getComputedStyle(document.querySelector('.feed-top')).borderBottomWidth,
       titleBorder: getComputedStyle(document.querySelector('.feed-index-title')).borderBottomWidth,
       background: getComputedStyle(document.body).backgroundColor,
@@ -346,10 +340,11 @@ try {
       nameSize: getComputedStyle(document.querySelector('.feed-name')).fontSize,
       pillHeight: getComputedStyle(document.querySelector('.feed-pill')).height,
       topWidth: document.querySelector('.feed-top')?.getBoundingClientRect().width,
+      usableWidth: document.documentElement.clientWidth,
     }))
     assert.equal(mobileFeedIndex.nameSize, '21px', `feed index ${width}px name matches the home header`)
     assert.equal(mobileFeedIndex.pillHeight, '32px', `feed index ${width}px pills match the home header`)
-    assert.equal(mobileFeedIndex.topWidth, width - (width === 390 ? 40 : 56), `feed index ${width}px header fits the viewport`)
+    assert.equal(mobileFeedIndex.topWidth, mobileFeedIndex.usableWidth - (width === 390 ? 40 : 56), `feed index ${width}px header fits the viewport`)
     assert.deepEqual(await cutOff(page), [], `feed index has no horizontal overflow at ${width}px`)
   }
   await page.setViewport({ width: 1200, height: 800 })
@@ -472,7 +467,7 @@ try {
   }
   const works = await page.$eval('.main-content', (element) => {
     const rect = element.getBoundingClientRect()
-    return { left: rect.left, right: rect.right, viewportWidth: innerWidth }
+    return { left: rect.left, right: rect.right, viewportWidth: document.documentElement.clientWidth }
   })
   assert.ok(works.left >= -1, `works main content starts inside the viewport (left ${works.left})`)
   assert.ok(works.right <= works.viewportWidth + 1, `works main content fits at 390px (right ${works.right})`)

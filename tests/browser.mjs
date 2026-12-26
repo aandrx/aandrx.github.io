@@ -33,13 +33,13 @@ export async function openPage() {
 // Scrolling areas inside the main content are allowed, and so is text shortened
 // with an ellipsis, whose box keeps its full width. The outer page layout also
 // scrolls, but content that only fits by scrolling the whole page is a failure.
-// Positions ignore how far the page is scrolled. The window width includes the
-// scrollbar, so content hidden only underneath the scrollbar is not reported.
+// Positions ignore how far the page is scrolled. The usable width leaves out the
+// scrollbar, so content underneath it is reported too.
 // Content in a closed <details> is skipped: Firefox keeps its old size after a resize.
 export const cutOff = (page) => page.evaluate(() => [...document.querySelectorAll('body *')].filter((node) => {
   const box = node.getBoundingClientRect()
   const left = box.left + window.scrollX
-  if (box.width <= 1 || box.height <= 1 || (left >= -1 && left + box.width <= window.innerWidth + 1)) return false
+  if (box.width <= 1 || box.height <= 1 || (left >= -1 && left + box.width <= document.documentElement.clientWidth + 1)) return false
   if (!node.checkVisibility({ visibilityProperty: true }) || node.closest('.sr-only, .visually-hidden')) return false
   const main = node.closest('main')
   for (let parent = node.parentElement; main && parent && parent !== main; parent = parent.parentElement) {

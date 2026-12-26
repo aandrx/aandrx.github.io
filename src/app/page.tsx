@@ -453,7 +453,7 @@ export default function MuseumMockupPage() {
         .museum-header { position: relative; z-index: 40; }
         .museum-top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; max-width: 960px; margin: 0 auto; padding-bottom: 8px; }
         .museum-name-slot { visibility: hidden; font: 500 36px/40px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .0075em; }
-        .museum-name { position: fixed; top: calc(10px + var(--site-top-gap)); left: max(clamp(20px, 4vw, 56px), calc((100vw - 960px) / 2)); z-index: 50; background: transparent; color: #000; font: 500 36px/40px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .0075em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+        .museum-name { position: fixed; top: calc(10px + var(--site-top-gap)); left: max(clamp(20px, 4vw, 56px), calc((100% - 960px) / 2)); z-index: 50; background: transparent; color: #000; font: 500 36px/40px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .0075em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
         .museum-name:hover { color: #000; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: #b25b3b; }
         .museum-nav { display: flex; gap: 6px; align-items: center; padding-top: 2px; }
         .museum-pill { display: inline-flex; align-items: center; justify-content: center; height: 25px; padding: 0 16px; border: 1px solid #000; border-radius: 0; color: #000; font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0; text-decoration: none; }
@@ -464,7 +464,7 @@ export default function MuseumMockupPage() {
         .museum-intro { max-width: 960px; margin: 0 auto 4px; }
         .museum-lede { max-width: 960px; margin: 0; text-wrap: balance; font: 500 clamp(24px, 3.1vw, 36px)/1.12 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.02em; }
         .museum-year { display: inline-flex; align-items: center; justify-content: center; height: 25px; margin-right: .18em; padding: 0 14px; border-radius: 0; background: #000; color: #fff; font: 400 16px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0; vertical-align: middle; position: relative; top: -0.05em; }
-        .museum-stage { position: relative; width: auto; max-width: none; height: calc(100svh - 180px); min-height: 340px; margin: 0 calc(50% - 50vw); background: #fff; overflow: visible; -webkit-user-select: none; user-select: none; }
+        .museum-stage { position: relative; width: auto; max-width: none; height: calc(100svh - 180px); min-height: 340px; margin: 0 calc(-1 * clamp(20px, 4vw, 56px)); background: #fff; overflow: visible; -webkit-user-select: none; user-select: none; }
         .museum-canvas { position: relative; z-index: 0; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, 0.48)); transition: opacity .2s ease; -webkit-tap-highlight-color: transparent; }
         .museum-canvas[aria-hidden="true"] { pointer-events: none; }
         .mock-museum.is-at-bottom .museum-canvas { opacity: 0; }
@@ -472,20 +472,14 @@ export default function MuseumMockupPage() {
         .museum-poster { position: absolute; inset: 0; margin: auto; width: min(80%, 1050px); height: 70%; object-fit: contain; pointer-events: none; filter: drop-shadow(12px 18px 24px rgba(0, 0, 0, .48)); }
         .museum-stage[data-interactive="false"] .museum-canvas { opacity: 0; }
         .museum-stage:has(.museum-canvas:focus-visible) { outline: 2px solid currentColor; outline-offset: -4px; }
-        .museum-gallery-controls { position: absolute; z-index: 2; inset: auto 0 35px; display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin-inline: auto; }
-        .museum-gallery-controls button { width: 44px; height: 44px; background: transparent; color: #555; border: 0; cursor: pointer; font-size: 19px; }
-        .museum-gallery-controls button:disabled { color: #aaa; cursor: default; }
-        .museum-gallery-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
         .museum-under { max-width: 960px; margin: 0 auto; }
-        .museum-caption { width: min(175px, 60vw); text-align: center; pointer-events: none; transition: opacity .2s ease; }
+        .museum-caption { position: absolute; left: 0; right: 0; bottom: 35px; z-index: 2; text-align: center; pointer-events: none; transition: opacity .2s ease; }
         .mock-museum.is-at-bottom .museum-caption,
         .mock-museum.is-past-stage .museum-caption { opacity: 0; }
-        .mock-museum.is-at-bottom .museum-poster,
-        .mock-museum.is-at-bottom .museum-gallery-controls:not(:focus-within),
-        .mock-museum.is-past-stage .museum-gallery-controls:not(:focus-within) { visibility: hidden; }
+        .mock-museum.is-at-bottom .museum-poster { visibility: hidden; }
         .museum-caption strong { display: block; color: #000; font: 400 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
         .museum-caption span { display: block; color: #666; font: 400 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-        .museum-top-fade { position: fixed; top: 0; left: 0; z-index: 30; width: 100vw; height: 120px; background: linear-gradient(to bottom, #fff 0%, #fff 75%, rgba(255,255,255,0) 100%); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; }
+        .museum-top-fade { position: fixed; top: 0; left: 0; z-index: 30; width: 100%; height: 120px; background: linear-gradient(to bottom, #fff 0%, #fff 75%, rgba(255,255,255,0) 100%); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; }
         .museum-top-fade.is-visible { opacity: 1; visibility: visible; transition-delay: 0s; }
         .museum-top-hint { position: fixed; top: 14px; left: 50%; z-index: 45; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: #333; opacity: 0; visibility: hidden; transform: translateX(-50%); pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; }
         .museum-top-hint.is-visible { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
@@ -588,7 +582,7 @@ export default function MuseumMockupPage() {
           .museum-lede { font-size: 21px; line-height: 1.15; letter-spacing: -.015em; }
           .museum-year { height: 18px; padding: 0 9px; font-size: 10px; }
           .museum-stage { height: 46vh; min-height: 280px; }
-          .museum-gallery-controls { bottom: 7px; }
+          .museum-caption { bottom: 7px; }
           .museum-scroll-hint, .museum-top-hint, .museum-top-fade { display: none; }
           .museum-experience-row { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; }
           .museum-experience-row p { grid-column: 1 / -1; grid-row: 2; }
@@ -649,14 +643,10 @@ export default function MuseumMockupPage() {
           <Image className="museum-poster" src={selectedItem.image} alt="" width={1920} height={Math.round(1920 / selectedItem.aspect)} loading="eager" fetchPriority="high" hidden={galleryReady} />
         </picture>
         <MuseumWall items={GALLERY} selected={selected} onSelect={setSelected} reduced={reduced} onReady={setGalleryReady} />
-        <div className="museum-gallery-controls">
-          <button type="button" aria-label="Previous photograph" disabled={selected === 0} onClick={() => setSelected(selected - 1)}>←</button>
-          <div className="museum-caption" aria-live="polite" aria-atomic="true">
-            <strong>{selectedItem.project}</strong>
-            <span>{selectedItem.date}</span>
-            <span className="sr-only">{selected + 1} of {GALLERY.length}</span>
-          </div>
-          <button type="button" aria-label="Next photograph" disabled={selected === GALLERY.length - 1} onClick={() => setSelected(selected + 1)}>→</button>
+        <div className="museum-caption" aria-live="polite" aria-atomic="true">
+          <strong>{selectedItem.project}</strong>
+          <span>{selectedItem.date}</span>
+          <span className="sr-only">{selected + 1} of {GALLERY.length}</span>
         </div>
       </section>
 

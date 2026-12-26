@@ -89,8 +89,9 @@ try {
           assert.deepEqual(sidebar, {
             labels: ['Works', 'Feed', 'About', 'Contact'], vertical: true, extraLinks: 0, arrow: 'none',
           }, `compact photography navigation at ${width}px`)
-          const printWidth = await page.$eval('.photo-home img', image => image.getBoundingClientRect().width)
-          assert.ok(Math.abs(printWidth - (width === 390 ? width - 60 : (height - 190) * 1920 / 1371)) < 1, 'the home photo fills the window below the title')
+          const [printWidth, usableWidth] = await page.$eval('.photo-home img', image =>
+            [image.getBoundingClientRect().width, document.documentElement.clientWidth])
+          assert.ok(Math.abs(printWidth - (width === 390 ? usableWidth - 60 : (height - 190) * 1920 / 1371)) < 1, 'the home photo fills the window below the title')
         }
         if (route.startsWith('/photo/')) {
           const menu = () => page.evaluate(() => ({

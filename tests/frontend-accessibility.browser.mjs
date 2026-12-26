@@ -33,19 +33,7 @@ try {
     const img = document.querySelector('.museum-poster')
     return img.currentSrc.includes('/works/720/') && img.naturalWidth === 720
   })
-  assert.ok(await page.$$eval('.museum-gallery-controls button', buttons => buttons.length === 2 && buttons.every(button => {
-    const box = button.getBoundingClientRect()
-    return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth
-  })))
-  const next = 'button[aria-label="Next photograph"]'
-  await page.waitForSelector(next)
-  const initial = await page.$eval('.museum-poster', image => image.src)
-  await page.focus(next)
-  await page.keyboard.press('Enter')
-  await page.waitForFunction(src => {
-    const image = document.querySelector('.museum-poster')
-    return image.src !== src && image.naturalWidth > 0 && !image.hidden
-  }, {}, initial)
+  assert.equal(await page.$$eval('.museum-stage button', buttons => buttons.length), 0, 'the gallery has no buttons under the photograph')
   await page.setViewport({ width: 1280, height: 900 })
   for (const selector of ['.museum-project-toggle', '#experience h2 button', '#organizations h2 button']) {
     await page.focus(selector)
@@ -138,7 +126,7 @@ try {
   await page.goto(site + '/photo/works/wingspan/', {waitUntil: 'domcontentloaded'})
   await page.waitForSelector('.dynamic-columns .column.ie')
   assert.ok(await page.$$eval('.dynamic-columns .column.ie', columns => columns.every(column =>
-    column.getBoundingClientRect().width >= innerWidth - 68)), 'phone collection text uses the full width')
+    column.getBoundingClientRect().width >= column.closest('.layout').clientWidth - 68)), 'phone collection text uses the full width')
   console.log('PASS: server-rendered gallery, fallback navigation, keyboard disclosures and accessible contact validation, retry and success')
 } finally {
   await context.close()
