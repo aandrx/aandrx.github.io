@@ -454,7 +454,7 @@ body:has(.project-six-layout) {
 
   /* Mobile container - reduce padding */
   .project-six-layout #container {
-    padding: 80px 20px 40px 20px !important; /* Top padding for nav, reduced sides */
+    padding: 120px 30px 40px !important; /* Top padding for nav, reduced sides */
     width: 100vw !important;
     min-width: 100vw !important;
     max-width: 100vw !important;

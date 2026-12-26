@@ -84,7 +84,35 @@ try {
             labels: ['Works', 'Feed', 'About', 'Contact'], vertical: true, extraLinks: 0, arrow: 'none',
           }, `compact photography navigation at ${width}px`)
           const printWidth = await page.$eval('.photo-home img', image => image.getBoundingClientRect().width)
-          assert.ok(Math.abs(printWidth - (width === 390 ? width - 40 : (height - 190) * 1920 / 1371)) < 1, 'the home photo fills the window below the title')
+          assert.ok(Math.abs(printWidth - (width === 390 ? width - 60 : (height - 190) * 1920 / 1371)) < 1, 'the home photo fills the window below the title')
+        }
+        if (route.startsWith('/photo/')) {
+          const menu = () => page.evaluate(() => ({
+            button: getComputedStyle(document.querySelector('.menu-toggle')).display !== 'none',
+            expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'),
+            links: getComputedStyle(document.querySelector('#photo-menu')).visibility,
+          }))
+          const settled = (visibility) => page.waitForFunction((value) =>
+            getComputedStyle(document.querySelector('#photo-menu')).visibility === value, { timeout: 5000 }, visibility)
+          if (width === 1440) {
+            assert.deepEqual(await menu(), { button: false, expanded: 'false', links: 'visible' }, `${route} lists its links on wide screens`)
+          } else {
+            assert.deepEqual(await menu(), { button: true, expanded: 'false', links: 'hidden' }, `${route} starts with the phone menu closed`)
+            await page.click('.menu-toggle')
+            await settled('visible')
+            await page.keyboard.press('Tab')
+            assert.ok(await page.evaluate(() => document.activeElement.closest('#photo-menu') !== null), `${route} Tab moves from the button into the menu`)
+            await page.keyboard.press('Escape')
+            await settled('hidden')
+            assert.ok(await page.evaluate(() => document.activeElement.matches('.menu-toggle')), `${route} Escape returns focus to the button`)
+            await page.click('.menu-toggle')
+            await settled('visible')
+            await page.mouse.click(20, 700)
+            await settled('hidden')
+            // Leave it open so the audit below covers the menu as well.
+            await page.click('.menu-toggle')
+            await settled('visible')
+          }
         }
         await page.addScriptTag({ path: axePath })
         const violations = await page.evaluate(async () => {

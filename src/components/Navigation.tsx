@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 
 import collections from '@/data/photo-collections.json'
@@ -42,6 +42,10 @@ export default function Navigation({ recovery = false }: { recovery?: boolean })
   const [csaExpanded, setCsaExpanded] = useState(() => {
     return isCsaPath(pathname) || false
   })
+  // Phones only: the stylesheet hides the button and shows the links on wider screens.
+  const [menuOpen, setMenuOpen] = useState(false)
+  const sidebarRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
   const [hasUserInteracted, setHasUserInteracted] = useState(false)
   const [hasNightfindUserInteracted, setHasNightfindUserInteracted] = useState(false)
   const [hasCsaUserInteracted, setHasCsaUserInteracted] = useState(false)
@@ -58,6 +62,27 @@ export default function Navigation({ recovery = false }: { recovery?: boolean })
       setCsaExpanded(true)
     }
   }, [pathname])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    // Close when a tap or keyboard focus lands anywhere else on the page.
+    const onLeave = (event: Event) => {
+      if (!sidebarRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onLeave)
+    document.addEventListener('focusin', onLeave)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onLeave)
+      document.removeEventListener('focusin', onLeave)
+    }
+  }, [menuOpen])
 
   const handleWorksClick = () => {
     setHasUserInteracted(true)
@@ -83,10 +108,27 @@ export default function Navigation({ recovery = false }: { recovery?: boolean })
   const csaActive = isCsaPath(pathname)
 
   return (
-    <div className="sidebar">
+    <div className="sidebar" ref={sidebarRef}>
       <a className="skip-link" href="#main-content">Skip to content</a>
       {recovery && <Link className="portfolio-return" href="/"><span aria-hidden="true">← </span>Portfolio</Link>}
-      <nav aria-label="Photography">
+      {!recovery && (
+        <button
+          type="button"
+          ref={menuButtonRef}
+          className="menu-toggle"
+          aria-label="Menu"
+          aria-expanded={menuOpen}
+          aria-controls="photo-menu"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          <span />
+        </button>
+      )}
+      <nav
+        id="photo-menu"
+        aria-label="Photography"
+        onClick={(event) => { if ((event.target as Element).closest('a')) setMenuOpen(false) }}
+      >
         <div>
           <button 
             type="button"

@@ -139,7 +139,7 @@ try {
   await page.goto(site + '/photo/works/wingspan/', {waitUntil: 'domcontentloaded'})
   await page.waitForSelector('.dynamic-columns .column.ie')
   assert.ok(await page.$$eval('.dynamic-columns .column.ie', columns => columns.every(column =>
-    column.getBoundingClientRect().width >= innerWidth - 48)), 'phone collection text uses the full width')
+    column.getBoundingClientRect().width >= innerWidth - 68)), 'phone collection text uses the full width')
   console.log('PASS: server-rendered gallery, fallback navigation, keyboard disclosures and accessible contact validation, retry and success')
 } finally {
   await context.close()

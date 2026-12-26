@@ -19,7 +19,7 @@
 
 @media (max-width: 768px) {
   .dynamic-rows {
-    width: calc(100vw - 40px);
+    width: calc(100vw - 60px);
     row-gap: 16px !important;
   }
 

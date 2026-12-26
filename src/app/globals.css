@@ -601,7 +601,9 @@ a:hover {
   /* The submenu transitions are set inline by Navigation.tsx. */
   #works-submenu,
   #nightfind-submenu,
-  #csa-submenu {
+  #csa-submenu,
+  #photo-menu,
+  .menu-toggle span, .menu-toggle span::before, .menu-toggle span::after {
     transition: none !important;
   }
 }
@@ -661,6 +663,78 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
 /* Line the first row of text up with the top edge of the photos. */
 @media (min-width: 769px) {
   .post .content:has(.dynamic-columns) { margin-top: -5px; }
+}
+
+/* Phones: a slim bar with a menu button, centred titles and 30px margins, like
+   the reference site. Without scripts the links stay in the page as a list. */
+.menu-toggle { display: none; }
+
+@media (max-width: 768px) {
+  #main-content { scroll-margin-block-start: 110px; }
+  .photo-index:not(.not-found) .main-content { padding: 120px 30px 40px; }
+  .photo-index .home-header { margin-bottom: 30px; }
+  .photo-index .project-grid { gap: 20px; }
+  .layout .post .info { height: auto; }
+  .layout .post .info .title.section { margin-bottom: 30px; }
+  .layout .title.section, .photo-index .home-name {
+    width: 100%;
+    line-height: 28px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 768px) and (scripting: enabled) {
+  .layout:not(.not-found) .sidebar {
+    position: fixed;
+    height: 91px;
+    padding: 0;
+    overflow: visible;
+    background: #fff;
+  }
+  .menu-toggle {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: 20px;
+    right: 18px;
+    width: 59px;
+    height: 50px;
+    cursor: pointer;
+  }
+  .menu-toggle span, .menu-toggle span::before, .menu-toggle span::after {
+    position: absolute;
+    left: 0;
+    width: 35px;
+    height: 2px;
+    border-radius: 1px;
+    background: #000;
+    transition: transform 0.5s ease-in-out, background-color 0.5s ease-in-out;
+  }
+  .menu-toggle span { top: 24px; left: 12px; }
+  .menu-toggle span::before { content: ''; top: -12px; }
+  .menu-toggle span::after { content: ''; top: 12px; }
+  .menu-toggle[aria-expanded='true'] span { background: transparent; }
+  .menu-toggle[aria-expanded='true'] span::before { transform: translateY(12px) rotate(45deg); }
+  .menu-toggle[aria-expanded='true'] span::after { transform: translateY(-12px) rotate(-45deg); }
+
+  .layout:not(.not-found) .sidebar nav {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 260px;
+    margin: 0;
+    padding: 80px 30px 30px;
+    overflow-y: auto;
+    background: #fff;
+    clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+    transition: clip-path 0.4s ease, visibility 0s 0.4s;
+  }
+  .layout .sidebar .menu-toggle[aria-expanded='true'] + nav {
+    clip-path: inset(0);
+    visibility: visible;
+    transition: clip-path 0.4s ease;
+  }
+  .layout:not(.not-found) .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) { line-height: 28px; }
 }
 
 /* Retain the extra routes and wider controls on the error page only. */
