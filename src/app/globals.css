@@ -670,7 +670,7 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
 .menu-toggle { display: none; }
 
 @media (max-width: 768px) {
-  #main-content { scroll-margin-block-start: 110px; }
+  .layout:not(.not-found) #main-content { scroll-margin-block-start: 110px; }
   .photo-index:not(.not-found) .main-content { padding: 120px 30px 40px; }
   .photo-index .home-header { margin-bottom: 30px; }
   .photo-index .project-grid { gap: 20px; }
