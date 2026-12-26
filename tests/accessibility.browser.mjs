@@ -58,6 +58,17 @@ try {
         if (route !== '/lab/recent-work/') {
           assert.ok(await page.$eval('.skip-link', link => document.querySelector(link.hash) !== null), `${route} skip destination`)
         }
+        if (route.startsWith('/photo/') && width === 1440) {
+          const lines = await page.evaluate(() => {
+            const at = (selector) => {
+              const box = document.querySelector(selector)?.getBoundingClientRect()
+              return box && [Math.round(box.left), Math.round(box.top)]
+            }
+            return { title: at('main h1'), photoTop: at('main img')?.[1] ?? null }
+          })
+          assert.deepEqual(lines.title, [280, 40], `${route} title position`)
+          assert.ok([null, 101].includes(lines.photoTop), `${route} photos start 101px down, got ${lines.photoTop}`)
+        }
         if (route === '/photo/') {
           const sidebar = await page.$eval('.sidebar', node => {
             const items = [...node.querySelectorAll('.nav-item')]
@@ -73,7 +84,7 @@ try {
             labels: ['Works', 'Feed', 'About', 'Contact'], vertical: true, extraLinks: 0, arrow: 'none',
           }, `compact photography navigation at ${width}px`)
           const printWidth = await page.$eval('.photo-home img', image => image.getBoundingClientRect().width)
-          assert.ok(Math.abs(printWidth - (width === 390 ? width - 40 : 573.244)) < 1, 'original photography print width')
+          assert.ok(Math.abs(printWidth - (width === 390 ? width - 40 : (height - 190) * 1920 / 1371)) < 1, 'the home photo fills the window below the title')
         }
         await page.addScriptTag({ path: axePath })
         const violations = await page.evaluate(async () => {

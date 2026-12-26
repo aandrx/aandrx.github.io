@@ -62,9 +62,8 @@ body:has(.portfolio-gallery-layout) {
   flex-shrink: 0;
   display: inline-block;
   vertical-align: top;
-  /* Zoom-constant: vh-only so the image keeps a fixed on-screen height while page-zooming (Ctrl+/-); the text below still scales. */
-  max-height: calc(100vh - 25vh);
-  height: calc(100vh - 25vh);
+  /* Fill the window below the title, leaving 89px under the photos. */
+  height: max(250px, calc(100vh - 190px));
   width: auto;
 }
 

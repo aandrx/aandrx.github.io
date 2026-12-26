@@ -460,8 +460,7 @@ a:hover {
 .post .info {
   width: 100%; /* Span full width of post container */
   max-width: none; /* Don't constrain width */
-  height: calc(16pt + 1px + 2.75rem); /* Explicit height: line-height + top margin + bottom margin */
-  min-height: calc(16pt + 1px + 2.75rem); /* Minimum height to contain title section and margins */
+  height: calc(16pt + 40px); /* Title line and the gap below it: photos start 101px down */
   box-sizing: border-box;
   margin: 0; /* Remove margins from info div */
   padding: 0; /* No padding on info container */
@@ -473,7 +472,7 @@ a:hover {
   font-size: 9.5pt;
   font-weight: 300;
   letter-spacing: 0;
-  margin: 1px 0 2.75rem 0; /* Move the bottom margin from info to title-section */
+  margin: 0 0 40px;
   color: #000;
   font-family: Arial, sans-serif;
 }
@@ -628,6 +627,9 @@ a:hover {
 .layout .title.section { width: fit-content; }
 .sidebar :is(a, button):focus-visible { outline-offset: -2px; }
 
+/* Photography pages start 40px from the top, like the reference site. */
+.layout:not(.not-found) { --site-top-gap: 0px; }
+
 /* Keep the original type and first baseline, with 24px targets for adjacent rows. */
 .layout:not(.not-found) .sidebar nav { margin-top: 39px; }
 .layout:not(.not-found) .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {
@@ -648,6 +650,18 @@ body:has(.photo-index, .contact-container) { overflow-y: auto; }
 .photo-index .main-content { min-width: 0; animation: none; opacity: 1; }
 .photo-index .project-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .photo-index .project-item:focus-visible .project-title { text-decoration: underline; }
+
+/* The works index shares the title line, left edge and 40px gaps of the other photography pages. */
+.photo-index:not(.not-found) .main-content { padding: 40px 40px 90px 50px; }
+.photo-index .home-header { margin-bottom: 40px; }
+.photo-index .home-name { line-height: 16pt; }
+.photo-index .project-grid { gap: 40px; margin-top: 0; }
+.photo-index .project-title { font-size: 9.5pt; line-height: 16pt; color: #000; }
+
+/* Line the first row of text up with the top edge of the photos. */
+@media (min-width: 769px) {
+  .post .content:has(.dynamic-columns) { margin-top: -5px; }
+}
 
 /* Retain the extra routes and wider controls on the error page only. */
 .not-found .sidebar :is(.nav-item, .works-submenu a, .works-submenu button) {

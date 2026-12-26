@@ -50,6 +50,6 @@ export function getPortfolioAsset(src: string): PortfolioAsset {
 
 export function imageSizes(asset: PortfolioAsset, mode: 'gallery' | 'carousel'): string {
   const ratio = asset.width / asset.height
-  if (mode === 'gallery') return `(max-width: 768px) calc(100vw - 40px), ${75 * ratio}vh`
+  if (mode === 'gallery') return `(max-width: 768px) calc(100vw - 40px), calc(max(250px, 100vh - 190px) * ${ratio})`
   return `min(${58 * ratio}vh, ${520 * ratio}px)`
 }
