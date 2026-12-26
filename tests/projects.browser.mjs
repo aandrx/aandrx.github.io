@@ -418,6 +418,16 @@ try {
   await page.mouse.move(2, 2)
   await page.waitForFunction(() => !document.querySelector('.map-preview'), { timeout: 5000 })
 
+  // These pages hide horizontal overflow, so the document width never grows. Look for
+  // elements past the right edge instead, except inside areas that scroll on their own.
+  const cutOff = () => page.$$eval('main, main *', (nodes) => nodes.filter((node) => {
+    const box = node.getBoundingClientRect()
+    if (box.width === 0 || box.right <= window.innerWidth + 1) return false
+    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      if (['auto', 'scroll'].includes(getComputedStyle(parent).overflowX)) return false
+    }
+    return true
+  }).map((node) => `${node.tagName.toLowerCase()}.${node.className}`).slice(0, 5))
   await page.setViewport({ width: 390, height: 844 })
   for (const [slug, nextHref, nextPrefix] of [
     ['lab1-instance-segmentation', '/projects/lab2-particle-filter/', 'Next:'],
@@ -435,15 +445,18 @@ try {
         staffItems: list?.tagName === 'UL' ? [...list.querySelectorAll('li')].length : 0,
         nextHref: document.querySelector('.feed-article-foot a:last-child')?.getAttribute('href'),
         nextText: document.querySelector('.feed-article-foot a:last-child')?.textContent ?? '',
-        scrollWidth: document.documentElement.scrollWidth,
-        viewportWidth: window.innerWidth,
       }
     })
     assert.match(coursework.learning, /This assignment taught me/, `${slug} shows its learning text`)
     assert.ok(coursework.staffItems > 0, `${slug} lists what the course provided`)
-    assert.ok(coursework.scrollWidth <= coursework.viewportWidth + 1, `${slug} does not overflow horizontally`)
     assert.equal(coursework.nextHref, nextHref, `${slug} continues to ${nextHref}`)
     assert.ok(coursework.nextText.includes(nextPrefix), `${slug} footer continues with ${nextPrefix}`)
+    assert.deepEqual(await cutOff(), [], `${slug} fits the page at 390px`)
+    await page.setViewport({ width: 1440, height: 1000 })
+    await page.waitForFunction(() => window.innerWidth === 1440)
+    assert.deepEqual(await cutOff(), [], `${slug} fits the page at 1440px`)
+    await page.setViewport({ width: 390, height: 844 })
+    await page.waitForFunction(() => window.innerWidth === 390)
   }
   await page.setViewport({ width: 900, height: 900 })
 
