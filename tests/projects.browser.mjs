@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { openPage } from './browser.mjs'
+import { cutOff, openPage } from './browser.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
 const { page, close } = await openPage()
@@ -80,8 +80,6 @@ try {
       detailsSummary: details?.querySelector('summary')?.textContent,
       navHref: nav?.getAttribute('href'),
       navText: nav?.textContent,
-      scrollWidth: document.documentElement.scrollWidth,
-      viewportWidth: window.innerWidth,
     }
   })
 
@@ -122,7 +120,7 @@ try {
   assert.match(state.detailsSummary ?? '', /More recent activity/, 'activity details has a summary')
   assert.equal(state.navHref, '/projects/', 'Work nav pill links to the projects index')
   assert.equal(state.navText, 'Work', 'Work nav pill keeps its label')
-  assert.ok(state.scrollWidth <= state.viewportWidth + 1, 'projects index does not overflow horizontally at 1440px')
+  assert.deepEqual(await cutOff(page), [], 'projects index does not overflow horizontally at 1440px')
 
   const hiddenTable = await page.$eval('.activity-map-section table', (table) => {
     const style = getComputedStyle(table)
@@ -308,14 +306,12 @@ try {
     const summary = document.querySelector('details.projects-activity > summary')
     const rect = summary?.getBoundingClientRect()
     return {
-      scrollWidth: document.documentElement.scrollWidth,
-      viewportWidth: window.innerWidth,
       summaryWidth: rect?.width ?? 0,
       summaryHeight: rect?.height ?? 0,
       open: document.querySelector('details.projects-activity')?.hasAttribute('open'),
     }
   })
-  assert.ok(mobile.scrollWidth <= mobile.viewportWidth + 1, 'projects index does not overflow horizontally at 390px')
+  assert.deepEqual(await cutOff(page), [], 'projects index does not overflow horizontally at 390px')
   assert.ok(mobile.summaryWidth > 0 && mobile.summaryHeight > 0, 'activity summary stays visible at 390px')
   assert.equal(mobile.open, false, 'activity details stays closed at 390px')
 
@@ -364,12 +360,10 @@ try {
   await page.waitForFunction(() => document.querySelector('details.projects-activity')?.hasAttribute('open'))
   await page.waitForFunction(() => (document.querySelector('details.projects-activity .activity-section')?.getBoundingClientRect().height ?? 0) > 0, { timeout: 20000 })
   const mobileOpen = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    viewportWidth: window.innerWidth,
     timelineHeight: document.querySelector('details.projects-activity .activity-section')?.getBoundingClientRect().height ?? 0,
   }))
   assert.ok(mobileOpen.timelineHeight > 0, 'activity content opens at 390px')
-  assert.ok(mobileOpen.scrollWidth <= mobileOpen.viewportWidth + 1, 'open activity details does not overflow at 390px')
+  assert.deepEqual(await cutOff(page), [], 'open activity details does not overflow at 390px')
 
   // The preview side must stay sticky while the pointer stays in the grid, so
   // it cannot flip back and forth around the right-edge clamp threshold.
@@ -418,16 +412,6 @@ try {
   await page.mouse.move(2, 2)
   await page.waitForFunction(() => !document.querySelector('.map-preview'), { timeout: 5000 })
 
-  // These pages hide horizontal overflow, so the document width never grows. Look for
-  // elements past either edge instead, except inside areas that scroll on their own.
-  const cutOff = () => page.$$eval('main, main *', (nodes) => nodes.filter((node) => {
-    const box = node.getBoundingClientRect()
-    if (box.width === 0 || (box.left >= -1 && box.right <= window.innerWidth + 1)) return false
-    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-      if (['auto', 'scroll'].includes(getComputedStyle(parent).overflowX)) return false
-    }
-    return true
-  }).map((node) => `${node.tagName.toLowerCase()}.${node.className}`).slice(0, 5))
   await page.setViewport({ width: 390, height: 844 })
   for (const [slug, nextHref, nextPrefix] of [
     ['lab1-instance-segmentation', '/projects/lab2-particle-filter/', 'Next:'],
@@ -451,10 +435,10 @@ try {
     assert.ok(coursework.staffItems > 0, `${slug} lists what the course provided`)
     assert.equal(coursework.nextHref, nextHref, `${slug} continues to ${nextHref}`)
     assert.ok(coursework.nextText.includes(nextPrefix), `${slug} footer continues with ${nextPrefix}`)
-    assert.deepEqual(await cutOff(), [], `${slug} fits the page at 390px`)
+    assert.deepEqual(await cutOff(page), [], `${slug} fits the page at 390px`)
     await page.setViewport({ width: 1440, height: 1000 })
     await page.waitForFunction(() => window.innerWidth === 1440)
-    assert.deepEqual(await cutOff(), [], `${slug} fits the page at 1440px`)
+    assert.deepEqual(await cutOff(page), [], `${slug} fits the page at 1440px`)
     await page.setViewport({ width: 390, height: 844 })
     await page.waitForFunction(() => window.innerWidth === 390)
   }
@@ -512,12 +496,10 @@ try {
     nameHeight: document.querySelector('.feed-name')?.getBoundingClientRect().height,
     navTop: document.querySelector('.feed-nav')?.getBoundingClientRect().top,
     nameBottom: document.querySelector('.feed-name')?.getBoundingClientRect().bottom,
-    scrollWidth: document.documentElement.scrollWidth,
-    viewportWidth: window.innerWidth,
   }))
   assert.ok(narrowHeader.nameHeight <= 26, 'site name stays on one line at 320px')
   assert.ok(narrowHeader.navTop >= narrowHeader.nameBottom - 2, 'navigation drops below the name at 320px')
-  assert.ok(narrowHeader.scrollWidth <= narrowHeader.viewportWidth + 1, 'no horizontal overflow at 320px')
+  assert.deepEqual(await cutOff(page), [], 'no horizontal overflow at 320px')
 
   // The map keeps a calm rhythm: bounded gap under the grid.
   const mapGap = await page.evaluate(() => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import puppeteer from 'puppeteer-core'
+import { isInterruptedDecode } from './browser.mjs'
 import coursework from '../src/data/coursework.json' with { type: 'json' }
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
@@ -24,7 +25,8 @@ async function expectStatus(path, status = 200) {
 }
 
 try {
-  page.on('pageerror', (error) => errors.push(error.stack ?? error.message))
+  // The crawl leaves each page as soon as its links are readable, often mid-download.
+  page.on('pageerror', (error) => { if (!isInterruptedDecode(error)) errors.push(error.stack ?? error.message) })
 
   await expectRedirect('/mockups/', '/')
   await expectRedirect('/mockups/museum/', '/')

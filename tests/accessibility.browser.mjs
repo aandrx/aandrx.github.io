@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import puppeteer from 'puppeteer-core'
+import { cutOff } from './browser.mjs'
 
 const baseURL = process.env.SITE_URL ?? 'http://127.0.0.1:3000'
 const endpoint = process.env.BROWSER_WS_ENDPOINT ?? 'ws://127.0.0.1:9222/session'
@@ -160,6 +161,7 @@ try {
               .map(node => node.className)
           })
           assert.deepEqual(clipped, [], `${route} reflows at 320px`)
+          assert.deepEqual(await cutOff(page), [], `${route} fits the page at 320px`)
           if (route === '/photo/') {
             for (const tabletWidth of [769, 840, 1024]) {
               await page.setViewport({ width: tabletWidth, height: 768 })
