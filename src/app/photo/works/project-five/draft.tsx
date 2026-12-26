@@ -55,18 +55,6 @@ export default function ProjectFivePage() {
           <div className="imageElement ie">
             <div className="wp-caption">
               <Image
-                src="/homepage-image.jpg"
-                alt=""
-                width={1024}
-                height={836}
-                className="wp-image-78"
-              />
-            </div>
-          </div>
-
-          <div className="imageElement ie">
-            <div className="wp-caption">
-              <Image
                 src="/placeholder-1.jpg"
                 alt="Project Five Image 4"
                 width={1024}
