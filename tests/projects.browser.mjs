@@ -419,10 +419,10 @@ try {
   await page.waitForFunction(() => !document.querySelector('.map-preview'), { timeout: 5000 })
 
   // These pages hide horizontal overflow, so the document width never grows. Look for
-  // elements past the right edge instead, except inside areas that scroll on their own.
+  // elements past either edge instead, except inside areas that scroll on their own.
   const cutOff = () => page.$$eval('main, main *', (nodes) => nodes.filter((node) => {
     const box = node.getBoundingClientRect()
-    if (box.width === 0 || box.right <= window.innerWidth + 1) return false
+    if (box.width === 0 || (box.left >= -1 && box.right <= window.innerWidth + 1)) return false
     for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
       if (['auto', 'scroll'].includes(getComputedStyle(parent).overflowX)) return false
     }
