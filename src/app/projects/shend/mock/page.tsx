@@ -21,7 +21,7 @@ const facts = [
 
 export default function ShendMockPage() {
   return (
-    <main className="feed-page feed-article shend-mock">
+    <main className="feed-page feed-article project-case-study shend-mock">
       <ProjectsTop />
 
       <article className="feed-article-main">

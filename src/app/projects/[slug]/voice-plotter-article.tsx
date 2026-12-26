@@ -21,7 +21,7 @@ type Props = {
 
 export default function VoicePlotterArticle({ project, next }: Props) {
   return (
-    <main className="feed-page feed-article voice-plotter-article" data-project-article={project.slug}>
+    <main className="feed-page feed-article project-case-study voice-plotter-article" data-project-article={project.slug}>
       <ProjectsTop />
 
       <article className="feed-article-main">

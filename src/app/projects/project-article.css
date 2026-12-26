@@ -1,6 +1,20 @@
 /* Shared layout for project case studies. Imported by each project article
-   so the kicker, hero, lede, and facts grid are defined once instead of being
-   duplicated across route-level stylesheets. */
+   so the spacing, kicker, hero, lede, and facts grid are defined once instead of
+   being duplicated across route-level stylesheets. */
+
+.project-case-study .feed-article-date {
+  margin-bottom: 32px;
+}
+
+.project-case-study .feed-body h2 {
+  margin-top: 44px;
+}
+
+.project-case-study .feed-body code {
+  padding: 1px 4px;
+  background: #f1f1ee;
+  font: 400 13px/1.4 "SFMono-Regular", Consolas, monospace;
+}
 
 .project-kicker {
   margin: 0 0 8px;
